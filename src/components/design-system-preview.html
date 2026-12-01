@@ -1,0 +1,111 @@
+<div class="content-container preview-content">
+  <header class="preview-header">
+    <p class="chapter-label">Graduation Story</p>
+    <h1 class="chapter-title">Il valore<br />dei dettagli.</h1>
+    <p class="preview-caption">Design System · Solo sviluppo</p>
+    <p class="preview-intro">Nero, oro e spazio per una storia.<br />Un alfabeto visivo, prima di ogni pagina.</p>
+  </header>
+
+  <section class="preview-section" aria-labelledby="preview-type-title">
+    <h2 class="chapter-label" id="preview-type-title">Tipografia e ornamenti</h2>
+    <div class="decorative-frame preview-specimen">
+      <p class="chapter-label">CAPITOLO I</p>
+      <h3 class="chapter-title">Le pagine<br />che verranno.</h3>
+      <p class="subtitle">Un racconto ancora da scrivere.</p>
+      <div class="ornamental-divider" aria-hidden="true"><span class="ornamental-divider__diamond"></span></div>
+      <p class="narrative-text"><em>Ci sono traguardi che somigliano all’inizio di una nuova storia.</em></p>
+      <p class="narrative-text">Queste righe sono un esempio di testo narrativo: parole di fantasia, pensate per lasciare respirare la pagina.</p>
+      <p class="signature-text">Una firma di fantasia</p>
+    </div>
+    <dl class="preview-type-key">
+      <div><dt>Cinzel</dt><dd>Intestazioni e numerazione</dd></div>
+      <div><dt>Cormorant Garamond</dt><dd>Titoli, narrazione e corsivo</dd></div>
+      <div><dt>Great Vibes</dt><dd>Firme statiche e brevi accenti</dd></div>
+      <div><dt>System UI</dt><dd>Etichette, istruzioni e controlli</dd></div>
+    </dl>
+  </section>
+
+  <section class="preview-section" aria-labelledby="preview-palette-title">
+    <h2 class="chapter-label" id="preview-palette-title">Materia e colore</h2>
+    <p class="preview-intro">Una palette essenziale. L’oro attenuato disegna i bordi; avorio e oro chiaro accompagnano la lettura.</p>
+    <ul class="preview-palette" data-palette></ul>
+  </section>
+
+  <section class="preview-section" aria-labelledby="preview-buttons-title">
+    <h2 class="chapter-label" id="preview-buttons-title">Gesti e interazioni</h2>
+    <p class="preview-intro">Tocca i pulsanti o raggiungili con Tab. I campioni di hover, pressione e focus restano interattivi.</p>
+    <div class="preview-button-states">
+      <div><p class="preview-caption">Primario · default</p><button class="button button--primary" type="button" data-demo-button>Prova il pulsante</button></div>
+      <div><p class="preview-caption">Secondario</p><button class="button button--secondary" type="button" data-demo-button>Un gesto discreto</button></div>
+      <div><p class="preview-caption">Solo testo</p><button class="button button--text" type="button" data-demo-button>Leggi un esempio</button></div>
+      <div><p class="preview-caption">Hover · campione visivo</p><button class="button button--primary" type="button" data-preview-state="hover" data-demo-button>Accento chiaro</button></div>
+      <div><p class="preview-caption">Active · campione visivo</p><button class="button button--primary" type="button" data-preview-state="active" data-demo-button>Il gesto della pressione</button></div>
+      <div><p class="preview-caption">Focus · campione visivo</p><button class="button button--secondary" type="button" data-preview-state="focus" data-demo-button>Un contorno visibile</button></div>
+      <div><p class="preview-caption">Disabled</p><button class="button button--primary" type="button" disabled>Non disponibile</button></div>
+    </div>
+    <p class="validation-message preview-feedback" role="status" aria-live="polite" data-button-status>Nessuna azione ancora eseguita.</p>
+  </section>
+
+  <section class="preview-section" aria-labelledby="preview-inputs-title">
+    <h2 class="chapter-label" id="preview-inputs-title">Campi e parole</h2>
+    <p class="preview-intro">Una prova di compilazione con soli dati inventati. La verifica avviene qui, senza invii o salvataggi.</p>
+    <form class="preview-form" id="design-demo-form" novalidate autocomplete="off">
+      <div class="preview-field">
+        <label class="input-label" for="demo-name">Nome <span class="preview-required">(obbligatorio)</span></label>
+        <input class="input" id="demo-name" name="demo-name" type="text" placeholder="Nome di esempio" required minlength="2" aria-describedby="demo-name-message" autocomplete="off" />
+        <p class="validation-message" id="demo-name-message">Usa un nome di fantasia, di almeno due caratteri.</p>
+      </div>
+      <div class="preview-field">
+        <label class="input-label" for="demo-surname">Cognome <span class="preview-required">(obbligatorio)</span></label>
+        <input class="input" id="demo-surname" name="demo-surname" type="text" placeholder="Cognome di esempio" required minlength="2" aria-describedby="demo-surname-message" autocomplete="off" />
+        <p class="validation-message" id="demo-surname-message">Anche questo è solo un dato dimostrativo.</p>
+      </div>
+      <div class="preview-field">
+        <label class="input-label" for="demo-student-id">Matricola <span class="preview-required">(obbligatoria)</span></label>
+        <input class="input input--numeric" id="demo-student-id" name="demo-student-id" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="000123" required aria-describedby="demo-student-id-hint demo-student-id-message" autocomplete="off" spellcheck="false" />
+        <p class="validation-message" id="demo-student-id-hint">Sei cifre di fantasia. Gli zeri iniziali vengono conservati.</p>
+        <p class="validation-message" id="demo-student-id-message"></p>
+      </div>
+      <div class="preview-field">
+        <label class="input-label" for="demo-disabled">Campo disabilitato</label>
+        <input class="input" id="demo-disabled" type="text" value="Esempio non modificabile" disabled />
+      </div>
+      <button class="button button--primary" type="submit">Verifica i dati di esempio</button>
+      <p class="validation-message preview-feedback" role="status" aria-live="polite" data-form-status>La validazione è soltanto dimostrativa.</p>
+    </form>
+    <div class="preview-validation-examples">
+      <p class="validation-message validation-message--error">Errore di esempio: controlla il formato del campo.</p>
+      <p class="validation-message validation-message--success">Conferma di esempio: il formato è corretto.</p>
+    </div>
+  </section>
+
+  <section class="preview-section" aria-labelledby="preview-motion-title">
+    <h2 class="chapter-label" id="preview-motion-title">Il tempo di un dettaglio</h2>
+    <p class="preview-intro">Transizioni da 200 ms, dissolvenze da 500 ms e reveal da 1200 ms. Le animazioni partono solo su richiesta.</p>
+    <div class="decorative-frame preview-motion-stage" aria-hidden="true">
+      <p class="narrative-text" data-motion-target>Ogni dettaglio,<br /><em>al suo posto.</em></p>
+    </div>
+    <div class="preview-motion-controls">
+      <button class="button button--secondary" type="button" data-motion="fade-in">Fade in</button>
+      <button class="button button--secondary" type="button" data-motion="fade-out">Fade out</button>
+      <button class="button button--secondary" type="button" data-motion="reveal-up">Reveal</button>
+    </div>
+    <div class="preview-opacity-example">
+      <p class="preview-caption transition-opacity" data-opacity-target aria-hidden="true">Una transizione di sola opacità.</p>
+      <button class="button button--text" type="button" aria-pressed="false" data-opacity-toggle>Attenua il campione</button>
+    </div>
+    <p class="validation-message preview-feedback" role="status" aria-live="polite" data-motion-status>Con movimento ridotto attivo, il campione passa subito allo stato finale.</p>
+  </section>
+
+  <section class="preview-section" aria-labelledby="preview-long-title">
+    <h2 class="chapter-label" id="preview-long-title">Spazio alla lettura</h2>
+    <p class="narrative-text">Una pagina deve accogliere anche una frase più lunga, senza costringere chi legge a spostarsi lateralmente. Il testo va a capo e il contenuto può scorrere in verticale, anche quando compare la tastiera.</p>
+    <p class="preview-long-word">Paroladimostrativavolutamentelunghissimasenzaspaziperverificareilritornoacapo</p>
+  </section>
+
+  <footer class="preview-footer">
+    <div class="ornamental-divider" aria-hidden="true"><span class="ornamental-divider__diamond"></span></div>
+    <p class="chapter-label">Ogni pagina, a suo tempo.</p>
+    <p class="preview-caption">Campioni fittizi · Nessun dato conservato</p>
+  </footer>
+</div>

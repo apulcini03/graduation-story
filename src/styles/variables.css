@@ -1,8 +1,92 @@
 :root {
   color-scheme: dark;
 
+  /* Colori: l'oro attenuato è riservato a bordi e decorazioni. */
   --color-background: #0b0b0d;
-  --color-text: #c9ab72;
+  --color-surface: #171719;
+  --color-gold-primary: #c9ab72;
+  --color-gold-light: #e6cc96;
+  --color-gold-muted: #806c46;
+  --color-ivory: #f5efe3;
+  --color-text-muted: #9e9078;
+  --color-error: #f2a5a0;
+  --color-success: #a8cfa5;
+  --color-focus: var(--color-ivory);
+  --color-text: var(--color-gold-primary);
+
+  /* Famiglie: il fallback dello step 01 rimane invariato. */
   --font-family-base: Georgia, 'Times New Roman', serif;
-  --page-padding: 1.5rem;
+  --font-family-heading: 'Cinzel', 'Palatino Linotype', Georgia, serif;
+  --font-family-narrative: 'Cormorant Garamond', 'Iowan Old Style', Georgia, serif;
+  --font-family-signature: 'Great Vibes', 'Snell Roundhand', 'Brush Script MT', cursive;
+  --font-family-ui: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+
+  /* Scala tipografica fluida, senza ridurre il testo funzionale sotto 16px. */
+  --font-size-meta: 0.75rem;
+  --font-size-label: 0.875rem;
+  --font-size-body: 1rem;
+  --font-size-input: max(1rem, 16px);
+  --font-size-subtitle: clamp(1.125rem, 3.8vw, 1.375rem);
+  --font-size-narrative: clamp(1.25rem, 4.8vw, 1.5rem);
+  --font-size-title: clamp(2.5rem, 10vw, 3.5rem);
+  --font-size-signature: clamp(2.25rem, 9vw, 3.25rem);
+  --font-size-placeholder: clamp(1.75rem, 8vw, 3rem);
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+  --letter-spacing-normal: 0;
+  --letter-spacing-ui: 0.02em;
+  --letter-spacing-heading: 0.14em;
+  --line-height-title: 1.1;
+  --line-height-compact: 1.2;
+  --line-height-body: 1.5;
+  --line-height-narrative: 1.6;
+
+  /* Spaziature. */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+  --space-8: 4rem;
+  --space-9: 6rem;
+  --page-padding: var(--space-5);
+
+  /* Geometria, bordi e superfici. */
+  --radius-none: 0;
+  --radius-small: 0.125rem;
+  --radius-medium: 0.25rem;
+  --border-width: 1px;
+  --border-width-emphasis: 2px;
+  --border-decorative: var(--border-width) solid var(--color-gold-muted);
+  --border-interactive: var(--border-width) solid var(--color-gold-primary);
+  --focus-width: 3px;
+  --focus-offset: 4px;
+  --shadow-surface: 0 1rem 3rem rgb(0 0 0 / 20%);
+  --shadow-button: 0 0.25rem 1rem rgb(0 0 0 / 18%);
+  --shadow-button-active: inset 0 2px 4px rgb(0 0 0 / 25%);
+  --ornament-size: 0.5rem;
+  --touch-target: 2.75rem;
+  --control-height: 3rem;
+  --press-offset: 1px;
+
+  /* Movimento: le durate vengono lette anche dalle animazioni GSAP. */
+  --duration-fast: 200ms;
+  --duration-normal: 500ms;
+  --duration-cinematic: 1200ms;
+  --duration-reduced: 0.01ms;
+  --ease-standard: cubic-bezier(0.2, 0, 0.2, 1);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in: cubic-bezier(0.7, 0, 0.84, 0);
+  --reveal-distance: 1.5rem;
+
+  /* Livelli e larghezze. */
+  --z-base: 0;
+  --z-decoration: 1;
+  --z-content: 10;
+  --z-overlay: 100;
+  --content-max-width: 480px;
 }

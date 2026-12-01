@@ -1,0 +1,164 @@
+.button,
+.input {
+  min-width: 0;
+  min-height: var(--control-height);
+  border: var(--border-interactive);
+  border-radius: var(--radius-small);
+  font-family: var(--font-family-ui);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.button {
+  --button-background: transparent;
+  --button-color: var(--color-gold-primary);
+  --button-border: var(--color-gold-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-width: var(--touch-target);
+  max-width: 100%;
+  padding: var(--space-3) var(--space-5);
+  border-color: var(--button-border);
+  background: var(--button-background);
+  color: var(--button-color);
+  font-weight: var(--font-weight-medium);
+  letter-spacing: var(--letter-spacing-ui);
+  text-align: center;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color var(--duration-fast) var(--ease-standard),
+    color var(--duration-fast) var(--ease-standard),
+    border-color var(--duration-fast) var(--ease-standard),
+    box-shadow var(--duration-fast) var(--ease-standard),
+    transform var(--duration-fast) var(--ease-standard);
+}
+
+.button--primary {
+  --button-background: var(--color-gold-primary);
+  --button-color: var(--color-background);
+  box-shadow: var(--shadow-button);
+}
+
+.button--text {
+  --button-border: transparent;
+  text-decoration: underline;
+  text-underline-offset: var(--space-1);
+}
+
+.button:enabled:active {
+  transform: translateY(var(--press-offset));
+  box-shadow: var(--shadow-button-active);
+}
+
+.button--primary:enabled:active {
+  --button-background: var(--color-gold-light);
+}
+
+.button:disabled,
+.input:disabled {
+  border-color: var(--color-gold-muted);
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+  box-shadow: none;
+  cursor: not-allowed;
+  opacity: 1;
+  -webkit-text-fill-color: currentColor;
+}
+
+.input-label {
+  display: block;
+  margin-bottom: var(--space-2);
+  color: var(--color-ivory);
+  font-family: var(--font-family-ui);
+  font-size: var(--font-size-label);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--line-height-body);
+  overflow-wrap: anywhere;
+}
+
+.input {
+  display: block;
+  width: 100%;
+  font-size: var(--font-size-input);
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-surface);
+  color: var(--color-ivory);
+  transition: border-color var(--duration-fast) var(--ease-standard),
+    background-color var(--duration-fast) var(--ease-standard),
+    box-shadow var(--duration-fast) var(--ease-standard);
+}
+
+.input::placeholder {
+  color: var(--color-text-muted);
+  opacity: 1;
+}
+
+.input--numeric {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: var(--letter-spacing-heading);
+}
+
+.input:enabled:active {
+  border-color: var(--color-gold-light);
+}
+
+.input[aria-invalid='true'] {
+  border-color: var(--color-error);
+  border-width: var(--border-width-emphasis);
+}
+
+.button:focus-visible,
+.input:focus-visible {
+  outline: var(--focus-width) solid var(--color-focus);
+  outline-offset: var(--focus-offset);
+}
+
+@supports not selector(:focus-visible) {
+  .button:focus,
+  .input:focus {
+    outline: var(--focus-width) solid var(--color-focus);
+    outline-offset: var(--focus-offset);
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .button:enabled:hover {
+    --button-color: var(--color-gold-light);
+    --button-border: var(--color-gold-light);
+  }
+
+  .button--primary:enabled:hover {
+    --button-background: var(--color-gold-light);
+    --button-color: var(--color-background);
+  }
+
+  .button--text:enabled:hover {
+    --button-border: transparent;
+  }
+
+  .input:enabled:hover:not([aria-invalid='true']) {
+    border-color: var(--color-gold-light);
+  }
+}
+
+.validation-message {
+  margin: var(--space-2) 0 0;
+  color: var(--color-text-muted);
+  font-family: var(--font-family-ui);
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-body);
+  overflow-wrap: anywhere;
+}
+
+.validation-message--error {
+  color: var(--color-error);
+}
+
+.validation-message--success {
+  color: var(--color-success);
+}

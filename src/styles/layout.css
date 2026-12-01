@@ -1,0 +1,57 @@
+.app,
+.full-screen {
+  width: 100%;
+  min-width: 0;
+  min-height: 100vh;
+  min-height: 100svh;
+  min-height: 100dvh;
+  padding: var(--page-padding);
+  padding-top: max(var(--page-padding), env(safe-area-inset-top, 0px));
+  padding-right: max(var(--page-padding), env(safe-area-inset-right, 0px));
+  padding-bottom: max(var(--page-padding), env(safe-area-inset-bottom, 0px));
+  padding-left: max(var(--page-padding), env(safe-area-inset-left, 0px));
+}
+
+.app {
+  display: grid;
+  place-items: center;
+}
+
+.content-container {
+  width: 100%;
+  max-width: var(--content-max-width);
+  min-width: 0;
+  margin-inline: auto;
+}
+
+.decorative-frame {
+  min-width: 0;
+  padding: var(--space-5);
+  border: var(--border-decorative);
+  border-radius: var(--radius-none);
+}
+
+.ornamental-divider {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  width: 100%;
+  margin-block: var(--space-6);
+}
+
+.ornamental-divider::before,
+.ornamental-divider::after {
+  content: '';
+  flex: 1;
+  height: var(--border-width);
+  background-color: var(--color-gold-muted);
+}
+
+.ornamental-divider__diamond {
+  flex: none;
+  width: var(--ornament-size);
+  height: var(--ornament-size);
+  border: var(--border-decorative);
+  transform: rotate(45deg);
+}
