@@ -6,6 +6,12 @@ export const motionPresets = Object.freeze({
   'reveal-up': { from: { opacity: 0 }, to: { opacity: 1, y: 0 }, duration: '--duration-cinematic', ease: 'power3.out' },
 });
 
+/** Legge un token CSS espresso in ms o s e restituisce secondi per GSAP. */
+export function readMotionDuration(scope, token) {
+  const value = getComputedStyle(scope).getPropertyValue(token).trim();
+  return parseFloat(value) / (value.endsWith('ms') ? 1000 : 1);
+}
+
 /** Un controller per scena; destroy() ripristina gli stili e rimuove i listener. */
 export function createMotionPlayer(scope) {
   const media = gsap.matchMedia();
@@ -30,8 +36,7 @@ export function createMotionPlayer(scope) {
       lastTarget = target;
       lastEffect = effect;
       const styles = getComputedStyle(scope);
-      const value = styles.getPropertyValue(preset.duration).trim();
-      const duration = parseFloat(value) / (value.endsWith('ms') ? 1000 : 1);
+      const duration = readMotionDuration(scope, preset.duration);
       const from = { y: 0, ...preset.from };
       if (effect === 'reveal-up') from.y = styles.getPropertyValue('--reveal-distance').trim();
 

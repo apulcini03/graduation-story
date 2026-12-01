@@ -78,6 +78,12 @@
   --duration-normal: 500ms;
   --duration-cinematic: 1200ms;
   --duration-reduced: 0.01ms;
+  --duration-cover-inputs: 400ms;
+  --duration-cover-prepare: var(--duration-fast);
+  --duration-cover-digit: 140ms;
+  --duration-cover-typing-max: 3000ms;
+  --duration-cover-cursor: var(--duration-fast);
+  --duration-cover-signature: var(--duration-normal);
   --ease-standard: cubic-bezier(0.2, 0, 0.2, 1);
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-in: cubic-bezier(0.7, 0, 0.84, 0);

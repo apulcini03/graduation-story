@@ -12,4 +12,8 @@ if (import.meta.env.DEV && new URLSearchParams(window.location.search).get('desi
   import('./components/design-system-preview.js').then(({ mountDesignPreview }) => {
     mountDesignPreview(document.querySelector('#app'));
   });
+} else {
+  import('./chapters/cover/cover.js').then(({ mountCover }) => {
+    mountCover(document.querySelector('#app'));
+  });
 }

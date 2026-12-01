@@ -1,0 +1,42 @@
+<article class="cover-sheet content-container" aria-labelledby="cover-title" data-cover-state="EDITING" tabindex="-1">
+  <header class="cover-university" data-cover-layer="university">
+    <p class="chapter-label cover-university__name" data-thesis="university"></p>
+    <p class="cover-university__detail" data-thesis="faculty"></p>
+    <img class="cover-crest" data-cover-crest width="64" height="64" />
+    <p class="cover-university__detail" data-thesis="degree"></p>
+  </header>
+  <div class="cover-heading" data-cover-layer="title">
+    <p class="chapter-label cover-kind" data-thesis="kind"></p>
+    <div class="ornamental-divider cover-divider" aria-hidden="true"><span class="ornamental-divider__diamond"></span></div>
+    <h1 class="chapter-title cover-title" id="cover-title" data-thesis="title"></h1>
+    <p class="subtitle cover-subtitle" data-thesis="subtitle"></p>
+  </div>
+  <form class="cover-form" novalidate autocomplete="off" data-cover-form>
+    <div class="cover-field" data-cover-layer="candidate">
+      <div class="cover-field__heading">
+        <label class="input-label cover-label" for="cover-candidate">Candidata</label>
+        <span class="validation-message validation-message--error cover-error" id="cover-candidate-error" hidden></span>
+      </div>
+      <div class="cover-value-slot">
+        <input class="input cover-input" id="cover-candidate" name="candidate" type="text" placeholder="Nome e cognome" required aria-describedby="cover-candidate-error" autocomplete="off" enterkeyhint="next" data-cover-part="candidate-input" />
+        <p class="signature-text cover-signature" data-cover-part="candidate-signature" hidden></p>
+      </div>
+    </div>
+    <div class="cover-field" data-cover-layer="student-id">
+      <div class="cover-field__heading">
+        <label class="input-label cover-label" for="cover-student-id">Matricola</label>
+        <span class="validation-message validation-message--error cover-error" id="cover-student-id-error" hidden></span>
+      </div>
+      <div class="cover-value-slot">
+        <input class="input input--numeric cover-input" id="cover-student-id" name="studentId" type="text" inputmode="numeric" pattern="[0-9]+" placeholder="Numero di matricola" required aria-describedby="cover-student-id-error" autocomplete="off" spellcheck="false" enterkeyhint="done" data-cover-part="student-id-input" />
+        <p class="cover-student-id cover-static" data-cover-part="student-id-value" aria-live="off" hidden><span data-cover-part="student-id-digits"></span><span class="cover-cursor" data-cover-cursor aria-hidden="true"></span></p>
+      </div>
+    </div>
+    <div class="cover-actions" data-cover-layer="actions">
+      <button class="button button--primary cover-complete" type="submit" disabled>Completa la copertina</button>
+      <button class="button button--text cover-edit" type="button" data-cover-edit hidden>Modifica i dati</button>
+    </div>
+  </form>
+  <p class="visually-hidden cover-status" role="status" aria-live="polite" aria-atomic="true" data-cover-status></p>
+  <footer class="cover-footer" data-cover-layer="footer"><p data-thesis="academicYear"></p></footer>
+</article>

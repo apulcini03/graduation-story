@@ -52,13 +52,13 @@ test('Font locali WOFF2 con licenze di redistribuzione incluse', async () => {
   assert.equal(fontCount, 4);
 });
 
-test('La build di produzione esclude preview, dati dimostrativi e GSAP non utilizzato', async () => {
+test('La build di produzione esclude preview e dati dimostrativi', async () => {
   const directory = new URL('dist/assets/', root);
   const files = (await readdir(directory)).filter((file) => file.endsWith('.js'));
   assert.ok(files.length > 0, 'Eseguire npm run build prima di npm test');
   for (const file of files) {
     const source = await readFile(new URL(file, directory), 'utf8');
-    assert.doesNotMatch(source, /design-system-preview|design-demo-form|data-motion-target|data-demo-button|gsap/i);
+    assert.doesNotMatch(source, /design-system-preview|design-demo-form|data-motion-target|data-demo-button/i);
   }
   const html = await readFile(new URL('dist/index.html', root), 'utf8');
   assert.match(html, /Graduation Story/);

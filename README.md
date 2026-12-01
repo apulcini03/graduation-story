@@ -4,14 +4,14 @@ Web application per celebrare una laurea, pensata principalmente per smartphone 
 
 ## Stato attuale
 
-Lo step 1 ha predisposto inizializzazione, struttura modulare e una schermata statica con il titolo “Graduation Story” al centro. Lo step 2 aggiunge il Design System e una preview interattiva disponibile soltanto durante lo sviluppo. La schermata principale resta invariata. Copertina, capitoli, navigazione, minigiochi, contenuti personali, QR Code e persistenza non sono ancora implementati.
+Gli step 1–3 hanno predisposto progetto, Design System e copertina. Lo step 4 aggiunge la prima sequenza GSAP: dissolvenza degli input, digitazione della matricola e comparsa della firma statica, con flusso EDITING → ANIMATING → COMPLETED. La Design System Preview rimane disponibile soltanto durante lo sviluppo. Capitoli successivi, navigazione, minigiochi, contenuti personali reali, QR Code, firma calligrafica animata, apertura 3D e persistenza non sono ancora implementati.
 
 ## Stack tecnologico
 
 - Vite per sviluppo locale e build di produzione.
 - Vanilla JavaScript ES6+ con moduli nativi, HTML5 e CSS3.
-- GSAP per i campioni di animazione della preview; escluso dal JavaScript di produzione finché l'esperienza principale non lo utilizza.
-- SVG previsto per le future risorse vettoriali.
+- GSAP per la sequenza della copertina e i campioni della preview; incluso nella build di produzione perché ora utilizzato dall'esperienza principale.
+- SVG locale per lo stemma accademico generico, sostituibile dalla configurazione.
 - LocalStorage previsto per uno step successivo.
 
 Nessun framework frontend, TypeScript, backend, database o risorsa multimediale esterna.
@@ -37,12 +37,20 @@ graduation-story/
 │   │   ├── design-system-preview.html
 │   │   └── design-system-preview.js
 │   ├── chapters/
+│   │   └── cover/
+│   │       ├── cover.html
+│   │       ├── cover.css
+│   │       ├── cover.js
+│   │       ├── cover-view.js
+│   │       └── cover-model.js
 │   ├── animations/
-│   │   └── motion.js
+│   │   ├── motion.js
+│   │   └── matriculation-animation.js
 │   ├── services/
 │   ├── utils/
 │   ├── config/
-│   │   └── design-system.js
+│   │   ├── design-system.js
+│   │   └── thesis.js
 │   ├── styles/
 │   │   ├── reset.css
 │   │   ├── variables.css
@@ -55,7 +63,13 @@ graduation-story/
 │   │   └── design-system-preview.css
 │   └── main.js
 ├── tests/
-│   └── design-system.test.js
+│   ├── cover.test.js
+│   ├── design-system.test.js
+│   ├── matriculation-animation.test.js
+│   └── browser/
+│       ├── cdp.mjs
+│       ├── cover.mjs
+│       └── matriculation.mjs
 ├── index.html
 ├── package.json
 ├── package-lock.json
@@ -65,9 +79,9 @@ graduation-story/
 └── AGENTS.md
 ```
 
-Le directory ancora vuote contengono `.gitkeep`. `components/` ospita il markup e il comportamento della preview, `chapters/` è riservata ai futuri capitoli, `animations/` alle animazioni, `services/` ai servizi e `utils/` alle funzioni di supporto. `config/` contiene i metadati dei campioni, separati dalla logica. `tests/` contiene test nativi di Node.js, senza dipendenze aggiuntive.
+Le directory ancora vuote contengono `.gitkeep`. `components/` ospita il markup e il comportamento della preview; `chapters/cover/` contiene la copertina. `animations/`, `services/` e `utils/` mantengono le rispettive responsabilità. `config/` separa i contenuti dalla logica. `tests/` contiene test nativi di Node.js e verifiche browser opzionali, senza dipendenze aggiuntive.
 
-`index.html` contiene il markup semantico provvisorio; `src/main.js` importa reset, variabili, font, regole globali e moduli del Design System. Markup, script e stili specifici della preview sono importati dinamicamente solo in development con `?design=1`. Le risorse in `public/assets/` sono servite da `/assets/`.
+`index.html` contiene il punto di montaggio semantico `<main>`. `src/main.js` importa il Design System e monta la copertina, oppure importa dinamicamente la preview solo in development con `?design=1`. Le risorse in `public/assets/` sono servite da `/assets/`.
 
 ## Installazione delle dipendenze
 
@@ -108,15 +122,23 @@ La build genera `dist/`, esclusa dal versionamento. La preview serve la build gi
 
 ## Base mobile e accessibilità
 
-- Sfondo `#0B0B0D` e testo `#C9AB72`. La schermata principale conserva il font di sistema dello step 1; i componenti del Design System usano font locali senza richieste a servizi esterni.
-- Titolo centrato con CSS Grid, dimensioni del testo fluide e nessuna larghezza minima imposta.
+- Sfondo `#0B0B0D` e testo `#C9AB72`. La copertina usa i font locali e i token del Design System, senza richieste a servizi esterni.
+- Composizione verticale centrata, dimensioni fluide e nessuna larghezza minima che provochi overflow.
 - Altezza minima con fallback `100vh`, poi `100svh` e `100dvh` per seguire la viewport dinamica senza bloccare la crescita dei contenuti.
 - `viewport-fit=cover` e padding che considera `env(safe-area-inset-*)` su tutti i lati.
 - Contenimento orizzontale con fallback `overflow-x: hidden` e `clip` quando supportato.
 - Preferenza `prefers-reduced-motion` gestita sia in CSS sia nelle animazioni GSAP di base.
 - Target della build `es2020` e `safari14`; il target di compilazione non sostituisce le verifiche sui dispositivi reali.
 
-Requisiti permanenti: riferimento mobile verticale 390 × 844 CSS pixel, larghezza minima 320 px, contenuti principali centrati con larghezza massima di 480 px, touch target di almeno 44 × 44 px e input da almeno 16 px. Il limite di larghezza resta di 480 CSS pixel anche con testo ingrandito; `max(1rem, 16px)` evita che il font degli input scenda sotto 16 px con impostazioni del browser più piccole. Nessuna interazione dipende esclusivamente dall'hover. La preview può scorrere in verticale; le future scene cinematografiche eviteranno lo scrolling quando possibile, consentendolo per contenuti lunghi o tastiera virtuale. Non si blocca globalmente l'overflow verticale. Anche su desktop si conserva il formato verticale.
+Requisiti permanenti: riferimento mobile verticale 390 × 844 CSS pixel, larghezza minima 320 px, contenuti principali centrati con larghezza massima di 480 px, touch target di almeno 44 × 44 px e input da almeno 16 px. Il limite di larghezza resta di 480 CSS pixel anche con testo ingrandito; `max(1rem, 16px)` evita che il font degli input scenda sotto 16 px con impostazioni del browser più piccole. Nessuna interazione dipende esclusivamente dall'hover. Anche su desktop si conserva il formato verticale.
+
+### Full-Screen No-Scroll Experience
+
+Requisito architetturale prioritario per tutte le schermate dell'esperienza: occupare l'intera viewport disponibile, mantenendo tutti gli elementi contemporaneamente visibili e senza scrolling ordinario. La composizione deve adattarsi sia alla larghezza sia all'altezza: prima si riducono stemma, margini e spaziature, preservando testi leggibili e controlli accessibili.
+
+Non si possono nascondere contenuti o disabilitare lo zoom per superare questo requisito. La copertina usa Flexbox, Grid, `clamp()`, `dvh` con fallback `vh`, safe area e altezza minima basata sullo spazio disponibile. La sua altezza può crescere naturalmente per le eccezioni: tastiera virtuale aperta o testo ingrandito per accessibilità. Nessun blocco globale dello scrolling verticale.
+
+La Design System Preview rimane una pagina di sviluppo scorrevole. I futuri capitoli dovranno suddividere narrazioni troppo lunghe in più schermate interattive, senza introdurre quel motore in questo step.
 
 ## Design tokens e palette
 
@@ -139,7 +161,7 @@ Contrasti calcolati sulla surface: oro primario 8,14:1, oro chiaro 11,46:1, avor
 
 ## Tipografia e licenze
 
-Quattro file WOFF2, per circa 130 KiB complessivi, sono ospitati in `public/assets/fonts/` e caricati con `@font-face` e `font-display: swap`. Il browser li richiede solo quando una famiglia viene usata: la schermata principale non li scarica. Nessun CDN, `@import` esterno o dipendenza runtime da Google Fonts.
+Quattro file WOFF2, per circa 130 KiB complessivi, sono ospitati in `public/assets/fonts/` e caricati con `@font-face` e `font-display: swap`. La copertina usa Cinzel, Cormorant Garamond e Great Vibes. Le metriche dei valori finali vengono preparate prima della sequenza; il controller attende i font locali prima di avviare il clock GSAP. Nessun CDN, `@import` esterno o dipendenza runtime da Google Fonts.
 
 | Famiglia | Varianti locali | Uso e fallback |
 | --- | --- | --- |
@@ -169,7 +191,7 @@ Gli ornamenti puramente decorativi vanno marcati `aria-hidden="true"`. Usare un 
 
 Token: `--duration-fast: 200ms`, `--duration-normal: 500ms`, `--duration-cinematic: 1200ms`, con easing CSS centralizzati. `src/animations/motion.js` esporta `motionPresets` e `createMotionPlayer(scope)`: `player.play(element, 'fade-in' | 'fade-out' | 'reveal-up')` legge le durate CSS e applica easing GSAP. Chiamare `player.destroy()` quando si smonta una futura scena.
 
-Le animazioni CSS sono attivate aggiungendo le classi; nella preview i campioni GSAP partono solo premendo i pulsanti. Con movimento ridotto, GSAP applica lo stato finale senza interpolazione e reagisce anche ai cambiamenti della preferenza; il reveal CSS elimina lo spostamento e le transizioni diventano praticamente immediate. Non sono presenti sequenze cinematografiche, firme animate o aperture 3D.
+Le animazioni CSS sono attivate aggiungendo le classi; nella preview i campioni GSAP partono solo premendo i pulsanti. Con movimento ridotto, GSAP applica lo stato finale senza interpolazione e reagisce anche ai cambiamenti della preferenza; il reveal CSS elimina lo spostamento e le transizioni diventano praticamente immediate. La prima sequenza cinematografica della copertina è descritta sotto; la firma viene soltanto dissolta, senza scrittura calligrafica o apertura 3D.
 
 ## Design System Preview
 
@@ -177,7 +199,7 @@ Le animazioni CSS sono attivate aggiungendo le classi; nella preview i campioni 
 npm run dev
 ```
 
-Aprire **http://localhost:5173/?design=1** (oppure l'indirizzo e la porta mostrati da Vite). `/` continua a mostrare soltanto “Graduation Story”. In produzione anche `?design=1` mostra la schermata principale: il ramo `import.meta.env.DEV` elimina il modulo della demo, il relativo CSS e GSAP dal bundle della schermata corrente.
+Aprire **http://localhost:5173/?design=1** (oppure l'indirizzo e la porta mostrati da Vite). `/` mostra la copertina. In produzione anche `?design=1` mostra la copertina: il ramo `import.meta.env.DEV` elimina il modulo della demo e il relativo CSS. GSAP rimane nel bundle per la sequenza della copertina.
 
 La preview raccoglie palette, campioni tipografici, cornice e divisore, pulsanti e campioni visivi dei loro stati, campi compilabili, validazione dimostrativa, firma statica, animazioni su richiesta e testo lungo. I dati sono fittizi, non vengono trasmessi né salvati. Tab percorre i controlli; Space e Invio attivano i pulsanti. Gli stati etichettati come campioni visivi non sostituiscono le pseudo-classi reali.
 
@@ -198,7 +220,123 @@ npm run build
 npm test
 ```
 
-La suite usa `node:test` e controlla contrasto, font locali/licenze e isolamento della preview negli artefatti di produzione. La build deve precedere i test per evitare di controllare output obsoleto. Le interazioni reali del browser richiedono verifiche distinte; il semplice superamento di `npm test` non le certifica.
+La suite usa `node:test` e controlla modello della copertina, validazione, transizioni di stato, contrasto, font locali/licenze e isolamento della preview negli artefatti di produzione. La build deve precedere i test per evitare di controllare output obsoleto. Le interazioni reali del browser richiedono verifiche distinte; il semplice superamento di `npm test` non le certifica.
+
+### Test browser riproducibili
+
+`tests/browser/cover.mjs` usa Chrome DevTools Protocol e le API native di Node.js 22.12+ (verificato con Node 24), senza Playwright, framework DOM o altre dipendenze. Richiede development server, preview di una build aggiornata e una istanza Chrome isolata con remote debugging. Per esempio, su macOS, in tre terminali separati:
+
+```sh
+npm run dev -- --host 127.0.0.1 --port 5173 --strictPort
+```
+
+```sh
+npm run preview -- --host 127.0.0.1 --port 4173 --strictPort
+```
+
+```sh
+"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new --remote-debugging-address=127.0.0.1 --remote-debugging-port=9222 --user-data-dir=/tmp/graduation-story-cover-browser --no-first-run
+```
+
+Poi, dal progetto:
+
+```sh
+npm run test:browser
+npm run test:animation
+```
+
+Se i server sono già attivi, riutilizzarli. Sono configurabili `COVER_DEV_URL`, `COVER_PREVIEW_URL` e `COVER_CDP_URL`. Se Vite ascolta soltanto su localhost/IPv6, usare `COVER_DEV_URL=http://localhost:5173/`. Ogni test crea e chiude soltanto una propria scheda e scrive un resoconto JSON nella directory temporanea del sistema. I test non arrestano i server e non usano il profilo personale del browser. Un fallimento interrompe il test; non si devono dichiarare superati i controlli successivi non eseguiti.
+
+`test:browser` mantiene i controlli funzionali della copertina e della preview, attendendo ora la sequenza prima degli assert finali. `COVER_SKIP_SCREENSHOTS=1` conserva gli screenshot già approvati dello STEP 03. `test:animation` campiona i frame intermedi senza accelerare il clock GSAP e genera gli screenshot dello STEP 04.
+
+## Copertina — STEP 03
+
+### Architettura e contenuti
+
+- `src/chapters/cover/cover.html`: struttura semantica, label, slot per input/valori statici e punti di aggancio `data-cover-layer` / `data-cover-part`.
+- `cover.css`: composizione verticale, doppia cornice, texture CSS all'1%, dimensioni adattive e varianti tipografiche della copertina, riutilizzando palette, font e controlli del Design System.
+- `cover-model.js`: validazione pura e modello per singola copertina, indipendente dal DOM e verificabile con Node.
+- `cover.js`: logica applicativa, eventi, orchestrazione e focus. `mountCover(root, content)` accetta una configurazione alternativa e restituisce la funzione di cleanup.
+- `cover-view.js`: montaggio e aggiornamento sicuro del DOM, gestione degli slot e delle proprietà di accessibilità, senza timeline o transizioni di stato.
+- `src/config/thesis.js`: università, facoltà, corso, tipologia, titolo, sottotitolo, anno accademico e stemma. Modificare questi dati per personalizzare la copertina senza cambiare la logica. `crest.src` indica una risorsa locale; `crest.alt` ne descrive il contenuto. Lo stemma predefinito è `public/assets/images/academic-crest.svg`, disegnato per il progetto e privo di riferimenti a università specifiche.
+
+La copertina segue l'ordine università, facoltà, stemma, corso, tipologia, divisore, titolo, sottotitolo, candidata, matricola, azione e anno accademico. Il riferimento visivo è una tesi rilegata in nero e oro. Oltre 40 caratteri, la candidata attiva una composizione con stemma e spazi più contenuti e una scala ridotta della firma, con ritorno a capo senza troncamenti. Nuovi contenuti configurati, soprattutto molto più lunghi, richiedono una nuova verifica del layout no-scroll.
+
+### Form e validazione
+
+Il form non è un'autenticazione e non confronta le informazioni con credenziali predefinite. La candidata è obbligatoria: da 1 a 100 caratteri, almeno una lettera Unicode e nessun carattere di controllo. Sono supportati accenti, apostrofi, trattini e nomi composti, senza richiedere un numero preciso di parole. Si eliminano soltanto gli spazi esterni, preservando quelli interni. Il limite HTML `maxlength` e quello JavaScript si riferiscono alla lunghezza della stringa UTF-16.
+
+La matricola è obbligatoria e usa `type="text"` con `inputmode="numeric"`: soltanto cifre ASCII, nessuna lunghezza esatta e nessuna conversione a numero, per preservare gli zeri iniziali. Si tollerano spazi esterni rimossi alla normalizzazione, non spazi interni o separatori.
+
+Il pulsante si abilita quando entrambi i valori sono validi. Gli errori compaiono dopo l'uscita dal campo o un tentativo di conferma; vengono collegati tramite `aria-describedby` e `aria-invalid`. Non aggiungono una riga di form quando entrano accanto alla label. Il submit viene sempre rivalidato, anche se invocato programmaticamente. Si può confermare con Invio; il focus è visibile e viene trasferito al controllo appropriato dopo il cambio di stato.
+
+### Stati applicativi e limiti
+
+- **EDITING:** input modificabili e pulsante di completamento, inizialmente disabilitato.
+- **ANIMATING:** dati validati e normalizzati bloccati, input disabilitati, form occupato e una sola sequenza in corso. Invii ulteriori e modifiche sono ignorati fino alla fine.
+- **COMPLETED:** firma statica Great Vibes e matricola tipografica sostituiscono gli input; “Modifica i dati” riporta a EDITING mantenendo i valori e il focus sul nome. La cornice e gli slot mantengono le dimensioni tra i due stati nominali.
+
+I dati restano soltanto nella memoria JavaScript dell'istanza. Ricaricando si riparte da campi vuoti. Nessun uso di LocalStorage, SessionStorage, cookie, invii di form o backend. Configurazione e testo inserito vengono mostrati tramite `textContent`; nessun contenuto utente viene interpretato come HTML.
+
+I punti di aggancio DOM rimangono disponibili. Lo STEP 04 introduce solo la sequenza descritta di seguito: nessuna scrittura calligrafica progressiva, apertura 3D, navigazione, capitolo successivo, audio o salvataggio dei progressi.
+
+### Visualizzazione e screenshot
+
+- Copertina: **http://localhost:5173/** dopo `npm run dev`.
+- Design System, solo development: **http://localhost:5173/?design=1**.
+- [Mobile EDITING, 390 × 844](docs/screenshots/cover-mobile-editing.png).
+- [Mobile COMPLETED, 390 × 844](docs/screenshots/cover-mobile-completed.png).
+- [Mobile piccolo, 320 × 568](docs/screenshots/cover-mobile-small.png).
+- [Desktop, 1440 × 900](docs/screenshots/cover-desktop.png).
+
+## Digitazione della matricola — STEP 04
+
+### Architettura e stati
+
+`cover-model.js` espone `beginCompletion()` per il passaggio da EDITING ad ANIMATING soltanto con dati validi, e `complete()` per il solo passaggio ANIMATING → COMPLETED. Durante ANIMATING, `update()`, nuovi avvii ed `edit()` non cambiano dati o stato. `cancelCompletion()` permette al cleanup di tornare a EDITING conservando i valori validati.
+
+`cover.js` si occupa di validazione, focus, stato e attesa dei font. `cover-view.js` rende i dati tramite `textContent` e costruisce gli span delle cifre. `src/animations/matriculation-animation.js` possiede timeline, cursore e progressione visiva. Il parser `readMotionDuration()` di `motion.js` è condiviso fra le animazioni di base e la nuova sequenza.
+
+`createMatriculationAnimation()` espone `play(onComplete)`, `cancel()`, `destroy()` e `isRunning`. Un secondo `play()` mentre la timeline è attiva viene rifiutato. Il cleanup elimina callback, timeline e osservazione delle dimensioni, ripristina gli stili inline posseduti dall'animazione e rimuove il listener della preferenza di movimento. Nessun `setTimeout` o `setInterval` applicativo: tutte le fasi e la digitazione usano il clock GSAP. Le promesse dei font sono protette da una generazione di esecuzione, così una risposta tardiva non può avviare un componente già smontato.
+
+### Sequenza e durate
+
+Tutti i parametri temporali sono in `src/styles/variables.css`, espressi in ms e letti come secondi dal modulo GSAP:
+
+| Fase | Token | Durata corrente |
+| --- | --- | --- |
+| A · Dissolvenza textbox | `--duration-cover-inputs` | 400 ms |
+| B · Comparsa del cursore | `--duration-cover-prepare` | `--duration-fast`, 200 ms |
+| C · Digitazione | `--duration-cover-digit` | 140 ms per cifra |
+| C · Limite digitazione | `--duration-cover-typing-max` | 3000 ms |
+| D · Scomparsa cursore | `--duration-cover-cursor` | `--duration-fast`, 200 ms |
+| E · Firma statica | `--duration-cover-signature` | `--duration-normal`, 500 ms |
+| F · Stato COMPLETED | — | Immediato al termine |
+
+La durata della sola digitazione è `min(numeroCifre × 140ms, 3000ms)`. Una matricola da 6 cifre richiede circa **2,14 secondi** per l'intera sequenza; da 22 cifre in poi la durata programmata massima è **4,3 secondi**, esclusi attesa dei font locali e normale pianificazione dei frame del browser. Nessuna conversione numerica: gli zeri iniziali rimangono invariati.
+
+Le cifre sono elementi di testo non interattivi, con l'ingombro finale già riservato. Vengono rivelate nell'ordine tramite opacità, mantenendo il cursore dopo l'ultima cifra effettivamente mostrata, anche se il valore va a capo. I caratteri non ancora rivelati mantengono spazio senza essere accessibili o visibili: non si tagliano dati fuori viewport. Il cursore non lampeggia e non viene aggiunto alcun effetto sonoro.
+
+### Stabilità, accessibilità e ripetizione
+
+Gli slot di input e valori statici si sovrappongono nella stessa cella Grid. Già durante la compilazione i valori finali, invisibili e con `aria-hidden`, riservano le righe necessarie. Le azioni occupano a loro volta una cella stabile. La timeline modifica opacità e visibilità; non anima posizione o dimensioni della copertina. Un `ResizeObserver` mantiene allineato il cursore quando cambia lo spazio disponibile.
+
+In ANIMATING il focus passa alla regione della copertina e il form espone `aria-busy="true"`. Lo stato live è esterno alla regione occupata e annuncia avvio e completamento, senza leggere ogni cifra. I valori parziali hanno `aria-hidden="true"`; al termine diventano normali testi leggibili e il focus torna a “Modifica i dati” se l'utente è ancora nella pagina.
+
+Con `prefers-reduced-motion: reduce` non viene avviata una timeline: i dati passano direttamente allo stato finale. Se la preferenza cambia durante la sequenza, questa viene fermata e completata correttamente. Lo zoom e le eccezioni di accessibilità allo scrolling restano disponibili.
+
+“Modifica i dati” ripristina gli stili degli input, riporta a EDITING e conserva i valori. Il completamento può essere ripetuto con informazioni differenti. I dati restano soltanto in memoria; nessuna persistenza o trasmissione aggiunta.
+
+### Preparazione dello STEP 05 e screenshot
+
+La timeline è suddivisa nelle label `inputs`, `prepare`, `typing`, `cursor` e `signature`. Il segmento `signature` contiene oggi soltanto una dissolvenza, sostituibile con il futuro modulo della firma senza cambiare il modello o la digitazione. Il callback finale conclude il flusso applicativo; la scrittura calligrafica non è implementata.
+
+Screenshot reali a **390 × 844**, con dati fittizi:
+
+- [Dissolvenza degli input](docs/screenshots/matriculation-mobile-inputs.png).
+- [Digitazione con cursore](docs/screenshots/matriculation-mobile-typing.png).
+- [Comparsa della firma statica](docs/screenshots/matriculation-mobile-signature.png).
+- [Copertina completata](docs/screenshots/matriculation-mobile-completed.png).
 
 ## Verifiche dello step
 
@@ -230,6 +368,39 @@ Verifiche eseguite con Node.js 24.21.0 e Chrome headless 158, senza nuove dipend
 - Nell'esecuzione conclusiva nessun errore JavaScript o di console, nessuna richiesta di risorse fallita e nessuna richiesta HTTP di risorse esterne. Screenshot mobile e desktop, a viewport e pagina completa, acquisiti; screenshot mobile completo e desktop esaminati visivamente.
 
 I controlli browser sono stati eseguiti tramite Chrome DevTools Protocol usando script temporanei in `/private/tmp/`, senza aggiungere librerie al progetto. La suite riproducibile nel repository è quella eseguita da `npm test`. In una precedente esecuzione CDP è comparsa una segnalazione transitoria `ERR_CACHE_MISS`, non riprodotta nell'esecuzione conclusiva dopo l'aggiunta della diagnostica degli URL; non è stato identificato un difetto applicativo associato.
+
+### Step 03
+
+Verifiche eseguite con Node.js 24.21.0 e Chrome headless 158:
+
+- `npm run build` completato; `npm test`: **21 test superati**, di cui 14 per la copertina e i 7 precedenti del Design System. Nessuna nuova dipendenza. Sintassi di tutti i nuovi moduli e `git diff --check` verificati.
+- `npm run test:browser`: **38 controlli completati** nell'esecuzione conclusiva. EDITING, errori visibili, COMPLETED e ritorno alla modifica verificati in tutte e sei le viewport: 320 × 568, 375 × 667, 390 × 844, 430 × 932, 768 × 1024 e 1440 × 900.
+- Nessuno scrolling ordinario in entrambi gli stati, senza tagliare contenuti: controllati dimensioni del documento, posizioni dei contenuti visibili, cornice e assenza di contenimento verticale artificiale. Verificati font input di almeno 16 px, touch target di almeno 44 × 44 px e larghezza massima di 480 px.
+- Spazi esterni, nomi accentati/composti, matricole non numeriche, zeri iniziali, abilitazione del pulsante, conferma con Invio, focus visibile e conservazione dei dati durante la modifica verificati nel browser. Per i dati nominali, posizione e altezza del form restano stabili entro 1 px fra gli stati.
+- Nomi fino a 100 caratteri verificati a 320 × 568 e 390 × 844, anche con parola senza spazi; safe area emulate verificate nei due stati a 320 e 390 px, includendo il caso da 100 caratteri sul formato più piccolo.
+- Stringa simile a markup HTML mostrata letteralmente, senza elementi DOM aggiunti o esecuzione. Nessuna persistenza in LocalStorage, SessionStorage o cookie, nessun invio dei dati; ricaricando la pagina si riparte da campi vuoti.
+- Viewport ridotta dal vivo a 390 × 300 per simulare lo spazio disponibile con tastiera, testo al 200% in entrambi gli stati e movimento ridotto verificati: contenuti raggiungibili tramite lo scrolling di eccezione, senza overflow orizzontale o tagli. Queste simulazioni non sono test su tastiera virtuale reale.
+- Design System Preview verificata in development per palette, pulsanti, validazione, GSAP e scrolling. Copertina verificata nella build di produzione sia a `/` sia a `/?design=1`; la demo rimane esclusa.
+- Nell'esecuzione conclusiva, nessun errore JavaScript/console, nessuna risorsa HTTP fallita o esterna. I quattro screenshot richiesti sono stati acquisiti con dati fittizi; le viste mobile, mobile piccolo e desktop sono state esaminate visivamente.
+
+I test browser sono ora riproducibili dal repository con il comando documentato sopra. Il report della sessione viene scritto in `graduation-story-cover-results.json` nella directory temporanea del sistema. I server e il browser avviati per le verifiche sono distinti da eventuali processi dell'utente.
+
+### Step 04
+
+Verifica finale eseguita con Node.js 24.21.0 e Chrome headless 158, su una build aggiornata:
+
+- `npm run build`, `npm test` (**25 test**) e tutti i controlli sintattici superati; `git diff --check` superato. Nessuna nuova dipendenza.
+- I **38 controlli browser precedenti** sono stati rieseguiti, compresi validazione, sicurezza del testo, dati conservati in modifica, safe area, nomi lunghi, testo ingrandito, movimento ridotto, assenza di persistenza e isolamento della preview in produzione. Il controllo di ritorno a EDITING verifica ora anche che gli input siano effettivamente visibili, non soltanto abilitati.
+- `npm run test:animation`: **17 controlli dedicati** superati. Campionati i frame delle fasi A–F a 320 × 568, 375 × 667, 390 × 844, 430 × 932, 768 × 1024 e 1440 × 900. Tutte le fasi sono state osservate, inclusi input in dissolvenza, cifre parziali e firma in comparsa.
+- Nei sei casi a viewport costante: **0 px di spostamento massimo dei blocchi campionati**, nessuno scrolling e nessun elemento richiesto fuori viewport durante la sequenza. Cursore verificato entro 1 px dal bordo dell'ultima cifra mostrata.
+- Sequenze da 6 cifre osservate in circa **2,15 s**; matricola da **50 cifre** verificata a 320 × 568, con digitazione adattiva e durata totale di circa **4,3 s**, senza scrolling e senza troncamenti. Il limite di 3 s riguarda la sola fase di digitazione.
+- Verificati invii multipli, rifiuto di una seconda timeline, un nuovo completamento con dati differenti, dati finali esatti con zeri iniziali e nomi composti. Il difetto individuato nel ripristino dell'opacità dopo il primo ciclo è stato corretto con ripristino esplicito degli stili posseduti dall'animazione e coperto dai test.
+- Movimento ridotto verificato sia prima della conferma sia durante la digitazione; il cambio di preferenza termina la sequenza entro 300 ms nel browser automatizzato. Verificati focus, form occupato e annunci di avvio/completamento senza annuncio delle singole cifre.
+- Verificati cleanup del controller e della copertina durante ANIMATING, assenza di callback tardivi e mancato avvio dopo la risoluzione di promesse dei font successiva al cleanup. I test attendono oltre la durata residua della sequenza per rilevare eventuali aggiornamenti tardivi.
+- Altezza variata dal vivo da 844 a 720 px durante la digitazione: cursore e contenuti restano visibili senza overflow. Verificata anche l'animazione nella build di produzione.
+- Nessun errore JavaScript, di console o di caricamento HTTP nell'esecuzione conclusiva. Screenshot delle quattro fasi acquisiti a 390 × 844 ed esaminati visivamente. I quattro screenshot dello STEP 03 sono rimasti invariati, con hash verificati.
+
+Report: `graduation-story-matriculation-results.json` nella directory temporanea del sistema. Il development server già attivo dell'utente è stato riutilizzato; la preview di produzione e il browser per i test sono processi separati.
 
 ### Limiti delle verifiche
 
