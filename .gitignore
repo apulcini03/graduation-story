@@ -1,0 +1,15 @@
+# Dipendenze e build
+node_modules/
+dist/
+
+# Configurazione locale
+.env
+.env.*
+!.env.example
+*.local
+
+# Log e file del sistema/editor
+*.log
+.DS_Store
+.idea/
+.vscode/
