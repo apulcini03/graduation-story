@@ -252,13 +252,14 @@
 
 .cover-actions {
   display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  column-gap: var(--space-1);
   align-items: center;
   min-height: var(--touch-target);
   margin-top: var(--space-1);
 }
 
 .cover-actions .button {
-  grid-area: 1 / 1;
   width: 100%;
   min-height: var(--touch-target);
   padding: var(--space-2) var(--space-3);
@@ -266,16 +267,23 @@
   line-height: var(--line-height-compact);
 }
 
+.cover-complete { grid-area: 1 / 1 / 2 / -1; }
+.cover-open { grid-area: 1 / 1 / 2 / 2; }
+.cover-actions .cover-edit {
+  grid-area: 1 / 2 / 2 / 3;
+  padding-inline: var(--space-1);
+}
+
 .cover-edit,
 .cover-sheet:not([data-cover-state='EDITING']) .cover-complete {
   visibility: hidden;
 }
 
-.cover-sheet[data-cover-state='COMPLETED'] .cover-edit {
+.cover-sheet:is([data-cover-state='COMPLETED'], [data-cover-state='OPENING']) .cover-edit {
   visibility: visible;
 }
 
-.cover-sheet > .cover-status {
+.cover-screen > .cover-status {
   position: absolute;
 }
 

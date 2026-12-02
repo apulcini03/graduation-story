@@ -88,6 +88,14 @@
   --duration-signature-max: 4000ms;
   --duration-signature-character: 90ms;
   --duration-signature-settle: 300ms;
+  --duration-book-ready: var(--duration-normal);
+  --duration-book-controls: 200ms;
+  --duration-book-turn: 1600ms;
+  --duration-book-content: 900ms;
+  --book-perspective: 1600px;
+  --book-open-angle: -105deg;
+  --book-reveal-distance: 0.5rem;
+  --book-shadow: linear-gradient(90deg, rgb(11 11 13 / 32%), transparent 65%);
   --ease-standard: cubic-bezier(0.2, 0, 0.2, 1);
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-in: cubic-bezier(0.7, 0, 0.84, 0);

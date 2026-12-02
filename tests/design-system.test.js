@@ -36,6 +36,11 @@ test('Testo nero del pulsante leggibile in default e hover', () => {
   }
 });
 
+test('Testo scuro e cornice della pagina interna leggibili su avorio', () => {
+  assert.ok(contrast('--color-background', '--color-ivory') >= 7);
+  assert.ok(contrast('--color-gold-muted', '--color-ivory') >= 3);
+});
+
 test('Font locali WOFF2 con licenze di redistribuzione incluse', async () => {
   let fontCount = 0;
   for (const directory of ['cinzel', 'cormorant-garamond', 'great-vibes']) {

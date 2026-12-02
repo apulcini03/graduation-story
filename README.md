@@ -4,7 +4,7 @@ Web application per celebrare una laurea, pensata principalmente per smartphone 
 
 ## Stato attuale
 
-Gli step 1–3 hanno predisposto progetto, Design System e copertina. Lo step 4 introduce la sequenza GSAP della matricola; lo step 5 sostituisce la dissolvenza della firma con una simulazione di scrittura calligrafica tramite maschere SVG, nella stessa timeline. Il flusso resta EDITING → ANIMATING → COMPLETED. La Design System Preview rimane disponibile soltanto durante lo sviluppo. Capitoli successivi, navigazione, minigiochi, contenuti personali reali, QR Code, apertura 3D e persistenza non sono ancora implementati.
+Gli step 1–3 hanno predisposto progetto, Design System e copertina; gli step 4–5 aggiungono matricola e firma calligrafica. Lo step 6 introduce il pulsante “APRI LA TESI” e l'apertura CSS 3D verso una pagina interna provvisoria. Il flusso è EDITING → ANIMATING → COMPLETED → OPENING → OPENED. La Design System Preview rimane disponibile soltanto durante lo sviluppo. Motore di navigazione, introduzione definitiva, capitoli successivi, minigiochi, contenuti personali reali, QR Code e persistenza non sono ancora implementati.
 
 ## Stack tecnologico
 
@@ -37,22 +37,29 @@ graduation-story/
 │   │   ├── design-system-preview.html
 │   │   └── design-system-preview.js
 │   ├── chapters/
-│   │   └── cover/
-│   │       ├── cover.html
-│   │       ├── cover.css
-│   │       ├── cover.js
-│   │       ├── cover-view.js
-│   │       └── cover-model.js
+│   │   ├── cover/
+│   │   │   ├── cover.html
+│   │   │   ├── cover.css
+│   │   │   ├── cover.js
+│   │   │   ├── cover-view.js
+│   │   │   └── cover-model.js
+│   │   └── inside-page/
+│   │       ├── inside-page.html
+│   │       ├── inside-page.css
+│   │       └── inside-page.js
 │   ├── animations/
 │   │   ├── motion.js
 │   │   ├── matriculation-animation.js
 │   │   ├── signature-animation.js
 │   │   ├── signature-layout.js
-│   │   └── signature-strokes.js
+│   │   ├── signature-strokes.js
+│   │   ├── book-opening-animation.js
+│   │   └── book-opening.css
 │   ├── services/
 │   ├── utils/
 │   ├── config/
 │   │   ├── design-system.js
+│   │   ├── inside-page.js
 │   │   └── thesis.js
 │   ├── styles/
 │   │   ├── reset.css
@@ -66,6 +73,7 @@ graduation-story/
 │   │   └── design-system-preview.css
 │   └── main.js
 ├── tests/
+│   ├── book-opening.test.js
 │   ├── cover.test.js
 │   ├── design-system.test.js
 │   ├── matriculation-animation.test.js
@@ -75,7 +83,8 @@ graduation-story/
 │       ├── cover.mjs
 │       ├── matriculation.mjs
 │       ├── signature.mjs
-│       └── png.mjs
+│       ├── png.mjs
+│       └── opening.mjs
 ├── index.html
 ├── package.json
 ├── package-lock.json
@@ -197,7 +206,7 @@ Gli ornamenti puramente decorativi vanno marcati `aria-hidden="true"`. Usare un 
 
 Token: `--duration-fast: 200ms`, `--duration-normal: 500ms`, `--duration-cinematic: 1200ms`, con easing CSS centralizzati. `src/animations/motion.js` esporta `motionPresets` e `createMotionPlayer(scope)`: `player.play(element, 'fade-in' | 'fade-out' | 'reveal-up')` legge le durate CSS e applica easing GSAP. Chiamare `player.destroy()` quando si smonta una futura scena.
 
-Le animazioni CSS sono attivate aggiungendo le classi; nella preview i campioni GSAP partono solo premendo i pulsanti. Con movimento ridotto, GSAP applica lo stato finale senza interpolazione e reagisce anche ai cambiamenti della preferenza; il reveal CSS elimina lo spostamento e le transizioni diventano praticamente immediate. La sequenza della copertina, inclusa la simulazione calligrafica, è descritta sotto; l'apertura 3D resta esclusa.
+Le animazioni CSS sono attivate aggiungendo le classi; nella preview i campioni GSAP partono solo premendo i pulsanti. Con movimento ridotto, GSAP applica lo stato finale senza interpolazione e reagisce anche ai cambiamenti della preferenza; il reveal CSS elimina lo spostamento e le transizioni diventano praticamente immediate. Le sequenze di firma e apertura 3D sono descritte sotto.
 
 ## Design System Preview
 
@@ -250,11 +259,14 @@ Poi, dal progetto:
 npm run test:browser
 npm run test:animation
 npm run test:signature
+npm run test:opening
 ```
 
 Se i server sono già attivi, riutilizzarli. Sono configurabili `COVER_DEV_URL`, `COVER_PREVIEW_URL` e `COVER_CDP_URL`. Se Vite ascolta soltanto su localhost/IPv6, usare `COVER_DEV_URL=http://localhost:5173/`. Ogni test crea e chiude soltanto una propria scheda e scrive un resoconto JSON nella directory temporanea del sistema. I test non arrestano i server e non usano il profilo personale del browser. Un fallimento interrompe il test; non si devono dichiarare superati i controlli successivi non eseguiti.
 
-`test:browser` mantiene i controlli funzionali della copertina e della preview, attendendo la sequenza prima degli assert finali. `test:animation` campiona i frame intermedi senza accelerare il clock GSAP e verifica la matricola insieme al nuovo segmento firma. Usare `COVER_SKIP_SCREENSHOTS=1` con queste due suite per conservare gli screenshot storici degli STEP 03–04. `test:signature` verifica maschere, testo esatto, durate, multilinea, ridimensionamento, font ritardati, cleanup, fallback e movimento ridotto; acquisisce i quattro screenshot dello STEP 05. Il decoder PNG di test usa soltanto `node:zlib` per confrontare l'inchiostro mascherato con il testo SVG intero. Eseguire le suite browser in sequenza, poiché i controlli di focus richiedono la scheda attiva.
+`test:browser` mantiene i controlli funzionali della copertina e della preview, attendendo firma e comparsa dell'azione primaria prima degli assert finali. `test:animation` campiona i frame intermedi senza accelerare il clock GSAP e verifica la matricola insieme al segmento firma. `test:signature` verifica maschere, testo esatto, durate, multilinea, ridimensionamento, font ritardati, cleanup, fallback e movimento ridotto. Usare `COVER_SKIP_SCREENSHOTS=1` con queste tre suite per conservare gli screenshot storici degli STEP 03–05. Il decoder PNG di test usa soltanto `node:zlib` per confrontare l'inchiostro mascherato con il testo SVG intero.
+
+`test:opening` verifica comparsa del pulsante, nuovi stati, trasformazioni 3D intermedie, pagina finale, tastiera, focus, accessibilità controllabile via CDP, cleanup, fallback e variazioni della viewport; acquisisce gli screenshot dello STEP 06. L'helper di navigazione CDP attende esplicitamente il nuovo documento, anche quando si ricarica lo stesso URL. La scheda headless usa l'emulazione del focus per rendere stabili i controlli da tastiera; le attese di contesto distinguono le navigazioni dalle eccezioni applicative. Eseguire le suite browser in sequenza.
 
 ## Copertina — STEP 03
 
@@ -281,11 +293,13 @@ Il pulsante si abilita quando entrambi i valori sono validi. Gli errori compaion
 
 - **EDITING:** input modificabili e pulsante di completamento, inizialmente disabilitato.
 - **ANIMATING:** dati validati e normalizzati bloccati, input disabilitati, form occupato e una sola sequenza in corso. Invii ulteriori e modifiche sono ignorati fino alla fine.
-- **COMPLETED:** firma statica Great Vibes e matricola tipografica sostituiscono gli input; “Modifica i dati” riporta a EDITING mantenendo i valori e il focus sul nome. La cornice e gli slot mantengono le dimensioni tra i due stati nominali.
+- **COMPLETED:** firma statica Great Vibes e matricola tipografica sostituiscono gli input; “APRI LA TESI” è l'azione primaria e “Modifica i dati” riporta a EDITING mantenendo i valori e il focus sul nome. Le azioni condividono la riga già riservata, senza aumentare l'altezza del form.
+- **OPENING:** dati immutabili, copertina inerte e controlli disabilitati durante l'apertura.
+- **OPENED:** sola pagina interna attiva; copertina e controlli rimossi dal DOM. Per ripetere l'esperienza si ricarica la pagina.
 
 I dati restano soltanto nella memoria JavaScript dell'istanza. Ricaricando si riparte da campi vuoti. Nessun uso di LocalStorage, SessionStorage, cookie, invii di form o backend. Configurazione e testo inserito vengono mostrati tramite `textContent`; nessun contenuto utente viene interpretato come HTML.
 
-I punti di aggancio DOM rimangono disponibili. Gli STEP 04–05 introducono soltanto la sequenza descritta di seguito: nessuna apertura 3D, navigazione, capitolo successivo, audio o salvataggio dei progressi.
+I punti di aggancio DOM rimangono disponibili. Gli STEP 04–06 introducono soltanto le sequenze descritte di seguito: nessun motore di navigazione, capitolo successivo, audio o salvataggio dei progressi.
 
 ### Visualizzazione e screenshot
 
@@ -330,7 +344,7 @@ Le cifre sono elementi di testo non interattivi, con l'ingombro finale già rise
 
 Gli slot di input e valori statici si sovrappongono nella stessa cella Grid. Già durante la compilazione i valori finali, invisibili e con `aria-hidden`, riservano le righe necessarie. Le azioni occupano a loro volta una cella stabile. La timeline modifica opacità, visibilità e maschere; non anima posizione o dimensioni della copertina. Un `ResizeObserver` mantiene allineato il cursore quando cambia lo spazio disponibile.
 
-In ANIMATING il focus passa alla regione della copertina e il form espone `aria-busy="true"`. Lo stato live è esterno alla regione occupata e annuncia avvio e completamento, senza leggere ogni cifra. I valori parziali hanno `aria-hidden="true"`; al termine diventano normali testi leggibili e il focus torna a “Modifica i dati” se l'utente è ancora nella pagina.
+In ANIMATING il focus passa alla regione della copertina e il form espone `aria-busy="true"`. Lo stato live è esterno alla regione occupata e annuncia avvio e completamento, senza leggere ogni cifra. I valori parziali hanno `aria-hidden="true"`; al termine diventano normali testi leggibili. Dallo STEP 06, dopo la comparsa del pulsante primario il focus passa a “APRI LA TESI”, se l'utente è rimasto sulla copertina; Tab raggiunge “Modifica i dati”.
 
 Con `prefers-reduced-motion: reduce` non viene avviata una timeline: i dati passano direttamente allo stato finale. Se la preferenza cambia durante la sequenza, questa viene fermata e completata correttamente. Lo zoom e le eccezioni di accessibilità allo scrolling restano disponibili.
 
@@ -362,7 +376,7 @@ Le legature restano quelle del font: nessuna suddivisione grafica per carattere,
 
 ### Sequenza e durate configurabili
 
-Dopo la completa scomparsa del cursore: pausa di **300 ms**, scrittura da **2500 a 4000 ms**, pausa finale di **300 ms**, quindi COMPLETED e focus su “Modifica i dati”. La firma resta invisibile fino alla fase di scrittura. La durata è `clamp(2500ms, caratteriNonBianchi × 90ms, 4000ms)`; il conteggio usa punti di codice normalizzati NFC soltanto per la stima, senza alterare il valore mostrato. Tutti i parametri sono nei token `--duration-signature-*`; `motion.js` ne converte le unità in secondi. Il clock è sempre quello della timeline principale, senza timer applicativi o timeline indipendenti.
+Dopo la completa scomparsa del cursore: pausa di **300 ms**, scrittura da **2500 a 4000 ms**, pausa finale di **300 ms**, quindi COMPLETED. La firma resta invisibile fino alla fase di scrittura. La durata è `clamp(2500ms, caratteriNonBianchi × 90ms, 4000ms)`; il conteggio usa punti di codice normalizzati NFC soltanto per la stima, senza alterare il valore mostrato. Tutti i parametri sono nei token `--duration-signature-*`; `motion.js` ne converte le unità in secondi. Il clock è sempre quello della timeline principale, senza timer applicativi o timeline indipendenti.
 
 ### Nomi lunghi, font e viewport
 
@@ -384,6 +398,54 @@ Screenshot reali a **390 × 844**, con dati fittizi:
 - [Firma parzialmente scritta](docs/screenshots/signature-mobile-partial.png).
 - [Firma scritta, pausa finale](docs/screenshots/signature-mobile-written.png).
 - [Stato COMPLETED](docs/screenshots/signature-mobile-completed.png).
+
+## Apertura della tesi — STEP 06
+
+### Architettura e stati
+
+`cover-model.js` aggiunge `beginOpening()`, `opened()` e `cancelOpening()`. Solo COMPLETED può passare a OPENING; solo OPENING può passare a OPENED. Nome e matricola restano immutabili in entrambi i nuovi stati. OPENED è terminale per questo step: nessun comando di ritorno o navigazione viene introdotto.
+
+`cover-view.js` rende i controlli e il contenitore scenico; `cover.js` coordina i due componenti, il modello, annunci e focus. La pagina interna è creata da `chapters/inside-page/inside-page.js`, con struttura e stile nei rispettivi file. I testi provvisori sono in `config/inside-page.js` e vengono inseriti tramite `textContent`.
+
+`animations/book-opening-animation.js` possiede la comparsa dell'azione primaria e la timeline di apertura. Il suo contratto è `revealAction(onReady)`, `play(onComplete)`, `cancel()`, `destroy()` e `isRunning`. La comparsa del pulsante inizia soltanto dopo che la timeline di matricola/firma è terminata; un avvio dell'apertura interrompe l'eventuale tween di comparsa. Non esistono due sequenze concorrenti. La firma e la matricola mantengono moduli, tempi e comportamento dello STEP 05.
+
+### Tecnica 3D e Full-Screen No-Scroll
+
+La scena `.book-scene` contiene `.book-binding`, con prospettiva e due superfici Grid sovrapposte: pagina interna e copertina. La pagina occupa già la posizione definitiva prima della rotazione. La copertina ruota sul bordo sinistro con `rotationY`, `transform-origin: left center` e backface nascosta. Un livello temporaneo non interattivo simula l'ombra sul foglio, crescendo e dissolvendosi durante la rotazione.
+
+La prospettiva, l'angolo finale e lo spostamento del contenuto sono nei token `--book-perspective`, `--book-open-angle` e `--book-reveal-distance`. Non si misurano dimensioni iniziali da congelare: Grid, viewport dinamica e safe area continuano ad adattarsi quando il browser cambia altezza o larghezza durante la transizione.
+
+Soltanto durante OPENING la scena confina la proiezione della copertina in uscita, con `overflow: clip` e fallback `hidden`. Il suo ingrandimento prospettico può oltrepassare il bordo della scena: questo confinamento intenzionale non viene usato per nascondere controlli necessari. Durante l'uso ordinario la copertina resta non confinata verticalmente; tastiera e testo ingrandito conservano lo scrolling di accessibilità. La pagina interna mantiene altezza minima dinamica e può crescere naturalmente. Nessuna Fullscreen API, WebGL o nuova dipendenza.
+
+### Sequenza e durate
+
+| Fase | Token | Durata |
+| --- | --- | --- |
+| Comparsa “APRI LA TESI”, dopo la firma | `--duration-book-ready` | 500 ms |
+| A · Dissolvenza dei controlli | `--duration-book-controls` | 200 ms |
+| B · Rotazione e ombra | `--duration-book-turn` | 1600 ms |
+| C · Comparsa del contenuto, salita di 0,5 rem | `--duration-book-content` | 900 ms |
+
+Dal click alla pagina attiva: **2700 ms** programmati. `readBookTiming()` riutilizza il parser di `motion.js`. La timeline usa easing `power1.out`, `power2.inOut`, `sine.inOut` e `power2.out`, senza rimbalzi. La comparsa del pulsante e i due controlli affiancati usano lo slot delle azioni già presente, mantenendo target di almeno 44 × 44 px e l'altezza del form stabile.
+
+### Pagina interna, accessibilità e lifecycle
+
+La pagina provvisoria usa avorio, testo scuro, cornice e texture CSS discreta. Mostra soltanto “INTRODUZIONE”, il divisore, “Ogni storia ha un inizio.”, “Questa è la tua.” e il numero romano I. Non include introduzione definitiva o collegamenti ad altri capitoli. Non riceve dati personali dalla copertina.
+
+Dopo la comparsa del pulsante, il focus passa all'azione primaria se l'utente è rimasto sulla copertina; Tab raggiunge “Modifica i dati”. La conferma dell'apertura sposta prima il focus sulla scena, quindi rende la copertina `inert`, `aria-hidden` e disabilita i controlli. La pagina interna rimane esclusa dall'albero accessibile fino a OPENED. Al termine copertina e controlli vengono rimossi dal DOM, il focus passa all'articolo interno se la pagina è ancora attiva e una regione live esterna alle superfici annuncia il cambio di schermata. Se Tab ha portato il focus all'interfaccia del browser, l'applicazione non lo sottrae.
+
+Con movimento ridotto si saltano rotazione e reveal, raggiungendo direttamente OPENED; il cambio di preferenza durante l'apertura completa subito la transizione. Le verifiche di capacità CSS e la gestione degli errori di preparazione offrono lo stesso fallback diretto, evitando una copertina bloccata.
+
+`cancel()` e `destroy()` eliminano timeline, callback e ombra e ripristinano gli stili posseduti. `destroy()` rimuove anche il listener della preferenza di movimento. Il cleanup di `mountCover()` interrompe entrambe le sequenze, invalida le promesse dei font e distrugge la pagina provvisoria. Il bootstrap in `main.js` registra il cleanup HMR e protegge le importazioni ancora pendenti. Nessun timer applicativo, salvataggio, musica o effetto sonoro.
+
+Questo contratto prepara lo STEP 07 senza implementarlo: il completamento espone una pagina interna indipendente e un callback, che potranno essere coordinati dal futuro motore di navigazione. Per ripetere l'esperienza attuale basta ricaricare `/`.
+
+Screenshot reali a **390 × 844**, con dati fittizi:
+
+- [Copertina pronta](docs/screenshots/opening-mobile-ready.png).
+- [Preparazione dell'apertura](docs/screenshots/opening-mobile-start.png).
+- [Rotazione intermedia](docs/screenshots/opening-mobile-transition.png).
+- [Pagina interna](docs/screenshots/opening-mobile-completed.png).
 
 ## Verifiche dello step
 
@@ -463,6 +525,23 @@ Verifica conclusiva del 2 dicembre 2026 con Node.js 24.21.0 e Chrome headless 15
 - Build di produzione verificata nel browser. Nessun errore JavaScript, di console o di caricamento HTTP nelle esecuzioni conclusive. I quattro screenshot richiesti dello STEP 05 sono stati acquisiti a 390 × 844 ed esaminati visivamente; l'ingombro dei glifi della firma scritta e del testo finale coincide nel campione nominale.
 
 Report riproducibili nella directory temporanea del sistema: `graduation-story-cover-results.json`, `graduation-story-matriculation-results.json` e `graduation-story-signature-results.json`. La simulazione non ricostruisce l'ordine autentico di una firma; la resa e le prestazioni su dispositivi mobili reali richiedono le verifiche indicate sotto.
+
+### Step 06
+
+Verifica conclusiva del 2 dicembre 2026 con Node.js 24.21.0 e Chrome headless 158, su build aggiornata:
+
+- `npm run build` completato; `npm test`: **35/35** test superati, inclusi i quattro nuovi controlli del modello e il contrasto di testo/cornice sulla carta avorio. Sintassi dei moduli JavaScript e `git diff --check` verificati, inclusi i nuovi file non tracciati. Nessuna nuova dipendenza: GSAP 3.15.1 e Vite 8.4.0 restano le sole dipendenze installate.
+- Rieseguiti e superati i **38 controlli** della copertina, i **17 controlli** della matricola e i **22 controlli** della firma. Modificati soltanto gli assert relativi al nuovo focus primario, la posizione della regione live e le attese del documento/azione pronta. Gli screenshot storici degli STEP 03–05 sono rimasti invariati.
+- `npm run test:opening`: **22 controlli superati**, con fasi intermedie campionate senza accelerare GSAP a **320 × 568, 375 × 667, 390 × 844, 430 × 932, 768 × 1024 e 1440 × 900**. Nei sei flussi nominali: **0 px** di spostamento massimo della scena, nessuno scrolling ordinario, pagina entro viewport e contenuti principali entro 480 px. Osservati sia la rotazione 3D parziale sia il reveal parziale del contenuto; verificate le durate di rotazione e reveal con tolleranza di campionamento dei frame.
+- Pulsante assente in EDITING e ANIMATING, dissolvenza osservata solo dopo la firma, target touch dei due controlli di almeno 44 × 44 px e blocco dei click ripetuti verificati. Contenuto finale esatto, dati immutabili durante OPENING e rimozione completa di copertina, controlli e ombra verificati.
+- Tastiera: modifica con Invio, apertura con Spazio e con Invio, focus sull'azione primaria e trasferimento alla pagina interna nei flussi attivi verificati. Controllato anche Tab durante OPENING: nessun controllo nascosto raggiungibile; quando il focus esce verso il browser non viene forzato nuovamente nell'app. L'albero accessibile finale contiene l'introduzione, senza pulsanti/campi della copertina.
+- Verificati nome composto/accentato e nome da 100 caratteri a 320 × 568, safe area emulate, ridimensionamento da 390 × 844 a 320 × 568 durante la rotazione, testo al 200% e spazio ridotto a 390 × 300. Negli ultimi due casi lo scrolling di eccezione consente di raggiungere tutti i contenuti senza tagli.
+- Movimento ridotto verificato prima dell'avvio e durante la rotazione, con completamento diretto entro 350 ms nel browser automatizzato. Verificati fallback per configurazione temporale non valida e capacità 3D non disponibile, senza bloccare l'esperienza.
+- Destroy durante OPENING e cancel/destroy del controller verificati attendendo altri 3 s: nessun callback tardivo, ombra residua o trasformazione della copertina. Ricaricamento durante l'apertura verificato con nuova istanza vuota e nessuna persistenza.
+- Verifiche HMR separate tramite CDP e uno script temporaneo: aggiornamento CSS durante la rotazione senza ricaricare il documento, aggiornamento JavaScript con reload di Vite e nuova istanza vuota. I file modificati temporaneamente per questa prova sono stati ripristinati; nessun completamento tardivo o errore JavaScript/console osservato.
+- Apertura e pagina interna verificate nella build di produzione. Nessun errore JavaScript/console o richiesta HTTP fallita/esterna nelle esecuzioni conclusive. I quattro screenshot a 390 × 844 sono stati acquisiti ed esaminati visivamente.
+
+Report della nuova suite: `graduation-story-opening-results.json` nella directory temporanea del sistema. I test precedenti conservano i rispettivi report. L'infrastruttura CDP ora attende esplicitamente il documento iniziale e le successive navigazioni; le correzioni dell'harness non modificano le animazioni applicative.
 
 ### Limiti delle verifiche
 

@@ -1,4 +1,4 @@
-export const COVER_STATES = Object.freeze({ EDITING: 'EDITING', ANIMATING: 'ANIMATING', COMPLETED: 'COMPLETED' });
+export const COVER_STATES = Object.freeze({ EDITING: 'EDITING', ANIMATING: 'ANIMATING', COMPLETED: 'COMPLETED', OPENING: 'OPENING', OPENED: 'OPENED' });
 export const CANDIDATE_MAX_LENGTH = 100;
 
 export function validateCover({ candidate = '', studentId = '' } = {}) {
@@ -43,6 +43,18 @@ export function createCoverModel() {
     },
     cancelCompletion() {
       if (state === COVER_STATES.ANIMATING) state = COVER_STATES.EDITING;
+      return snapshot();
+    },
+    beginOpening() {
+      if (state === COVER_STATES.COMPLETED) state = COVER_STATES.OPENING;
+      return snapshot();
+    },
+    opened() {
+      if (state === COVER_STATES.OPENING) state = COVER_STATES.OPENED;
+      return snapshot();
+    },
+    cancelOpening() {
+      if (state === COVER_STATES.OPENING) state = COVER_STATES.COMPLETED;
       return snapshot();
     },
   };

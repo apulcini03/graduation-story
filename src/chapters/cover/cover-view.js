@@ -20,6 +20,8 @@ export function createCoverView(root, content) {
   fields.candidate.maxLength = CANDIDATE_MAX_LENGTH;
   const view = {
     sheet: root.querySelector('[data-cover-state]'),
+    scene: root.querySelector('[data-book-scene]'),
+    binding: root.querySelector('[data-book-binding]'),
     form, fields,
     signature: root.querySelector('[data-cover-part="candidate-signature"]'),
     number: root.querySelector('[data-cover-part="student-id-value"]'),
@@ -27,6 +29,8 @@ export function createCoverView(root, content) {
     cursor: root.querySelector('[data-cover-cursor]'),
     completeButton: form.querySelector('[type="submit"]'),
     editButton: root.querySelector('[data-cover-edit]'),
+    openButton: root.querySelector('[data-cover-open]'),
+    actions: root.querySelector('.cover-actions'),
     status: root.querySelector('[data-cover-status]'),
   };
   view.signature.classList.add('cover-static');
@@ -39,12 +43,15 @@ export function createCoverView(root, content) {
     const editing = snapshot.state === COVER_STATES.EDITING;
     const animating = snapshot.state === COVER_STATES.ANIMATING;
     const completed = snapshot.state === COVER_STATES.COMPLETED;
+    const opening = snapshot.state === COVER_STATES.OPENING;
+    const printed = completed || opening || snapshot.state === COVER_STATES.OPENED;
     view.sheet.dataset.coverState = snapshot.state;
+    view.scene.dataset.bookState = snapshot.state;
     view.sheet.dataset.longName = String(snapshot.values.candidate.length > 40);
-    form.setAttribute('aria-busy', String(animating));
+    form.setAttribute('aria-busy', String(animating || opening));
     for (const [name, input] of Object.entries(fields)) {
       if (input.value !== snapshot.values[name]) input.value = snapshot.values[name];
-      input.hidden = completed;
+      input.hidden = printed;
       input.disabled = !editing;
       input.setAttribute('aria-hidden', String(!editing));
       const error = editing && touched.has(name) ? snapshot.errors[name] : '';
@@ -63,15 +70,21 @@ export function createCoverView(root, content) {
     }
     for (const node of [view.signature, view.number]) {
       node.hidden = false;
-      node.setAttribute('aria-hidden', String(!completed));
+      node.setAttribute('aria-hidden', String(!printed));
     }
-    view.cursor.hidden = completed;
+    view.cursor.hidden = printed;
     view.completeButton.hidden = false;
     view.completeButton.disabled = !editing || !snapshot.valid;
     view.completeButton.setAttribute('aria-hidden', String(!editing));
     view.editButton.hidden = false;
     view.editButton.disabled = !completed;
     view.editButton.setAttribute('aria-hidden', String(!completed));
+    // Durante OPENING i controlli restano nello slot mentre sfumano, ma sono inerti.
+    view.openButton.hidden = !completed && !opening;
+    view.openButton.disabled = !completed;
+    view.openButton.setAttribute('aria-hidden', String(!completed));
+    view.sheet.setAttribute('aria-hidden', String(opening || snapshot.state === COVER_STATES.OPENED));
+    view.sheet.toggleAttribute('inert', opening || snapshot.state === COVER_STATES.OPENED);
     if (editing) view.sheet.dataset.animationPhase = 'idle';
   }
 

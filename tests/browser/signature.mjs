@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
-import {connect,settled,coverCompleted} from './cdp.mjs';
+import {connect,settled,coverCompleted,navigate} from './cdp.mjs';
 import {compareInk} from './png.mjs';
 
 const b=await connect(process.env.COVER_CDP_URL);
@@ -16,18 +16,12 @@ async function settle(){await evaluate(`(async()=>{await ${settled};await docume
 async function wait(expression){await evaluate(`(async()=>{const end=performance.now()+14000;while(!(${expression})){if(performance.now()>end)throw Error('Timeout firma');await new Promise(r=>requestAnimationFrame(r));}})()`);}
 async function size(width,height){await send('Emulation.setDeviceMetricsOverride',{width,height,mobile:width<1000,deviceScaleFactor:1});await settle();}
 async function load(url=dev){
-  const navigation=await send('Page.navigate',{url});
-  if(navigation.loaderId)for(let attempt=0;attempt<100;attempt++){
-    const tree=await send('Page.getFrameTree');
-    if(tree.frameTree.frame.loaderId===navigation.loaderId)break;
-    await new Promise(resolve=>setTimeout(resolve,20));
-  }
-  await wait(`document.readyState==='complete'&&document.querySelector('.cover-signature')`);await settle();
+  await navigate(b,url);await settle();
 }
 async function fill(name='Nome di Esempio'){
   await evaluate(`(()=>{for(const [id,value] of [['cover-candidate',${JSON.stringify(name)}],['cover-student-id','000123']]){const e=document.getElementById(id);e.value=value;e.dispatchEvent(new Event('input',{bubbles:true}))}})()`);await settle();
 }
-async function shot(name){const r=await send('Page.captureScreenshot',{format:'png',captureBeyondViewport:false});await writeFile(new URL(`docs/screenshots/${name}`,project),Buffer.from(r.data,'base64'));}
+async function shot(name){if(process.env.COVER_SKIP_SCREENSHOTS==='1')return;const r=await send('Page.captureScreenshot',{format:'png',captureBeyondViewport:false});await writeFile(new URL(`docs/screenshots/${name}`,project),Buffer.from(r.data,'base64'));}
 async function begin(){
   await evaluate(`(()=>{
     const sheet=document.querySelector('.cover-sheet'),signature=document.querySelector('.cover-signature');

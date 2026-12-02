@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { writeFile, mkdir } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { connect, settled, coverCompleted } from './cdp.mjs';
+import { connect, settled, coverCompleted, navigate as navigateDocument } from './cdp.mjs';
 
 const dev = process.env.COVER_DEV_URL || 'http://127.0.0.1:5173/';
 const production = process.env.COVER_PREVIEW_URL || 'http://127.0.0.1:4173/';
@@ -20,8 +20,8 @@ async function size(width, height) {
   await settle();
 }
 async function navigate(url = dev, selector = '.cover-sheet') {
-  await send('Page.navigate', { url });
-  await evaluate(`(async()=>{for(let i=0;i<150;i++){if(document.readyState==='complete'&&document.querySelector(${JSON.stringify(selector)})){await document.fonts.ready;await ${settled};return;}await new Promise(r=>setTimeout(r,40));}throw Error('Schermata non disponibile')})()`);
+  await navigateDocument(browser, url, selector);
+  await settle();
 }
 async function key(key, code, windowsVirtualKeyCode) {
   const text = key === 'Enter' ? '\r' : undefined;
@@ -143,6 +143,8 @@ try {
   assert.ok(await evaluate(`document.activeElement.matches('.cover-complete:focus-visible') && parseFloat(getComputedStyle(document.activeElement).outlineWidth)>=3`));
   await key('Enter','Enter',13);
   assert.equal(await evaluate(`document.querySelector('[data-cover-part="candidate-signature"]').textContent`),'Ésempio d’Invenzione-Àlfa');
+  assert.ok(await evaluate(`document.activeElement.matches('[data-cover-open]:focus-visible')`));
+  await key('Tab','Tab',9);
   assert.ok(await evaluate(`document.activeElement.matches('[data-cover-edit]:focus-visible')`));
   await key('Enter','Enter',13);
   assert.equal(await evaluate('document.activeElement.id'),'cover-candidate');

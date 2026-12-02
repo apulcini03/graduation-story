@@ -1,0 +1,52 @@
+.book-scene { position: relative; }
+.book-scene:focus { outline: none; }
+
+.book-binding {
+  position: relative;
+  display: grid;
+  min-width: 0;
+  perspective: var(--book-perspective);
+  perspective-origin: left center;
+  transform-style: preserve-3d;
+}
+
+.book-binding > .cover-sheet { grid-area: 1 / 1; }
+
+/* Solo la copertina in uscita è confinata, mai i controlli in uso ordinario. */
+.book-scene[data-opening] { overflow: hidden; }
+@supports (overflow: clip) {
+  .book-scene[data-opening] { overflow: clip; }
+}
+
+.book-scene[data-opening] .cover-sheet {
+  transform-origin: left center;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  will-change: transform;
+}
+
+.book-shadow {
+  position: absolute;
+  z-index: var(--z-decoration);
+  inset: 0;
+  background: var(--book-shadow);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.book-binding > .inside-page { z-index: var(--z-base); }
+.book-binding > .cover-sheet { z-index: var(--z-content); }
+.book-binding > .cover-sheet[hidden] { display: none; }
+
+/* I controlli si dissolvono senza assumere l'aspetto disabled del Design System. */
+.cover-sheet[data-cover-state='OPENING'] .cover-open {
+  background: var(--color-gold-primary);
+  border-color: var(--color-gold-primary);
+  color: var(--color-background);
+}
+
+.cover-sheet[data-cover-state='OPENING'] .cover-edit {
+  background: transparent;
+  border-color: transparent;
+  color: var(--color-gold-primary);
+}

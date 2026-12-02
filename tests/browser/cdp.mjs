@@ -7,7 +7,34 @@ export const coverCompleted = `(async()=>{
     if(performance.now()>deadline)throw Error('Timeout completamento copertina');
     await new Promise(resolve=>requestAnimationFrame(resolve));
   }
+  while(document.querySelector('[data-book-scene]')?.dataset.openingPhase==='ready-reveal'){
+    if(performance.now()>deadline)throw Error('Timeout comparsa azione apertura');
+    await new Promise(resolve=>requestAnimationFrame(resolve));
+  }
 })()`;
+
+/** Attende il nuovo documento, anche ricaricando lo stesso URL, senza interrogare il contesto uscente. */
+export async function navigate(browser, url, selector = '.cover-sheet') {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      await browser.evaluate(`document.documentElement?.setAttribute('data-cdp-leaving','true')`);
+      break;
+    } catch (error) {
+      if (attempt >= 100 || !/navigated or closed|context.*destroyed|Cannot find context/i.test(error.message)) throw error;
+      await new Promise(resolve => setTimeout(resolve, 20));
+    }
+  }
+  await browser.send('Page.navigate', { url });
+  for (let attempt = 0; attempt < 300; attempt++) {
+    try {
+      if (await browser.evaluate(`document.readyState==='complete'&&!document.documentElement.hasAttribute('data-cdp-leaving')&&!!document.querySelector(${JSON.stringify(selector)})`)) return;
+    } catch (error) {
+      if (!/navigated or closed|context.*destroyed|Cannot find context/i.test(error.message)) throw error;
+    }
+    await new Promise(resolve => setTimeout(resolve, 20));
+  }
+  throw new Error(`Documento non disponibile: ${url}`);
+}
 
 export async function connect(endpoint = 'http://127.0.0.1:9222') {
   const response = await fetch(`${endpoint}/json/new?about:blank`, { method: 'PUT' });
@@ -46,18 +73,24 @@ export async function connect(endpoint = 'http://127.0.0.1:9222') {
   function send(method, params = {}) {
     const id = ++sequence;
     return new Promise((resolve, reject) => {
-      const timeout = setTimeout(() => { pending.delete(id); reject(new Error(`CDP timeout: ${method}`)); }, 15000);
+      const timeout = setTimeout(() => {
+        pending.delete(id);
+        reject(new Error(`CDP timeout: ${method}${params.expression ? `: ${params.expression.slice(0, 180)}` : ''}`));
+      }, 15000);
       pending.set(id, { resolve, reject, timeout });
       socket.send(JSON.stringify({ id, method, params }));
     });
   }
   async function evaluate(expression) {
-    const response = await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true });
+    const response = await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true })
+      .catch(error => { throw new Error(`${error.message}: ${expression.slice(0, 180)}`); });
     if (response.exceptionDetails) throw new Error(JSON.stringify(response.exceptionDetails));
     return response.result.value;
   }
   for (const domain of ['Page', 'Runtime', 'Network', 'Log', 'DOM', 'CSS']) await send(`${domain}.enable`);
   await send('Page.bringToFront');
+  await send('Emulation.setFocusEmulationEnabled', { enabled: true });
+  await navigate({ send, evaluate }, 'about:blank', 'html');
   return {
     send, evaluate, errors, failed, requests,
     async close() {

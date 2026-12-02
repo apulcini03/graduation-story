@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
-import { connect, settled, coverCompleted } from './cdp.mjs';
+import { connect, settled, coverCompleted, navigate as navigateDocument } from './cdp.mjs';
 
 const dev = process.env.COVER_DEV_URL || 'http://127.0.0.1:5173/';
 const production = process.env.COVER_PREVIEW_URL || 'http://127.0.0.1:4173/';
@@ -20,8 +20,7 @@ async function size(width, height) {
   await settle();
 }
 async function navigate(url = dev) {
-  await send('Page.navigate', { url });
-  await waitFor(`document.readyState==='complete' && document.querySelector('.cover-sheet')`);
+  await navigateDocument(browser, url);
   await settle();
 }
 async function fill(candidate = 'Nome Composto d’Esempio', studentId = '000123') {
@@ -40,7 +39,7 @@ async function beginTrace() {
     const sheet=document.querySelector('.cover-sheet'),form=sheet.querySelector('form');
     const number=sheet.querySelector('.cover-student-id'),digits=sheet.querySelector('[data-cover-part="student-id-digits"]');
     const signature=sheet.querySelector('.cover-signature'),cursor=sheet.querySelector('.cover-cursor');
-    const inputs=[...sheet.querySelectorAll('input')],status=sheet.querySelector('[role="status"]');
+    const inputs=[...sheet.querySelectorAll('input')],status=document.querySelector('[role="status"]');
     const selectors=['.cover-sheet','.cover-university','.cover-heading','.cover-form','.cover-footer','[data-cover-layer="candidate"] .cover-value-slot','[data-cover-layer="student-id"] .cover-value-slot'];
     const rects=()=>selectors.map(s=>{const r=document.querySelector(s).getBoundingClientRect();return[r.x,r.y,r.width,r.height]});
     const trace=window.__matriculationTrace={samples:[],states:['EDITING'],announcements:[],baseline:rects(),expected:inputs[1].value,started:performance.now()};
@@ -143,7 +142,8 @@ try {
   await beginTrace();
   await evaluate(`for(let i=0;i<8;i++)document.querySelector('form').requestSubmit()`);
   verifyTrace(await evaluate('window.__matriculationDone'));
-  assert.ok(await evaluate(`document.activeElement.matches('[data-cover-edit]')`));
+  await evaluate(coverCompleted);
+  assert.ok(await evaluate(`document.activeElement.matches('[data-cover-open]')`));
   await evaluate(`document.querySelector('[data-cover-edit]').click()`);
   assert.deepEqual(await evaluate(`[...document.querySelectorAll('input')].map(n=>n.value)`),['Nome Composto d’Esempio','000123']);
   await fill('Altro Nome Composto di Fantasia','0000456');

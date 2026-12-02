@@ -1,3 +1,5 @@
+<div class="book-scene content-container" data-book-scene tabindex="-1" role="group" aria-label="Tesi interattiva">
+<div class="book-binding" data-book-binding>
 <article class="cover-sheet content-container" aria-labelledby="cover-title" data-cover-state="EDITING" tabindex="-1">
   <header class="cover-university" data-cover-layer="university">
     <p class="chapter-label cover-university__name" data-thesis="university"></p>
@@ -34,9 +36,12 @@
     </div>
     <div class="cover-actions" data-cover-layer="actions">
       <button class="button button--primary cover-complete" type="submit" disabled>Completa la copertina</button>
+      <button class="button button--primary cover-open" type="button" data-cover-open hidden disabled>APRI LA TESI</button>
       <button class="button button--text cover-edit" type="button" data-cover-edit hidden>Modifica i dati</button>
     </div>
   </form>
-  <p class="visually-hidden cover-status" role="status" aria-live="polite" aria-atomic="true" data-cover-status></p>
   <footer class="cover-footer" data-cover-layer="footer"><p data-thesis="academicYear"></p></footer>
 </article>
+</div>
+</div>
+<p class="visually-hidden cover-status" role="status" aria-live="polite" aria-atomic="true" data-cover-status></p>

@@ -13,7 +13,8 @@
     "test": "node --test",
     "test:browser": "node tests/browser/cover.mjs",
     "test:animation": "node tests/browser/matriculation.mjs",
-    "test:signature": "node tests/browser/signature.mjs"
+    "test:signature": "node tests/browser/signature.mjs",
+    "test:opening": "node tests/browser/opening.mjs"
   },
   "dependencies": {
     "gsap": "^3.15.1"
