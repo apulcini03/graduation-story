@@ -147,9 +147,18 @@
 }
 
 .cover-value-slot {
+  position: relative;
   display: grid;
   align-items: center;
   min-height: max(var(--touch-target), calc(var(--cover-signature-size) * var(--line-height-compact)));
+}
+
+.signature-ink {
+  position: absolute;
+  width: 100%;
+  overflow: visible;
+  visibility: hidden;
+  pointer-events: none;
 }
 
 .cover-value-slot > * {

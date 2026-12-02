@@ -83,7 +83,11 @@
   --duration-cover-digit: 140ms;
   --duration-cover-typing-max: 3000ms;
   --duration-cover-cursor: var(--duration-fast);
-  --duration-cover-signature: var(--duration-normal);
+  --duration-signature-pause: 300ms;
+  --duration-signature-min: 2500ms;
+  --duration-signature-max: 4000ms;
+  --duration-signature-character: 90ms;
+  --duration-signature-settle: 300ms;
   --ease-standard: cubic-bezier(0.2, 0, 0.2, 1);
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-in: cubic-bezier(0.7, 0, 0.84, 0);

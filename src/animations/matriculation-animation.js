@@ -1,5 +1,6 @@
 import { gsap } from 'gsap';
 import { readMotionDuration } from './motion.js';
+import { createSignatureAnimation } from './signature-animation.js';
 
 const timingTokens = Object.freeze({
   inputs: '--duration-cover-inputs',
@@ -7,7 +8,6 @@ const timingTokens = Object.freeze({
   digit: '--duration-cover-digit',
   typingMax: '--duration-cover-typing-max',
   cursor: '--duration-cover-cursor',
-  signature: '--duration-cover-signature',
 });
 
 export function readMatriculationTiming(scope) {
@@ -22,6 +22,7 @@ export function typingDuration(length, timing) {
 export function createMatriculationAnimation({ scope, inputs, signature, number, digits, cursor }) {
   const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
   const observer = new ResizeObserver(positionCursor);
+  const handwriting = createSignatureAnimation({ element: signature, scope });
   let context;
   let timeline;
   let running = false;
@@ -64,6 +65,7 @@ export function createMatriculationAnimation({ scope, inputs, signature, number,
     if (!running) return;
     stopTimeline();
     reveal(digitNodes.length);
+    handwriting.finish();
     // Questi set sono registrati nel contesto e vengono ripristinati da cancel().
     context.add(() => {
       gsap.set(inputs, { opacity: 0, visibility: 'hidden' });
@@ -81,6 +83,7 @@ export function createMatriculationAnimation({ scope, inputs, signature, number,
     running = false;
     completeCallback = undefined;
     stopTimeline();
+    handwriting.cancel();
     context?.revert();
     context = undefined;
     restoreStyles?.();
@@ -126,6 +129,7 @@ export function createMatriculationAnimation({ scope, inputs, signature, number,
       observer.observe(number);
       context.add(() => {
         gsap.set([signature, number, cursor], { autoAlpha: 0 });
+        handwriting.prepare();
         phase('inputs');
         timeline = gsap.timeline({ paused: true, onComplete: finish });
         timeline.addLabel('inputs')
@@ -146,11 +150,8 @@ export function createMatriculationAnimation({ scope, inputs, signature, number,
           })
           .addLabel('cursor')
           .call(() => { reveal(digitNodes.length); phase('cursor'); })
-          .to(cursor, { autoAlpha: 0, duration: timing.cursor, ease: 'power1.out' })
-          .addLabel('signature')
-          .call(() => phase('signature'))
-          // Lo STEP 05 potrà sostituire questo segmento etichettato.
-          .to(signature, { autoAlpha: 1, duration: timing.signature, ease: 'power1.out' });
+          .to(cursor, { autoAlpha: 0, duration: timing.cursor, ease: 'power1.out' });
+        handwriting.appendTo(timeline, phase);
       });
       timeline.play(0);
       return true;

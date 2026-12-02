@@ -29,6 +29,7 @@ async function fill(candidate = 'Nome Composto d’Esempio', studentId = '000123
   await settle();
 }
 async function screenshot(name) {
+  if(process.env.COVER_SKIP_SCREENSHOTS==='1') return;
   const result = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });
   await writeFile(new URL(`docs/screenshots/${name}`, project), Buffer.from(result.data, 'base64'));
 }
@@ -56,7 +57,7 @@ async function beginTrace() {
       trace.samples.push({time:performance.now()-trace.started,phase:sheet.dataset.animationPhase,state:sheet.dataset.coverState,
         viewport:[innerWidth,innerHeight],scroll:[document.documentElement.scrollWidth,document.documentElement.scrollHeight,scrollY],rects:rects(),
         outside:visible.filter(n=>{const r=n.getBoundingClientRect();return r.left<-.5||r.right>innerWidth+.5||r.top<-.5||r.bottom>innerHeight+.5}).map(n=>n.className),
-        visibleText,inputs:inputs.map(n=>Number(getComputedStyle(n).opacity)),signature:Number(getComputedStyle(signature).opacity),cursorVisible,
+        visibleText,inputs:inputs.map(n=>Number(getComputedStyle(n).opacity)),signature:Number(getComputedStyle(signature).opacity),signatureProgress:Number(signature.dataset.signatureProgress||0),cursorVisible,
         cursorError:cursorVisible&&r?Math.abs(c.left-(visibleText.length?r.right:r.left)):0,
         locked:inputs.every(n=>n.disabled)&&sheet.querySelector('.cover-complete').disabled&&sheet.querySelector('.cover-edit').disabled,
         busy:form.getAttribute('aria-busy'),numberHidden:number.getAttribute('aria-hidden')});
@@ -99,7 +100,7 @@ function verifyTrace(trace, { stable = true, noScroll = true, animated = true } 
     for (const phase of ['inputs','prepare','typing','cursor','signature']) assert.ok(trace.samples.some(frame=>frame.phase===phase), `Fase non osservata: ${phase}`);
     assert.ok(trace.samples.some(frame=>frame.inputs[0]>0 && frame.inputs[0]<1), 'Dissolvenza degli input osservata');
     assert.ok(trace.samples.some(frame=>frame.phase==='typing'&&frame.visibleText.length>0&&frame.visibleText.length<trace.expected.length), 'Digitazione intermedia osservata');
-    assert.ok(trace.samples.some(frame=>frame.phase==='signature'&&frame.signature>0&&frame.signature<1), 'Firma in dissolvenza osservata');
+    assert.ok(trace.samples.some(frame=>frame.phase==='signature'&&frame.signatureProgress>0&&frame.signatureProgress<1), 'Scrittura progressiva della firma osservata');
   }
   assert.equal(trace.announcements.filter(text=>text.startsWith('Copertina completata')).length, 1);
   assert.ok(trace.announcements.length <= 2, 'Nessun annuncio per singola cifra');
@@ -159,7 +160,7 @@ try {
   const longResult = verifyTrace(longTrace);
   const typing = longTrace.samples.filter(frame=>frame.phase==='typing');
   assert.ok(typing.at(-1).time-typing[0].time<=3200);
-  assert.ok(longResult.duration<=5000);
+  assert.ok(longResult.duration<=8500);
   pass('Matricola da 50 cifre: intervallo adattivo, massimo 3s di digitazione e no-scroll',longResult);
 
   await size(390,844);
@@ -207,7 +208,7 @@ try {
   assert.deepEqual(concurrency,[true,false]);
   await waitFor(`document.querySelector('.cover-sheet').dataset.animationPhase==='typing'`);
   await evaluate('window.__controller.destroy()');
-  await evaluate('new Promise(resolve=>setTimeout(resolve,2400))');
+  await evaluate('new Promise(resolve=>setTimeout(resolve,5500))');
   assert.deepEqual(await evaluate(`({running:window.__controller.isRunning,calls:window.__callbackCount,phase:document.querySelector('.cover-sheet').dataset.animationPhase})`),{running:false,calls:0,phase:'idle'});
   pass('Una sola timeline nel controller; destroy elimina callback e aggiornamenti tardivi');
 
@@ -217,7 +218,7 @@ try {
   await evaluate(`document.querySelector('form').requestSubmit()`);
   await waitFor(`document.querySelector('.cover-sheet').dataset.animationPhase==='typing'`);
   await evaluate('window.__disposeCover()');
-  await evaluate('new Promise(resolve=>setTimeout(resolve,2400))');
+  await evaluate('new Promise(resolve=>setTimeout(resolve,5500))');
   assert.equal(await evaluate(`document.querySelector('.cover-sheet').dataset.coverState`),'EDITING');
   assert.ok(await evaluate(`[...document.querySelectorAll('input')].every(n=>!n.disabled&&getComputedStyle(n).opacity==='1')`));
   assert.equal(await evaluate(`document.querySelector('[role="status"]').textContent`),'');

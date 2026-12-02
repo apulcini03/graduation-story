@@ -4,7 +4,7 @@ Web application per celebrare una laurea, pensata principalmente per smartphone 
 
 ## Stato attuale
 
-Gli step 1–3 hanno predisposto progetto, Design System e copertina. Lo step 4 aggiunge la prima sequenza GSAP: dissolvenza degli input, digitazione della matricola e comparsa della firma statica, con flusso EDITING → ANIMATING → COMPLETED. La Design System Preview rimane disponibile soltanto durante lo sviluppo. Capitoli successivi, navigazione, minigiochi, contenuti personali reali, QR Code, firma calligrafica animata, apertura 3D e persistenza non sono ancora implementati.
+Gli step 1–3 hanno predisposto progetto, Design System e copertina. Lo step 4 introduce la sequenza GSAP della matricola; lo step 5 sostituisce la dissolvenza della firma con una simulazione di scrittura calligrafica tramite maschere SVG, nella stessa timeline. Il flusso resta EDITING → ANIMATING → COMPLETED. La Design System Preview rimane disponibile soltanto durante lo sviluppo. Capitoli successivi, navigazione, minigiochi, contenuti personali reali, QR Code, apertura 3D e persistenza non sono ancora implementati.
 
 ## Stack tecnologico
 
@@ -45,7 +45,10 @@ graduation-story/
 │   │       └── cover-model.js
 │   ├── animations/
 │   │   ├── motion.js
-│   │   └── matriculation-animation.js
+│   │   ├── matriculation-animation.js
+│   │   ├── signature-animation.js
+│   │   ├── signature-layout.js
+│   │   └── signature-strokes.js
 │   ├── services/
 │   ├── utils/
 │   ├── config/
@@ -66,10 +69,13 @@ graduation-story/
 │   ├── cover.test.js
 │   ├── design-system.test.js
 │   ├── matriculation-animation.test.js
+│   ├── signature-animation.test.js
 │   └── browser/
 │       ├── cdp.mjs
 │       ├── cover.mjs
-│       └── matriculation.mjs
+│       ├── matriculation.mjs
+│       ├── signature.mjs
+│       └── png.mjs
 ├── index.html
 ├── package.json
 ├── package-lock.json
@@ -167,7 +173,7 @@ Quattro file WOFF2, per circa 130 KiB complessivi, sono ospitati in `public/asse
 | --- | --- | --- |
 | Cinzel | Variabile, normale 400–700 | Intestazioni, capitoli; Palatino/Georgia/serif |
 | Cormorant Garamond | Variabile, normale e corsivo 400–600 | Titoli, narrazione, dediche; Iowan/Georgia/serif |
-| Great Vibes | Normale 400 | Firma statica e brevi accenti; Snell Roundhand/Brush Script/cursive |
+| Great Vibes | Normale 400 | Firma, rivelazione calligrafica e brevi accenti; Snell Roundhand/Brush Script/cursive |
 | System UI | Font del dispositivo | Testi funzionali; stack di sistema, sans-serif |
 
 Il subset Latin include le lettere accentate italiane; per alfabeti differenti sarà necessario aggiungere i subset appropriati. I font provengono da Google Fonts e sono distribuiti con SIL Open Font License 1.1. Ogni famiglia conserva `OFL.txt`; [SOURCES.md](public/assets/fonts/SOURCES.md) elenca fonti, URL originali e checksum. Conservare licenze e attribuzioni quando si distribuiscono le risorse. Non usare font calligrafici per istruzioni o messaggi funzionali.
@@ -191,7 +197,7 @@ Gli ornamenti puramente decorativi vanno marcati `aria-hidden="true"`. Usare un 
 
 Token: `--duration-fast: 200ms`, `--duration-normal: 500ms`, `--duration-cinematic: 1200ms`, con easing CSS centralizzati. `src/animations/motion.js` esporta `motionPresets` e `createMotionPlayer(scope)`: `player.play(element, 'fade-in' | 'fade-out' | 'reveal-up')` legge le durate CSS e applica easing GSAP. Chiamare `player.destroy()` quando si smonta una futura scena.
 
-Le animazioni CSS sono attivate aggiungendo le classi; nella preview i campioni GSAP partono solo premendo i pulsanti. Con movimento ridotto, GSAP applica lo stato finale senza interpolazione e reagisce anche ai cambiamenti della preferenza; il reveal CSS elimina lo spostamento e le transizioni diventano praticamente immediate. La prima sequenza cinematografica della copertina è descritta sotto; la firma viene soltanto dissolta, senza scrittura calligrafica o apertura 3D.
+Le animazioni CSS sono attivate aggiungendo le classi; nella preview i campioni GSAP partono solo premendo i pulsanti. Con movimento ridotto, GSAP applica lo stato finale senza interpolazione e reagisce anche ai cambiamenti della preferenza; il reveal CSS elimina lo spostamento e le transizioni diventano praticamente immediate. La sequenza della copertina, inclusa la simulazione calligrafica, è descritta sotto; l'apertura 3D resta esclusa.
 
 ## Design System Preview
 
@@ -243,11 +249,12 @@ Poi, dal progetto:
 ```sh
 npm run test:browser
 npm run test:animation
+npm run test:signature
 ```
 
 Se i server sono già attivi, riutilizzarli. Sono configurabili `COVER_DEV_URL`, `COVER_PREVIEW_URL` e `COVER_CDP_URL`. Se Vite ascolta soltanto su localhost/IPv6, usare `COVER_DEV_URL=http://localhost:5173/`. Ogni test crea e chiude soltanto una propria scheda e scrive un resoconto JSON nella directory temporanea del sistema. I test non arrestano i server e non usano il profilo personale del browser. Un fallimento interrompe il test; non si devono dichiarare superati i controlli successivi non eseguiti.
 
-`test:browser` mantiene i controlli funzionali della copertina e della preview, attendendo ora la sequenza prima degli assert finali. `COVER_SKIP_SCREENSHOTS=1` conserva gli screenshot già approvati dello STEP 03. `test:animation` campiona i frame intermedi senza accelerare il clock GSAP e genera gli screenshot dello STEP 04.
+`test:browser` mantiene i controlli funzionali della copertina e della preview, attendendo la sequenza prima degli assert finali. `test:animation` campiona i frame intermedi senza accelerare il clock GSAP e verifica la matricola insieme al nuovo segmento firma. Usare `COVER_SKIP_SCREENSHOTS=1` con queste due suite per conservare gli screenshot storici degli STEP 03–04. `test:signature` verifica maschere, testo esatto, durate, multilinea, ridimensionamento, font ritardati, cleanup, fallback e movimento ridotto; acquisisce i quattro screenshot dello STEP 05. Il decoder PNG di test usa soltanto `node:zlib` per confrontare l'inchiostro mascherato con il testo SVG intero. Eseguire le suite browser in sequenza, poiché i controlli di focus richiedono la scheda attiva.
 
 ## Copertina — STEP 03
 
@@ -278,7 +285,7 @@ Il pulsante si abilita quando entrambi i valori sono validi. Gli errori compaion
 
 I dati restano soltanto nella memoria JavaScript dell'istanza. Ricaricando si riparte da campi vuoti. Nessun uso di LocalStorage, SessionStorage, cookie, invii di form o backend. Configurazione e testo inserito vengono mostrati tramite `textContent`; nessun contenuto utente viene interpretato come HTML.
 
-I punti di aggancio DOM rimangono disponibili. Lo STEP 04 introduce solo la sequenza descritta di seguito: nessuna scrittura calligrafica progressiva, apertura 3D, navigazione, capitolo successivo, audio o salvataggio dei progressi.
+I punti di aggancio DOM rimangono disponibili. Gli STEP 04–05 introducono soltanto la sequenza descritta di seguito: nessuna apertura 3D, navigazione, capitolo successivo, audio o salvataggio dei progressi.
 
 ### Visualizzazione e screenshot
 
@@ -310,16 +317,18 @@ Tutti i parametri temporali sono in `src/styles/variables.css`, espressi in ms e
 | C · Digitazione | `--duration-cover-digit` | 140 ms per cifra |
 | C · Limite digitazione | `--duration-cover-typing-max` | 3000 ms |
 | D · Scomparsa cursore | `--duration-cover-cursor` | `--duration-fast`, 200 ms |
-| E · Firma statica | `--duration-cover-signature` | `--duration-normal`, 500 ms |
+| E · Pausa prima della firma | `--duration-signature-pause` | 300 ms |
+| E · Scrittura della firma | `--duration-signature-min`, `--duration-signature-max`, `--duration-signature-character` | 2500–4000 ms; 90 ms per carattere non bianco |
+| E · Pausa dopo la firma | `--duration-signature-settle` | 300 ms |
 | F · Stato COMPLETED | — | Immediato al termine |
 
-La durata della sola digitazione è `min(numeroCifre × 140ms, 3000ms)`. Una matricola da 6 cifre richiede circa **2,14 secondi** per l'intera sequenza; da 22 cifre in poi la durata programmata massima è **4,3 secondi**, esclusi attesa dei font locali e normale pianificazione dei frame del browser. Nessuna conversione numerica: gli zeri iniziali rimangono invariati.
+La durata della sola digitazione resta `min(numeroCifre × 140ms, 3000ms)`. Con la firma dello STEP 05, una matricola da 6 cifre e un nome breve richiedono **4,74 secondi** per l'intera sequenza. La durata programmata massima è **8,4 secondi**, esclusi preparazione grafica, attesa dei font locali e normale pianificazione dei frame del browser. Nessuna conversione numerica: gli zeri iniziali rimangono invariati.
 
 Le cifre sono elementi di testo non interattivi, con l'ingombro finale già riservato. Vengono rivelate nell'ordine tramite opacità, mantenendo il cursore dopo l'ultima cifra effettivamente mostrata, anche se il valore va a capo. I caratteri non ancora rivelati mantengono spazio senza essere accessibili o visibili: non si tagliano dati fuori viewport. Il cursore non lampeggia e non viene aggiunto alcun effetto sonoro.
 
 ### Stabilità, accessibilità e ripetizione
 
-Gli slot di input e valori statici si sovrappongono nella stessa cella Grid. Già durante la compilazione i valori finali, invisibili e con `aria-hidden`, riservano le righe necessarie. Le azioni occupano a loro volta una cella stabile. La timeline modifica opacità e visibilità; non anima posizione o dimensioni della copertina. Un `ResizeObserver` mantiene allineato il cursore quando cambia lo spazio disponibile.
+Gli slot di input e valori statici si sovrappongono nella stessa cella Grid. Già durante la compilazione i valori finali, invisibili e con `aria-hidden`, riservano le righe necessarie. Le azioni occupano a loro volta una cella stabile. La timeline modifica opacità, visibilità e maschere; non anima posizione o dimensioni della copertina. Un `ResizeObserver` mantiene allineato il cursore quando cambia lo spazio disponibile.
 
 In ANIMATING il focus passa alla regione della copertina e il form espone `aria-busy="true"`. Lo stato live è esterno alla regione occupata e annuncia avvio e completamento, senza leggere ogni cifra. I valori parziali hanno `aria-hidden="true"`; al termine diventano normali testi leggibili e il focus torna a “Modifica i dati” se l'utente è ancora nella pagina.
 
@@ -327,9 +336,9 @@ Con `prefers-reduced-motion: reduce` non viene avviata una timeline: i dati pass
 
 “Modifica i dati” ripristina gli stili degli input, riporta a EDITING e conserva i valori. Il completamento può essere ripetuto con informazioni differenti. I dati restano soltanto in memoria; nessuna persistenza o trasmissione aggiunta.
 
-### Preparazione dello STEP 05 e screenshot
+### Screenshot dello STEP 04
 
-La timeline è suddivisa nelle label `inputs`, `prepare`, `typing`, `cursor` e `signature`. Il segmento `signature` contiene oggi soltanto una dissolvenza, sostituibile con il futuro modulo della firma senza cambiare il modello o la digitazione. Il callback finale conclude il flusso applicativo; la scrittura calligrafica non è implementata.
+Gli screenshot seguenti documentano lo STEP 04 prima della sostituzione del segmento firma nello STEP 05. La digitazione della matricola mantiene le stesse fasi e durate.
 
 Screenshot reali a **390 × 844**, con dati fittizi:
 
@@ -337,6 +346,44 @@ Screenshot reali a **390 × 844**, con dati fittizi:
 - [Digitazione con cursore](docs/screenshots/matriculation-mobile-typing.png).
 - [Comparsa della firma statica](docs/screenshots/matriculation-mobile-signature.png).
 - [Copertina completata](docs/screenshots/matriculation-mobile-completed.png).
+
+## Firma calligrafica — STEP 05
+
+### Architettura e tecnica
+
+- `signature-strokes.js`: elabora una copia del raster dell'inchiostro, assottigliandolo con Zhang–Suen; estrae linee mediane, diramazioni e punti, ordinati per vicinanza con avanzamento prevalente verso destra. I punti isolati generano tratti non nulli anche dopo l'arrotondamento delle coordinate SVG.
+- `signature-layout.js`: misura le righe e le baseline effettive del testo HTML tramite `Range`, senza modificare il testo originale. Crea un `<text>` SVG continuo per riga, con Great Vibes e le stesse metriche, rasterizza la riga intera e costruisce le maschere. Gli spazi interni seguono il normale comportamento visivo HTML; il valore originale resta esatto nel nodo di testo finale.
+- `signature-animation.js`: prepara il livello grafico temporaneo e aggiunge il segmento alla timeline ricevuta tramite `appendTo(timeline, phase)`. Anima `stroke-dashoffset` dei tratti bianchi della maschera per rivelare l'inchiostro dorato pieno. Gestisce durata, progressione, rigenerazione e cleanup.
+- `matriculation-animation.js`: resta l'unico proprietario della timeline GSAP e del callback di completamento. Le fasi `inputs`, `prepare`, `typing` e `cursor` sono seguite da `signature-pause`, `signature` e `signature-settle`. Modello, validazione e controller della copertina non richiedono nuovi stati.
+
+Le legature restano quelle del font: nessuna suddivisione grafica per carattere, nessun effetto macchina da scrivere e nessuna animazione dei soli contorni. Il font non contiene l'ordine autentico dei tratti; le linee mediane costituiscono una **simulazione**, con possibili sollevamenti e ritorni della penna, soprattutto agli incroci e sugli accenti. Non si pretende di ricostruire una firma personale autentica.
+
+`createSignatureGraphic(element, { pathProvider })` e `createSignatureAnimation({ element, scope, pathProvider })` consentono in futuro di fornire tratti SVG preparati appositamente. Il provider riceve `{ line, index, layout }` e restituisce `{ paths: [{ d, width }], bounds? }` in coordinate del viewBox. È un punto di estensione per risorse fidate, senza dati personali inclusi nel prototipo e senza nuovi percorsi applicativi.
+
+### Sequenza e durate configurabili
+
+Dopo la completa scomparsa del cursore: pausa di **300 ms**, scrittura da **2500 a 4000 ms**, pausa finale di **300 ms**, quindi COMPLETED e focus su “Modifica i dati”. La firma resta invisibile fino alla fase di scrittura. La durata è `clamp(2500ms, caratteriNonBianchi × 90ms, 4000ms)`; il conteggio usa punti di codice normalizzati NFC soltanto per la stima, senza alterare il valore mostrato. Tutti i parametri sono nei token `--duration-signature-*`; `motion.js` ne converte le unità in secondi. Il clock è sempre quello della timeline principale, senza timer applicativi o timeline indipendenti.
+
+### Nomi lunghi, font e viewport
+
+Lo spazio del testo nativo completo è riservato prima dell'avvio. Ogni riga viene misurata nella sua posizione finale e animata nell'ordine di lettura. Il limite del form resta di 100 unità UTF-16. Accenti, apostrofi, trattini, nomi composti e parole lunghe usano lo stesso valore validato dal modello. L'overlay assoluto non modifica l'ingombro dei blocchi. `getBBox()` e margini espliciti della maschera includono ascendenti, discendenti e svolazzi; l'SVG consente l'overflow dell'inchiostro entro lo spazio della copertina, senza tagliare le lettere.
+
+I font restano locali, con le licenze già documentate. Il controller attende `document.fonts.load()` prima di preparare la sequenza; se il caricamento fallisce usa la famiglia di fallback disponibile. Durante l'animazione un `ResizeObserver` e l'evento `loadingdone` rigenerano la grafica quando necessario, mantenendo la progressione normalizzata raggiunta. Non si cambia la dimensione del blocco per simulare la scrittura.
+
+In caso di metriche SVG diverse dal testo nativo, Canvas/SVG non utilizzabili o raster oltre il budget, il fallback usa testo HTML continuo per riga con clip progressiva, senza dissolvenza globale. I caratteri non presenti in Great Vibes possono usare i font del dispositivo: la resa calligrafica e le metriche dipendono allora da quei font. Un cambio di larghezza può necessariamente ridisporre le righe; la firma viene rimisurata senza ripartire da zero.
+
+### Cleanup e accessibilità
+
+Per tutta ANIMATING i dati rimangono bloccati, gli input disabilitati e ulteriori submit ignorati. L'overlay è `aria-hidden` e non interattivo; il testo originale resta l'unico contenuto accessibile finale. Gli annunci di stato riguardano avvio e completamento, senza annunciare tratti o cifre. Con movimento ridotto iniziale, o attivato durante la scrittura, si mostra direttamente il risultato definitivo.
+
+Al completamento maschere e overlay sono rimossi, sostituiti dal testo HTML originale; `cancel()`/`destroy()` scollegano observer e listener, rimuovono la grafica e ripristinano gli stili posseduti. Il controller principale elimina timeline e callback. Tornando a EDITING si conservano i dati e una nuova conferma genera la firma aggiornata. Non vengono aggiunte persistenza, trasmissione di dati, suoni o apertura 3D.
+
+Screenshot reali a **390 × 844**, con dati fittizi:
+
+- [Prima della firma](docs/screenshots/signature-mobile-before.png).
+- [Firma parzialmente scritta](docs/screenshots/signature-mobile-partial.png).
+- [Firma scritta, pausa finale](docs/screenshots/signature-mobile-written.png).
+- [Stato COMPLETED](docs/screenshots/signature-mobile-completed.png).
 
 ## Verifiche dello step
 
@@ -401,6 +448,21 @@ Verifica finale eseguita con Node.js 24.21.0 e Chrome headless 158, su una build
 - Nessun errore JavaScript, di console o di caricamento HTTP nell'esecuzione conclusiva. Screenshot delle quattro fasi acquisiti a 390 × 844 ed esaminati visivamente. I quattro screenshot dello STEP 03 sono rimasti invariati, con hash verificati.
 
 Report: `graduation-story-matriculation-results.json` nella directory temporanea del sistema. Il development server già attivo dell'utente è stato riutilizzato; la preview di produzione e il browser per i test sono processi separati.
+
+### Step 05
+
+Verifica conclusiva del 2 dicembre 2026 con Node.js 24.21.0 e Chrome headless 158, su build aggiornata:
+
+- `npm run build` completato; `npm test`: **30/30** test superati. Controlli sintattici di tutti i moduli in `src/`, `tests/` e `vite.config.js` superati; `git diff --check` superato. `npm ls --depth=0` conferma le sole dipendenze già presenti, GSAP 3.15.1 e Vite 8.4.0.
+- Rieseguiti i **38 controlli** di `test:browser` e i **17 controlli** di `test:animation`, tutti superati: nessuna regressione in validazione, sicurezza del testo, accessibilità verificabile via CDP, digitazione, cursore, invii concorrenti, ripetizione, cleanup, persistenza assente o isolamento della Design System Preview. Gli screenshot degli step precedenti sono stati conservati.
+- `npm run test:signature`: **22 controlli** superati. Fasi intermedie campionate senza accelerare GSAP a **320 × 568, 375 × 667, 390 × 844, 430 × 932, 768 × 1024 e 1440 × 900**. Nei sei casi nominali: modalità SVG, nessuno scrolling ordinario, inchiostro entro viewport e **0 px** di spostamento massimo dei blocchi campionati. Sequenza standard osservata in circa **4,75 s**.
+- Verificati nome composto, accenti, apostrofi, trattini, caratteri greci tramite fallback del font e nomi fino a 100 caratteri, anche senza spazi. I casi lunghi occupano rispettivamente tre e sei righe a 320 px; ordine delle fasi, tratti parziali, durata di scrittura fra 2,5 e 4 s e testo finale esatto sono stati verificati. Il testo HTML finale rimane completo dopo la rimozione della grafica temporanea.
+- Confronto di screenshot dell'SVG completamente rivelato con lo stesso testo senza maschera: copertura dei pixel d'inchiostro **100%** per il campione accentato e **99,64%** per il campione da 100 caratteri, sopra la soglia del test del 99,5%. Le misure geometriche dei glifi e della viewport sono controllate separatamente dal confronto raster.
+- Ridimensionamento da 390 × 844 a 320 × 568 durante la firma verificato senza ripartenza della sequenza o overflow. Fallback HTML con clip progressiva verificato forzando il percorso alternativo alla maschera SVG. Verificato anche un caricamento reale del font locale con latenza emulata di 400 ms: nessuna preparazione SVG prima della risoluzione del font.
+- Movimento ridotto verificato prima dell'avvio e durante la scrittura; nel secondo caso completamento diretto entro 300 ms. Verificati annuncio finale singolo, input bloccati, cursore già scomparso all'avvio della firma, nuova firma con dati differenti e cleanup durante la scrittura senza callback tardivi dopo altri 5 s.
+- Build di produzione verificata nel browser. Nessun errore JavaScript, di console o di caricamento HTTP nelle esecuzioni conclusive. I quattro screenshot richiesti dello STEP 05 sono stati acquisiti a 390 × 844 ed esaminati visivamente; l'ingombro dei glifi della firma scritta e del testo finale coincide nel campione nominale.
+
+Report riproducibili nella directory temporanea del sistema: `graduation-story-cover-results.json`, `graduation-story-matriculation-results.json` e `graduation-story-signature-results.json`. La simulazione non ricostruisce l'ordine autentico di una firma; la resa e le prestazioni su dispositivi mobili reali richiedono le verifiche indicate sotto.
 
 ### Limiti delle verifiche
 
