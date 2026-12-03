@@ -4,7 +4,7 @@ Web application per celebrare una laurea, pensata principalmente per smartphone 
 
 ## Stato attuale
 
-Gli step 1–3 hanno predisposto progetto, Design System e copertina; gli step 4–5 aggiungono matricola e firma calligrafica. Lo step 6 introduce il pulsante “APRI LA TESI” e l'apertura CSS 3D verso una pagina interna provvisoria. Il flusso è EDITING → ANIMATING → COMPLETED → OPENING → OPENED. La Design System Preview rimane disponibile soltanto durante lo sviluppo. Motore di navigazione, introduzione definitiva, capitoli successivi, minigiochi, contenuti personali reali, QR Code e persistenza non sono ancora implementati.
+Gli STEP 01–06 hanno predisposto Design System, copertina, matricola, firma e apertura 3D. Lo STEP 07 integra il motore di navigazione e il salvataggio dei soli progressi. La pagina interna provvisoria resta l'unica scena interna disponibile nell'esperienza principale. Le preview di Design System e navigazione sono riservate al development; i capitoli futuri restano indisponibili e non sono elencati nell'interfaccia.
 
 ## Stack tecnologico
 
@@ -12,7 +12,7 @@ Gli step 1–3 hanno predisposto progetto, Design System e copertina; gli step 4
 - Vanilla JavaScript ES6+ con moduli nativi, HTML5 e CSS3.
 - GSAP per la sequenza della copertina e i campioni della preview; incluso nella build di produzione perché ora utilizzato dall'esperienza principale.
 - SVG locale per lo stemma accademico generico, sostituibile dalla configurazione.
-- LocalStorage previsto per uno step successivo.
+- LocalStorage per progressi versionati, senza dati personali.
 
 Nessun framework frontend, TypeScript, backend, database o risorsa multimediale esterna.
 
@@ -260,6 +260,7 @@ npm run test:browser
 npm run test:animation
 npm run test:signature
 npm run test:opening
+npm run test:navigation
 ```
 
 Se i server sono già attivi, riutilizzarli. Sono configurabili `COVER_DEV_URL`, `COVER_PREVIEW_URL` e `COVER_CDP_URL`. Se Vite ascolta soltanto su localhost/IPv6, usare `COVER_DEV_URL=http://localhost:5173/`. Ogni test crea e chiude soltanto una propria scheda e scrive un resoconto JSON nella directory temporanea del sistema. I test non arrestano i server e non usano il profilo personale del browser. Un fallimento interrompe il test; non si devono dichiarare superati i controlli successivi non eseguiti.
@@ -295,9 +296,9 @@ Il pulsante si abilita quando entrambi i valori sono validi. Gli errori compaion
 - **ANIMATING:** dati validati e normalizzati bloccati, input disabilitati, form occupato e una sola sequenza in corso. Invii ulteriori e modifiche sono ignorati fino alla fine.
 - **COMPLETED:** firma statica Great Vibes e matricola tipografica sostituiscono gli input; “APRI LA TESI” è l'azione primaria e “Modifica i dati” riporta a EDITING mantenendo i valori e il focus sul nome. Le azioni condividono la riga già riservata, senza aumentare l'altezza del form.
 - **OPENING:** dati immutabili, copertina inerte e controlli disabilitati durante l'apertura.
-- **OPENED:** sola pagina interna attiva; copertina e controlli rimossi dal DOM. Per ripetere l'esperienza si ricarica la pagina.
+- **OPENED:** sola pagina interna attiva; copertina e controlli rimossi dal DOM. Il motore assume il controllo della pagina interna.
 
-I dati restano soltanto nella memoria JavaScript dell'istanza. Ricaricando si riparte da campi vuoti. Nessun uso di LocalStorage, SessionStorage, cookie, invii di form o backend. Configurazione e testo inserito vengono mostrati tramite `textContent`; nessun contenuto utente viene interpretato come HTML.
+Nome e matricola restano soltanto nella memoria JavaScript dell'istanza. Lo STEP 07 salva in LocalStorage soltanto i progressi; dopo l'apertura un ricaricamento propone la ripresa. Nessun dato personale viene salvato o trasmesso, nessun uso di SessionStorage, cookie o backend. Configurazione e testo inserito vengono mostrati tramite `textContent`; nessun contenuto utente viene interpretato come HTML.
 
 I punti di aggancio DOM rimangono disponibili. Gli STEP 04–06 introducono soltanto le sequenze descritte di seguito: nessun motore di navigazione, capitolo successivo, audio o salvataggio dei progressi.
 
@@ -438,7 +439,7 @@ Con movimento ridotto si saltano rotazione e reveal, raggiungendo direttamente O
 
 `cancel()` e `destroy()` eliminano timeline, callback e ombra e ripristinano gli stili posseduti. `destroy()` rimuove anche il listener della preferenza di movimento. Il cleanup di `mountCover()` interrompe entrambe le sequenze, invalida le promesse dei font e distrugge la pagina provvisoria. Il bootstrap in `main.js` registra il cleanup HMR e protegge le importazioni ancora pendenti. Nessun timer applicativo, salvataggio, musica o effetto sonoro.
 
-Questo contratto prepara lo STEP 07 senza implementarlo: il completamento espone una pagina interna indipendente e un callback, che potranno essere coordinati dal futuro motore di navigazione. Per ripetere l'esperienza attuale basta ricaricare `/`.
+Il contratto dello STEP 06 è stato integrato nello STEP 07: il completamento espone una pagina interna indipendente e un callback, che potranno essere coordinati dal futuro motore di navigazione. Ricaricando `/` si può riprendere oppure ricominciare.
 
 Screenshot reali a **390 × 844**, con dati fittizi:
 
@@ -550,3 +551,62 @@ L'installazione delle risorse e i server locali hanno richiesto accesso oltre le
 ## Regole di sviluppo
 
 Seguire [AGENTS.md](./AGENTS.md). Ogni step deve restare nel perimetro richiesto, mantenere separati contenuti, logica, stile e animazioni, ed essere verificato prima della consegna. Nessun commit automatico.
+
+## Motore di navigazione — STEP 07
+
+### Moduli e contratto
+
+- `config/chapters.js`: registro ordinato di cover, introduction, chapter-01, chapter-02, chapter-03, conclusions, appendix e acknowledgments. Ogni scena ha ID stabile globale, ordine nel capitolo, componente, tipo, condizione `read`/`complete`, disponibilità e possibilità di ritorno. ID e ordini duplicati vengono rifiutati.
+- `services/navigation.js`: stato puro senza DOM. `getCurrentScene()`, `getSnapshot()`, `canNavigateNext()`, `canNavigatePrevious()`, `next()`, `previous()`, `completeScene(id?)`, `reset()` e `destroy()`. Next/previous sono asincroni e restituiscono un booleano. Gli errori del renderer non salvano nuovi progressi. Una generazione invalida operazioni terminate dopo destroy; durante una navigazione nuovi movimenti, completamento e reset vengono rifiutati.
+- `services/progress.js`: accesso tollerante agli errori di LocalStorage, validazione e serializzazione selettiva.
+- `services/story.js`: bootstrap, ripresa, reset dell'esperienza e lifecycle dei componenti. `mountCover(root, content, {onOpened})` consegna la pagina esistente soltanto dopo OPENED; il container la adotta senza ripetere il 3D o sostituire i testi. La copertina non è una destinazione Indietro.
+- `components/scene-container/`: rendering, controlli opzionali, focus, regione live e distruzione dei componenti. La schermata di ripresa è separata in `components/resume-screen.js`. I controlli si possono disattivare per scena con `controls: { next: false, previous: false, position: false, pageNumber: false }`. Il componente è risolto dalla mappa `renderers`; la factory riceve host e contenuti e restituisce `element`, `content`, `show()` e `destroy()`, come `createInsidePage`.
+- `animations/page-transition.js`: un'unica transizione attiva, fade-out 300 ms, sostituzione con cleanup, fade-in/reveal 600 ms. Durate nei token `--duration-page-out`/`--duration-page-in`. Movimento ridotto iniziale o attivato durante la transizione applica subito la nuova scena. Destroy risolve l'operazione senza un completamento tardivo.
+
+La progressione è sequenziale e non salta scene indisponibili. Una scena narrativa può avanzare dopo la lettura; una scena interattiva richiede `completeScene()` dall'evento applicativo. L'avanzamento completa la scena corrente e sblocca quella immediatamente successiva. Indietro conduce solo a scene già sbloccate e rivisitabili, conservando i completamenti. Questa è una regola narrativa, non autenticazione o protezione dei dati. Non sono presenti swipe, scorciatoie globali o menu dei capitoli futuri.
+
+`reset()` del servizio puro azzera lo stato e la propria chiave; il coordinatore gestisce il remount dell'esperienza con “Ricomincia dall'inizio”. I componenti possono esporre controlli propri invocando le stesse API. La normale introduzione non mostra Continua perché non esiste ancora una destinazione disponibile.
+
+### Persistenza
+
+Chiavi separate: `graduation-story:progress:v1` (principale) e `graduation-story:navigation-preview:v1` (demo). Lo schema contiene esclusivamente:
+
+```json
+{
+  "version": 1,
+  "currentScene": "introduction-01",
+  "completed": ["cover"],
+  "unlocked": ["cover", "introduction-01"],
+  "status": "in-progress"
+}
+```
+
+Gli stati generali sono `started`, `in-progress` e `complete`; quest'ultimo richiede il completamento esplicito dell'ultima scena del registro. Non vengono salvati nomi, matricole, contenuti dei componenti o altri dati personali. Anche un oggetto con campi aggiuntivi viene ricostruito usando solo i cinque campi ammessi.
+
+ID sconosciuti, indisponibili, duplicati, sblocchi senza i precedenti completamenti, JSON corrotto o versioni incompatibili sono ignorati. Si parte dalla copertina senza bloccare l'app. Ogni accesso allo storage è protetto: in modalità privata, con quota esaurita o storage negato, l'esperienza continua in memoria. Reset rimuove soltanto la chiave dell'istanza e conserva le altre applicazioni e la preview separata. Il browser conserva i progressi tra sessioni finché non cancella i propri dati.
+
+Dopo un'apertura salvata, `/` presenta “Riprendi da dove eri rimasta” e “Ricomincia dall'inizio”. La prima azione monta la scena salvata; la seconda distrugge l'istanza, elimina il progresso e riparte dalla copertina vuota. Nessuna riscrittura o persistenza dei dati della candidata.
+
+### Preview e aggiunta di scene
+
+Avviare `npm run dev`, poi aprire `/?navigation=1`. Le quattro scene dimostrano introduzione su due pagine, simulazione interattiva con “Simula completamento” e pagina del Capitolo II. I controlli comprendono Continua, Indietro, posizione nel capitolo quando ci sono più scene e reset. Numero di pagina e contenuti sono forniti dalla configurazione. Il modulo e i testi della demo sono importati solo nel ramo `import.meta.env.DEV` e non compaiono nel bundle di produzione. `/?design=1` continua a mostrare la precedente preview.
+
+Per aggiungere una scena:
+
+1. Inserire un ID stabile, ordine univoco e metadati in `chapters.js`, mantenendo `available: false` finché componente e contenuti non sono pronti.
+2. Separare i contenuti in configurazione e fornire la factory nella mappa `renderers` del coordinatore. La factory deve rilasciare eventi, observer e animazioni in `destroy()`.
+3. Per scene interattive chiamare `completeScene()` solo dall'evento che ne soddisfa la condizione; non leggere il DOM degli altri capitoli.
+4. Dividere narrazioni lunghe in scene distinte e verificare safe area, viewport dinamica, touch target, focus, movimento ridotto e assenza di scrolling alle sei dimensioni previste.
+5. Aggiornare test e versione/migrazione dello schema quando cambiano ID o semantica dei progressi.
+
+Verifica dedicata: `npm run test:navigation` richiede gli stessi server e Chrome CDP delle altre suite. Screenshot: [preview mobile](docs/screenshots/navigation-mobile.png). Le regressioni storiche cancellano soltanto la chiave principale prima di ogni documento, per verificare la copertina da un primo accesso; la nuova suite verifica separatamente la persistenza reale.
+
+### Verifiche STEP 07
+
+I test unitari aggiunti coprono ordinamento/duplicati, sequenza, gate interattivo, ritorno, concorrenza, distruzione, errore renderer, round trip dei progressi, reset selettivo, JSON/versioni/ID incoerenti e storage negato. I test browser dedicati campionano le transizioni sulle sei viewport e verificano ripresa, reset, storage negato, adozione dell'introduzione e assenza di contenuti demo nel bundle. Gli spostamenti intenzionali del reveal vengono distinti dalle coordinate di layout. La preparazione SVG della firma riallinea il clock GSAP prima dell’avvio: le fasi mantengono le durate esistenti anche dopo un frame costoso.
+
+Le verifiche su Chrome headless non sostituiscono Safari iOS, Chrome Android e screen reader reali. Lo storage non è una misura di sicurezza e viene perso se il browser cancella i propri dati. In questa versione non sono previste migrazioni da schemi precedenti; un record incompatibile viene ignorato. I capitoli futuri restano indisponibili.
+
+Su host macOS in cui il display link headless sospende i frame, l'harness offre `COVER_FRAME_HEARTBEAT=1`: richiede periodicamente un paint di un pixel via CDP, senza avanzare il tempo virtuale o modificare la logica dell'app. L'intervallo e le richieste pendenti vengono eliminati alla chiusura della scheda. Esempio: `COVER_FRAME_HEARTBEAT=1 COVER_SKIP_SCREENSHOTS=1 npm run test:opening`. I timeout dei comandi CDP sono separati dai limiti temporali verificati nelle animazioni.
+
+Esito conclusivo STEP 07 (3 dicembre 2026): build completata, **43/43 test unitari**, **38/38 controlli copertina**, **17/17 matricola**, **22/22 firma**, **22/22 apertura** e **16/16 navigazione** superati. Verificata separatamente anche la chiusura e riapertura reale di Chrome con lo stesso profilo: ripresa dell'introduzione corretta e schermata mobile senza scroll. I controlli dell'apertura su questo host hanno richiesto l'opzione di paint CDP descritta sopra; gli assert sulle fasi, sui tempi e sui contenuti sono rimasti attivi. Nessun errore JavaScript/console nelle esecuzioni conclusive. Build priva delle due preview; sintassi e `git diff --check` verificati. Screenshot della [ripresa mobile](docs/screenshots/navigation-resume-mobile.png) acquisito oltre a quello della preview. Nessuna nuova dipendenza e nessun commit automatico.

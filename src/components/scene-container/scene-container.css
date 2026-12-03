@@ -1,0 +1,13 @@
+.scene-host { min-width: 0; }
+.scene-host .inside-page { width: 100%; }
+.scene-controls { position: relative; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--space-1); }
+.scene-controls:empty { display: none; }
+.scene-controls .button { min-height: max(44px, var(--touch-target)); --button-color: var(--color-background); --button-border: transparent; padding: var(--space-2); }
+.scene-controls .button:focus { outline-color: var(--color-background); }
+.scene-position { flex-basis: 100%; margin: 0; font-family: var(--font-family-ui); font-size: var(--font-size-label); }
+.resume-page .inside-page__content { opacity: 1; visibility: visible; }
+.resume-page .scene-controls { flex-direction: column; }
+.resume-page .button--primary { --button-background: var(--color-gold-primary); }
+@media (hover: hover) and (pointer: fine) {
+  .scene-controls .button:enabled:hover { --button-color: var(--color-background); --button-border: transparent; }
+}

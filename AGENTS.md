@@ -17,7 +17,7 @@
 - Non introdurre React, Vue, Angular, TypeScript, backend o database.
 - Non aggiungere dipendenze superflue o risorse multimediali esterne.
 - Rispettare `prefers-reduced-motion`; le future animazioni GSAP dovranno leggere la preferenza e offrire un'esperienza statica equivalente.
-- Integrare LocalStorage soltanto quando richiesto in uno step successivo.
+- LocalStorage è autorizzato dallo STEP 07 esclusivamente per progressi versionati (ID, completamenti, sblocchi e stato); non salvare mai nome, matricola o altri dati personali. Isolare i progressi delle preview, gestire storage negato e reset selettivo.
 
 ## Requisiti permanenti dell'esperienza mobile
 

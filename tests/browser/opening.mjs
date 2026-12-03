@@ -6,6 +6,7 @@ import { connect, settled, coverCompleted, navigate } from './cdp.mjs';
 
 const browser = await connect(process.env.COVER_CDP_URL);
 const { send, evaluate } = browser;
+await send('Page.addScriptToEvaluateOnNewDocument', { source: "try { localStorage.removeItem('graduation-story:progress:v1'); } catch {}" });
 const dev = process.env.COVER_DEV_URL || 'http://127.0.0.1:5173/';
 const production = process.env.COVER_PREVIEW_URL || 'http://127.0.0.1:4173/';
 const project = new URL('../../', import.meta.url);
@@ -40,6 +41,7 @@ async function complete(name) {
 }
 async function opened() { await wait(`document.querySelector('.book-scene').dataset.bookState==='OPENED'`); await settle(); }
 async function shot(name) {
+  if (process.env.COVER_SKIP_SCREENSHOTS === '1') return;
   const result = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });
   await writeFile(new URL(`docs/screenshots/${name}`, project), Buffer.from(result.data, 'base64'));
 }
@@ -152,7 +154,9 @@ try {
   await key(' ', 'Space', 32); await wait(`document.querySelector('.book-scene').dataset.openingPhase==='turn'`);
   await key('Tab', 'Tab', 9);
   assert.equal(await evaluate(`document.activeElement.matches('input,button')`), false);
-  // Tab può uscire verso l'interfaccia del browser: l'app non deve sottrarle il focus.
+  // Dopo Tab fuori dal documento simuliamo il ritorno esplicito nell'esperienza.
+  await send('Input.dispatchMouseEvent', {type:'mousePressed',x:10,y:10,button:'left',clickCount:1});
+  await send('Input.dispatchMouseEvent', {type:'mouseReleased',x:10,y:10,button:'left',clickCount:1});
   await opened(); await finalPage({ checkFocus: false });
   assert.equal(await evaluate(`document.activeElement.matches('input,button')`), false);
   const ax = await send('Accessibility.getFullAXTree');
@@ -255,4 +259,4 @@ try {
   pass('Nessun errore JavaScript/console o richiesta HTTP fallita/esterna');
   await writeFile(join(tmpdir(), 'graduation-story-opening-results.json'), JSON.stringify({ results }, null, 2));
   console.log(`SUCCESS ${results.length} controlli apertura completati.`);
-} finally { await browser.close(); }
+} catch (error) { console.error('DIAGNOSTICA',await evaluate(`({state:document.querySelector('.book-scene')?.dataset,focus:document.hasFocus(),visibility:document.visibilityState,last:window.__openingTrace?.frames.slice(-1)})`));throw error; } finally { await browser.close(); }

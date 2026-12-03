@@ -88,6 +88,8 @@
   --duration-signature-max: 4000ms;
   --duration-signature-character: 90ms;
   --duration-signature-settle: 300ms;
+  --duration-page-out: 300ms;
+  --duration-page-in: 600ms;
   --duration-book-ready: var(--duration-normal);
   --duration-book-controls: 200ms;
   --duration-book-turn: 1600ms;

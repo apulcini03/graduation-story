@@ -8,6 +8,7 @@ const dev = process.env.COVER_DEV_URL || 'http://127.0.0.1:5173/';
 const production = process.env.COVER_PREVIEW_URL || 'http://127.0.0.1:4173/';
 const browser = await connect(process.env.COVER_CDP_URL);
 const { send, evaluate } = browser;
+await send('Page.addScriptToEvaluateOnNewDocument', { source: "try { localStorage.removeItem('graduation-story:progress:v1'); } catch {}" });
 const checks = [];
 const project = new URL('../../', import.meta.url);
 function pass(name, detail) { checks.push({ name, detail }); console.log(`PASS ${name}`); }
@@ -112,7 +113,7 @@ try {
     await navigate();
     await fill();
     await beginTrace();
-    if(width===390) {
+    if(width===390 && process.env.COVER_SKIP_SCREENSHOTS !== '1') {
       await waitFor(`document.querySelector('.cover-sheet').dataset.animationPhase==='inputs'`);
       await screenshot('matriculation-mobile-inputs.png');
       await waitFor(`document.querySelector('.cover-sheet').dataset.animationPhase==='typing' && Number(document.querySelector('[data-cover-part="student-id-digits"]').dataset.visibleDigits)>0`);
@@ -122,7 +123,7 @@ try {
     }
     const trace = await evaluate('window.__matriculationDone');
     const result = verifyTrace(trace);
-    if(width===390) {
+    if(width===390 && process.env.COVER_SKIP_SCREENSHOTS !== '1') {
       await evaluate('document.activeElement.blur()');
       await screenshot('matriculation-mobile-completed.png');
     }

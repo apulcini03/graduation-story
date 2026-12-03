@@ -153,6 +153,8 @@ export function createMatriculationAnimation({ scope, inputs, signature, number,
           .to(cursor, { autoAlpha: 0, duration: timing.cursor, ease: 'power1.out' });
         handwriting.appendTo(timeline, phase);
       });
+      // La preparazione SVG può occupare un frame: riallinea il clock prima di fissare lo start.
+      gsap.ticker.tick();
       timeline.play(0);
       return true;
     },

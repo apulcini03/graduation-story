@@ -6,7 +6,7 @@ import { createBookOpeningAnimation } from '../../animations/book-opening-animat
 import { createInsidePage } from '../inside-page/inside-page.js';
 import '../../animations/book-opening.css';
 
-export function mountCover(root, content = thesis) {
+export function mountCover(root, content = thesis, { onOpened } = {}) {
   const view = createCoverView(root, content);
   const { fields, form, sheet, scene, binding, signature, number, digits, cursor, status, editButton, openButton, actions } = view;
   const page = createInsidePage(binding);
@@ -111,6 +111,7 @@ export function mountCover(root, content = thesis) {
       if (document.hasFocus() && (root.contains(document.activeElement) || document.activeElement === document.body)) {
         page.element.focus({ preventScroll: true });
       }
+      onOpened?.(page);
     });
   }, { signal: listeners.signal });
   render();

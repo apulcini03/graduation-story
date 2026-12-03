@@ -14,9 +14,13 @@ if (import.meta.env.DEV && new URLSearchParams(window.location.search).get('desi
   import('./components/design-system-preview.js').then(({ mountDesignPreview }) => {
     if (active) dispose = mountDesignPreview(document.querySelector('#app'));
   });
+} else if (import.meta.env.DEV && new URLSearchParams(window.location.search).get('navigation') === '1') {
+  import('./components/navigation-preview.js').then(({ mountNavigationPreview }) => {
+    if (active) dispose = mountNavigationPreview(document.querySelector('#app'));
+  });
 } else {
-  import('./chapters/cover/cover.js').then(({ mountCover }) => {
-    if (active) dispose = mountCover(document.querySelector('#app'));
+  import('./services/story.js').then(({ mountStory }) => {
+    if (active) dispose = mountStory(document.querySelector('#app'));
   });
 }
 

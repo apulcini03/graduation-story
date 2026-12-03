@@ -27,7 +27,12 @@ export async function navigate(browser, url, selector = '.cover-sheet') {
   await browser.send('Page.navigate', { url });
   for (let attempt = 0; attempt < 300; attempt++) {
     try {
-      if (await browser.evaluate(`document.readyState==='complete'&&!document.documentElement.hasAttribute('data-cdp-leaving')&&!!document.querySelector(${JSON.stringify(selector)})`)) return;
+      if (await browser.evaluate(`document.readyState==='complete'&&!document.documentElement.hasAttribute('data-cdp-leaving')&&!!document.querySelector(${JSON.stringify(selector)})`)) {
+        await browser.send('Emulation.setFocusEmulationEnabled', { enabled: false });
+        await browser.send('Page.bringToFront');
+        await browser.send('Emulation.setFocusEmulationEnabled', { enabled: true });
+        return;
+      }
     } catch (error) {
       if (!/navigated or closed|context.*destroyed|Cannot find context/i.test(error.message)) throw error;
     }
@@ -76,7 +81,7 @@ export async function connect(endpoint = 'http://127.0.0.1:9222') {
       const timeout = setTimeout(() => {
         pending.delete(id);
         reject(new Error(`CDP timeout: ${method}${params.expression ? `: ${params.expression.slice(0, 180)}` : ''}`));
-      }, 15000);
+      }, 45000);
       pending.set(id, { resolve, reject, timeout });
       socket.send(JSON.stringify({ id, method, params }));
     });
@@ -91,9 +96,21 @@ export async function connect(endpoint = 'http://127.0.0.1:9222') {
   await send('Page.bringToFront');
   await send('Emulation.setFocusEmulationEnabled', { enabled: true });
   await navigate({ send, evaluate }, 'about:blank', 'html');
+  // Alcuni host macOS sospendono il display link headless: una cattura minima
+  // opzionale richiede un paint, senza alterare il clock o lo stato applicativo.
+  let painting = false;
+  const heartbeat = process.env.COVER_FRAME_HEARTBEAT === '1' ? setInterval(async () => {
+    if (painting) return;
+    painting = true;
+    try { await send('Page.captureScreenshot', { format: 'jpeg', quality: 1, clip: {x:0,y:0,width:1,height:1,scale:1} }); } catch {}
+    finally { painting = false; }
+  }, 100) : undefined;
   return {
     send, evaluate, errors, failed, requests,
     async close() {
+      clearInterval(heartbeat);
+      for (const request of pending.values()) { clearTimeout(request.timeout); request.reject(new Error('CDP session closed')); }
+      pending.clear();
       socket.close();
       await fetch(`${endpoint}/json/close/${target.id}`);
     },

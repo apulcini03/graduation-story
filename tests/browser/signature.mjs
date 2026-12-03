@@ -7,6 +7,7 @@ import {compareInk} from './png.mjs';
 
 const b=await connect(process.env.COVER_CDP_URL);
 const{send,evaluate}=b;
+await send('Page.addScriptToEvaluateOnNewDocument', { source: "try { localStorage.removeItem('graduation-story:progress:v1'); } catch {}" });
 const dev=process.env.COVER_DEV_URL||'http://127.0.0.1:5173/';
 const production=process.env.COVER_PREVIEW_URL||'http://127.0.0.1:4173/';
 const results=[];
@@ -81,13 +82,13 @@ async function finalText(name){assert.equal(await evaluate(`document.querySelect
 try{
   for(const[width,height]of[[320,568],[375,667],[390,844],[430,932],[768,1024],[1440,900]]){
     await size(width,height);await load();await fill();await begin();
-    if(width===390){
+    if(width===390&&process.env.COVER_SKIP_SCREENSHOTS!=='1'){
       await wait(`document.querySelector('.cover-sheet').dataset.animationPhase==='signature-pause'`);await shot('signature-mobile-before.png');
       await wait(`Number(document.querySelector('.cover-signature').dataset.signatureProgress)>.4&&document.querySelector('.cover-sheet').dataset.animationPhase==='signature'`);await shot('signature-mobile-partial.png');
       await wait(`document.querySelector('.cover-sheet').dataset.animationPhase==='signature-settle'`);await shot('signature-mobile-written.png');
     }
     const trace=await evaluate('window.__signatureDone');const detail=verify(trace);await finalText('Nome di Esempio');
-    if(width===390){await evaluate('document.activeElement.blur()');await shot('signature-mobile-completed.png');}
+    if(width===390&&process.env.COVER_SKIP_SCREENSHOTS!=='1'){await evaluate('document.activeElement.blur()');await shot('signature-mobile-completed.png');}
     pass(`Firma SVG, fasi intermedie e no-scroll ${width}x${height}`,detail);
   }
   for(const name of ['Ésempio d’Invenzione-Àlfa',"Nome D'Esempio di Fantasia",'Nome di Esempio Ωμέγα','NomeComposto di Fantasia '.repeat(4).slice(0,100).trim(),'E'.repeat(100)]){
