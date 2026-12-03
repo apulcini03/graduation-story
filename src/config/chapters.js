@@ -1,6 +1,7 @@
+import { introduction } from './introduction.js';
 export const chapters = [
   { id: 'cover', scenes: [{ id: 'cover', order: 0, component: 'cover', type: 'interactive', advance: 'complete', available: true, revisit: false }] },
-  { id: 'introduction', scenes: [{ id: 'introduction-01', order: 0, component: 'inside-page', type: 'narrative', advance: 'read', available: true }] },
+  { id: 'introduction', scenes: introduction.map((content,order) => ({ id:content.id, order, component:'introduction', type:'narrative', advance:'read', available:true, navigation:content.navigation })) },
   ...['chapter-01','chapter-02','chapter-03','conclusions','appendix','acknowledgments'].map(id => ({ id, scenes: [{ id: `${id}-01`, order: 0, component: null, type: 'narrative', advance: 'read', available: false }] })),
 ];
 

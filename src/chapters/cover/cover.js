@@ -6,15 +6,15 @@ import { createBookOpeningAnimation } from '../../animations/book-opening-animat
 import { createInsidePage } from '../inside-page/inside-page.js';
 import '../../animations/book-opening.css';
 
-export function mountCover(root, content = thesis, { onOpened } = {}) {
+export function mountCover(root, content = thesis, { onOpened, createPage = createInsidePage } = {}) {
   const view = createCoverView(root, content);
   const { fields, form, sheet, scene, binding, signature, number, digits, cursor, status, editButton, openButton, actions } = view;
-  const page = createInsidePage(binding);
+  const page = createPage(binding);
   const model = createCoverModel();
   const touched = new Set();
   const listeners = new AbortController();
   const animation = createMatriculationAnimation({ scope: sheet, inputs: Object.values(fields), signature, number, digits, cursor });
-  const opening = createBookOpeningAnimation({ scene, binding, cover: sheet, actions, openButton, content: page.content });
+  const opening = createBookOpeningAnimation({ scene, binding, cover: sheet, actions, openButton, content: page.content, reveal: page.reveal });
   let disposed = false;
   let generation = 0;
 

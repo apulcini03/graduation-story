@@ -7,7 +7,7 @@ export function readBookTiming(scope) {
 }
 
 /** Un controller per la comparsa dell'azione e la successiva apertura, mai concorrenti. */
-export function createBookOpeningAnimation({ scene, binding, cover, actions, openButton, content }) {
+export function createBookOpeningAnimation({ scene, binding, cover, actions, openButton, content, reveal }) {
   const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
   const nodes = [cover, actions, openButton, content];
   const original = nodes.map(node => [node, node.getAttribute('style')]);
@@ -39,6 +39,7 @@ export function createBookOpeningAnimation({ scene, binding, cover, actions, ope
     cover.hidden = true;
     removeEffects();
     gsap.set(content, { autoAlpha: 1, y: 0, clearProps: 'transform' });
+    reveal?.finish();
     phase('opened');
     const done = callback;
     callback = undefined;
@@ -119,7 +120,11 @@ export function createBookOpeningAnimation({ scene, binding, cover, actions, ope
           .to(shadow, { opacity: 0, duration: timing.turn / 2, ease: 'sine.inOut' }, `turn+=${timing.turn / 2}`)
           .addLabel('content')
           .call(() => { cover.hidden = true; shadow?.remove(); phase('content'); })
-          .to(content, { autoAlpha: 1, y: 0, duration: timing.content, ease: 'power2.out' });
+          ;
+        if (reveal) {
+          gsap.set(content, { autoAlpha:1, y:0 });
+          reveal.appendTo(timeline);
+        } else timeline.to(content, { autoAlpha: 1, y: 0, duration: timing.content, ease: 'power2.out' });
         timeline.play(0);
       } catch {
         // Anche una configurazione grafica non utilizzabile deve lasciare una pagina raggiungibile.

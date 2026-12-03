@@ -15,7 +15,8 @@
     "test:animation": "node tests/browser/matriculation.mjs",
     "test:signature": "node tests/browser/signature.mjs",
     "test:opening": "node tests/browser/opening.mjs",
-    "test:navigation": "node tests/browser/navigation.mjs"
+    "test:navigation": "node tests/browser/navigation.mjs",
+    "test:introduction": "node tests/browser/introduction.mjs"
   },
   "dependencies": {
     "gsap": "^3.15.1"

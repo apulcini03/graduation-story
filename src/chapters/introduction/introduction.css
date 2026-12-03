@@ -1,0 +1,29 @@
+.narrative-page {
+  padding: clamp(var(--space-3), 2.5vmin, var(--space-5));
+  gap: clamp(var(--space-1), 1vh, var(--space-3));
+  gap: clamp(var(--space-1), 1dvh, var(--space-3));
+}
+.narrative-page .inside-page__content {
+  display: flex; flex-direction: column; align-items: center;
+  gap: clamp(var(--space-2), 1.8vh, var(--space-5));
+  gap: clamp(var(--space-2), 1.8dvh, var(--space-5));
+  padding-block: var(--space-2); width: 100%;
+}
+.narrative-page .inside-page__label { margin: 0; font-size: var(--font-size-label); }
+.narrative-section { margin: 0; font-family: var(--font-family-heading); font-size: var(--font-size-label); line-height: var(--line-height-compact); }
+.narrative-illustration { width: clamp(3rem, 11vh, 6rem); height: clamp(2.5rem, 10vh, 5rem); width: clamp(3rem, 11dvh, 6rem); height: clamp(2.5rem, 10dvh, 5rem); flex: none; overflow: visible; fill: none; stroke: var(--color-gold-muted); stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+.narrative-page .inside-page__divider { margin: 0 auto; flex: none; }
+.narrative-page .inside-page__title { font-size: clamp(1.75rem, 7vw, 2.5rem); max-width: 17ch; margin: 0; }
+.narrative-page .inside-page__text { font-size: clamp(1.125rem, 4.8vw, 1.5rem); line-height: 1.35; margin: 0; }
+.narrative-controls { min-height: calc(var(--touch-target) + 1.3rem + var(--space-1)); flex: none; }
+.narrative-page .inside-page__footer { flex: none; }
+@media (max-height: 650px) {
+  .narrative-page .inside-page__content { gap: var(--space-2); padding-block: var(--space-1); }
+  .narrative-illustration { width: 3rem; height: 2.5rem; }
+}
+/* I controlli riservati conservano l'aspetto cartaceo durante il reveal. */
+.narrative-controls .button:disabled {
+  background: transparent;
+  color: var(--color-background);
+  border-color: transparent;
+}

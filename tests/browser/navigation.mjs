@@ -22,13 +22,13 @@ try{
   const trace=await evaluate('window.traceActive=false;window.framesTrace');
   for(const f of trace){assert.ok(f.w<=w&&f.h<=h+1);assert.ok(f.width<=480.1);assert.ok(Math.abs(f.y-trace[0].y)<1&&Math.abs(f.height-trace[0].height)<1)}
   assert.ok(trace.some(f=>f.opacity>0&&f.opacity<1));
-  if(w===390){const shot=await send('Page.captureScreenshot',{format:'png'});await writeFile(new URL('../../docs/screenshots/navigation-mobile.png',import.meta.url),Buffer.from(shot.data,'base64'))}
+  if(w===390&&process.env.COVER_SKIP_SCREENSHOTS!=='1'){const shot=await send('Page.captureScreenshot',{format:'png'});await writeFile(new URL('../../docs/screenshots/navigation-mobile.png',import.meta.url),Buffer.from(shot.data,'base64'))}
   await click('reset');await assertScene('demo-intro-01');await clear();pass(`Quattro scene, gate, transizioni, focus e no-scroll ${w}x${h}`);
  }
 
  await evaluate(`(()=>{const e=document.querySelector('[data-navigation="next"]');for(let i=0;i<8;i++)e.click()})()`);await wait(`!document.querySelector('.scene-host').hasAttribute('aria-busy')`);await assertScene('demo-intro-02');pass('Invii concorrenti non saltano scene');
  await clear();await load();
- await evaluate(`(async()=>{const{mountNavigationPreview}=await import('/src/components/navigation-preview.js');window.__disposeNavigation=mountNavigationPreview(document.querySelector('#app'));document.querySelector('[data-navigation="next"]').click()})()`);
+ await evaluate(`(async()=>{const{mountNavigationPreview}=await import('/src/components/navigation-preview.js');window.__disposeNavigation=mountNavigationPreview(document.querySelector('#app'));await new Promise(r=>requestAnimationFrame(r));document.querySelector('[data-navigation="next"]').click()})()`);
  await wait(`document.querySelector('.scene-host').hasAttribute('aria-busy')`);await evaluate('window.__disposeNavigation()');await evaluate('new Promise(r=>setTimeout(r,1200))');
  assert.equal(await evaluate(`document.querySelectorAll('[data-scene-id]').length`),0);assert.equal(await evaluate(`localStorage.getItem('graduation-story:navigation-preview:v1')`),null);pass('Destroy durante transizione senza commit o callback tardivi');
  await load();
@@ -39,7 +39,7 @@ try{
  await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});await click('next');await assertScene('demo-intro-02');pass('Movimento ridotto');
  await clear();await load(dev);await evaluate(`(()=>{for(const[id,v]of[['cover-candidate','Nome di Esempio'],['cover-student-id','000123']]){const e=document.getElementById(id);e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}))}document.querySelector('form').requestSubmit()})()`);await evaluate(coverCompleted);
  await evaluate(`document.querySelector('[data-cover-open]').click()`);await wait(`document.querySelector('[data-scene-id]')?.dataset.sceneId==='introduction-01'`);
- assert.equal(await evaluate(`document.querySelectorAll('[data-navigation="next"]').length`),0);
+ assert.equal(await evaluate(`document.querySelectorAll('[data-navigation="next"]').length`),1);
  const saved=await evaluate(`localStorage.getItem('graduation-story:progress:v1')`);assert.ok(!saved.includes('Nome')&&!saved.includes('000123'));pass('Apertura adottata dal motore, nessun dato personale salvato');
  await navigate(b,dev,'main');await wait(`document.querySelector('.resume-page')`);await evaluate(`document.querySelector('.resume-page button').click()`);await assertScene('introduction-01');pass('Ripresa principale senza ripetere la copertina');
  const denied=await send('Page.addScriptToEvaluateOnNewDocument',{source:`Object.defineProperty(window,'localStorage',{get(){throw new Error('denied')}})`});

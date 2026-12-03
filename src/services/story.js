@@ -1,3 +1,6 @@
+import { introduction } from '../config/introduction.js';
+import { createIntroductionPage } from '../chapters/introduction/introduction.js';
+import { createInsidePage } from '../chapters/inside-page/inside-page.js';
 import { chapters, orderedScenes } from '../config/chapters.js';
 import { createNavigation } from './navigation.js';
 import { createProgressService } from './progress.js';
@@ -7,6 +10,8 @@ import { createResumeScreen } from '../components/resume-screen.js';
 
 export function mountStory(root, { registry = chapters, key, contentFor, preview = false, renderers } = {}) {
   const scenes = orderedScenes(registry);
+  contentFor ??= scene => introduction.find(content => content.id === scene.id);
+  renderers ??= { 'inside-page':createInsidePage, introduction:createIntroductionPage };
   const progress = createProgressService({ key, scenes });
   const restored = progress.load();
   let navigation, container, coverCleanup, prompt, dead = false;
@@ -32,14 +37,14 @@ export function mountStory(root, { registry = chapters, key, contentFor, preview
     prompt?.destroy(); prompt = undefined;
     if (!preview && (!saved || saved.currentScene === 'cover')) {
       engine();
-      coverCleanup = mountCover(root, undefined, { onOpened(page) {
+      coverCleanup = mountCover(root, undefined, { createPage: host => createIntroductionPage(host), onOpened(page) {
         if (dead) return;
-        setup(page.element);
+        setup(page);
         navigation.completeScene('cover');
         run(() => navigation.next({ adopt: true }));
       } });
     } else {
-      setup(); engine(saved); container.mount(navigation.getCurrentScene()); update();
+      setup(); engine(saved); run(() => container.mount(navigation.getCurrentScene()));
     }
   }
   function restart() {

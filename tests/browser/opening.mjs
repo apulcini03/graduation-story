@@ -64,7 +64,7 @@ async function trace() {
         const outside=controls.filter(e=>{const s=getComputedStyle(e);if(!e.getClientRects().length||s.visibility==='hidden')return false;const r=e.getBoundingClientRect();return r.left<-.5||r.right>innerWidth+.5||r.top<-.5||r.bottom>innerHeight+.5}).map(e=>e.id||e.className);
         data.frames.push({time:performance.now()-data.start,state:scene.dataset.bookState,phase:scene.dataset.openingPhase,
           viewport:[innerWidth,innerHeight],scroll:[document.documentElement.scrollWidth,document.documentElement.scrollHeight,scrollY],scene:rect(scene),page:rect(page),
-          pageHidden:page.hidden,pageAria:page.getAttribute('aria-hidden'),contentOpacity:Number(getComputedStyle(page.querySelector('.inside-page__content')).opacity),
+          pageHidden:page.hidden,pageAria:page.getAttribute('aria-hidden'),contentOpacity:Number(getComputedStyle(page.querySelector('.narrative-page h1') || page.querySelector('h1')).opacity),
           angle:Math.atan2(-matrix.m13,matrix.m11)*180/Math.PI,openHidden:open?.hidden??true,openDisabled:open?.disabled??true,openOpacity:open?Number(getComputedStyle(open).opacity):0,
           coverHidden:cover?.hidden??true,coverAria:cover?.getAttribute('aria-hidden'),inert:cover?.hasAttribute('inert'),
           locked:controls.every(e=>e.disabled),outside,
@@ -106,15 +106,15 @@ function verify(data, { stable = true, animated = true, noScroll = true } = {}) 
     const reveal = data.frames.find(f => f.phase === 'content').time;
     const end = data.frames.at(-1).time;
     assert.ok(reveal - start >= 1500 && reveal - start < 1750);
-    assert.ok(end - reveal >= 800 && end - reveal < 1050);
+    assert.ok(end - reveal >= 2850 && end - reveal < 3250);
   }
   assert.equal(data.frames.at(-1).state, 'OPENED');
   assert.equal(data.announcements.filter(s => /^introduzione\./i.test(s)).length, 1);
   return { frames: data.frames.length, maxShift: shift, duration: data.frames.at(-1).time };
 }
 async function finalPage({ checkFocus = true } = {}) {
-  assert.deepEqual(await evaluate(`[...document.querySelectorAll('[data-inside]')].map(e=>e.textContent)`), ['INTRODUZIONE', 'Ogni storia ha un inizio.', 'Questa è la tua.', 'I']);
-  assert.equal(await evaluate(`document.querySelectorAll('.cover-sheet,.book-shadow,.signature-ink,input,button').length`), 0);
+  assert.deepEqual(await evaluate(`[...document.querySelectorAll('[data-inside]')].map(e=>e.textContent)`), ['INTRODUZIONE', 'Ogni storia ha un inizio.', 'Il presente elaborato è dedicato a una studentessa che, dopo anni di studio, sacrifici e innumerevoli esami, ha finalmente raggiunto il suo traguardo.', 'I']);
+  assert.equal(await evaluate(`document.querySelectorAll('.cover-sheet,.book-shadow,.signature-ink,input').length`), 0);
   if (checkFocus) assert.equal(await evaluate(`document.activeElement.matches('.inside-page')`), true);
   assert.equal(await evaluate(`document.querySelector('.inside-page').getAttribute('aria-hidden')`), 'false');
   assert.equal(await evaluate(`document.querySelector('.inside-page').hasAttribute('inert')`), false);
@@ -162,7 +162,8 @@ try {
   const ax = await send('Accessibility.getFullAXTree');
   const names = ax.nodes.filter(n => !n.ignored).map(n => n.name?.value);
   assert.ok(names.includes('Ogni storia ha un inizio.')); assert.ok(!names.includes('Una storia da raccontare'));
-  assert.ok(!ax.nodes.some(n => !n.ignored && ['button','textbox'].includes(n.role?.value)));
+  assert.ok(!ax.nodes.some(n => !n.ignored && n.role?.value==='textbox'));
+  assert.ok(names.includes('Continua'));
   pass('Tastiera: focus, modifica, Space, controlli esclusi durante apertura e albero accessibile finale');
 
   for (const name of ['Nome Composto d’Invenzione-Àlfa', 'E'.repeat(100)]) {

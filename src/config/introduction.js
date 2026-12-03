@@ -1,0 +1,6 @@
+export const introduction = [
+  { id:'introduction-01', label:'INTRODUZIONE', section:'Premessa', title:'Ogni storia ha un inizio.', text:'Il presente elaborato è dedicato a una studentessa che, dopo anni di studio, sacrifici e innumerevoli esami, ha finalmente raggiunto il suo traguardo.', illustration:'book', pageNumber:'I', navigation:{ nextLabel:'Continua' } },
+  { id:'introduction-02', label:'INTRODUZIONE', section:'Obiettivo dello studio', title:'Una tesi fuori dal comune.', text:'A differenza degli elaborati tradizionali, questo lavoro non richiede una discussione orale, né ulteriori ore di studio.', illustration:'document', pageNumber:'II', navigation:{ nextLabel:'Continua' } },
+  { id:'introduction-03', label:'INTRODUZIONE', section:'Metodologia', title:'La teoria lascia spazio alla pratica.', text:'La candidata sarà sottoposta a due brevi prove sperimentali, necessarie per poter accedere alle conclusioni del presente elaborato.', illustration:'experiment', pageNumber:'III', navigation:{ nextLabel:'Continua' } },
+  { id:'introduction-04', label:'INTRODUZIONE', section:'Avvertenze', title:'Pensavi di aver finito, vero?', text:'Gentile Dottoressa, ci dispiace comunicarle che il suo percorso non è ancora ufficialmente concluso.', illustration:'cap', pageNumber:'IV', navigation:{ nextLabel:'Inizia la prima prova' } },
+];

@@ -18,6 +18,7 @@ async function settle() { await evaluate(`(async()=>{await ${settled};await docu
 async function size(width, height) {
   await send('Emulation.setDeviceMetricsOverride', { width, height, mobile: width < 1000, deviceScaleFactor: 1 });
   await send('Emulation.setTouchEmulationEnabled', { enabled: width < 1000, maxTouchPoints: 1 });
+  await evaluate(`(async()=>{const end=performance.now()+4000;while(document.querySelector('.cover-sheet')&&(innerWidth!==${width}||innerHeight!==${height})){if(performance.now()>end)throw Error('Viewport non assestata: '+innerWidth+'x'+innerHeight);await new Promise(r=>requestAnimationFrame(r));}})()`);
   await settle();
 }
 async function navigate(url = dev, selector = '.cover-sheet') {
@@ -216,7 +217,7 @@ try {
   await fill('#cover-student-id',sample.studentId);
   await size(390,300);
   await layout('Viewport ridotta: controlli accessibili',false);
-  assert.ok(await evaluate('document.documentElement.scrollHeight>innerHeight'));
+  assert.ok(await evaluate('document.documentElement.scrollHeight>innerHeight'),JSON.stringify(await evaluate('({height:innerHeight,scroll:document.documentElement.scrollHeight})')));
   for(const selector of ['#cover-candidate','#cover-student-id','.cover-complete']) {
     await evaluate(`document.querySelector(${JSON.stringify(selector)}).scrollIntoView({block:'center'})`);
     const rect=await evaluate(`document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect().toJSON()`);
@@ -230,7 +231,7 @@ try {
   await navigate();
   await evaluate(`document.documentElement.style.fontSize='200%'`);
   await layout('Testo ingrandito EDITING',false);
-  assert.ok(await evaluate('document.documentElement.scrollHeight>innerHeight'));
+  assert.ok(await evaluate('document.documentElement.scrollHeight>innerHeight'),JSON.stringify(await evaluate('({height:innerHeight,scroll:document.documentElement.scrollHeight})')));
   await fill('#cover-candidate',sample.candidate);
   await fill('#cover-student-id',sample.studentId);
   await key('Enter','Enter',13);
@@ -258,7 +259,7 @@ try {
   await click('[data-motion="reveal-up"]');
   await evaluate(`new Promise(r=>setTimeout(r,1300))`);
   assert.equal(await evaluate(`getComputedStyle(document.querySelector('[data-motion-target]')).opacity`),'1');
-  assert.ok(await evaluate('document.documentElement.scrollHeight>innerHeight'));
+  assert.ok(await evaluate('document.documentElement.scrollHeight>innerHeight'),JSON.stringify(await evaluate('({height:innerHeight,scroll:document.documentElement.scrollHeight})')));
   pass('Regressione Design System Preview: palette, pulsanti, input, GSAP e scroll');
 
   for(const suffix of ['', '?design=1']) {

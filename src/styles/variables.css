@@ -88,6 +88,18 @@
   --duration-signature-max: 4000ms;
   --duration-signature-character: 90ms;
   --duration-signature-settle: 300ms;
+  --narrative-heading: 400ms;
+  --narrative-illustration-start: 300ms;
+  --narrative-illustration: 900ms;
+  --narrative-divider-start: 900ms;
+  --narrative-divider: 400ms;
+  --narrative-title-start: 1200ms;
+  --narrative-title: 600ms;
+  --narrative-text-start: 1800ms;
+  --narrative-text: 800ms;
+  --narrative-controls-start: 2600ms;
+  --narrative-controls: 400ms;
+  --narrative-total: 3000ms;
   --duration-page-out: 300ms;
   --duration-page-in: 600ms;
   --duration-book-ready: var(--duration-normal);

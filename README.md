@@ -4,7 +4,7 @@ Web application per celebrare una laurea, pensata principalmente per smartphone 
 
 ## Stato attuale
 
-Gli STEP 01–06 hanno predisposto Design System, copertina, matricola, firma e apertura 3D. Lo STEP 07 integra il motore di navigazione e il salvataggio dei soli progressi. La pagina interna provvisoria resta l'unica scena interna disponibile nell'esperienza principale. Le preview di Design System e navigazione sono riservate al development; i capitoli futuri restano indisponibili e non sono elencati nell'interfaccia.
+Gli STEP 01–06 hanno predisposto Design System, copertina, matricola, firma e apertura 3D. Lo STEP 07 integra il motore di navigazione e il salvataggio dei soli progressi. Lo STEP 08 sostituisce la pagina provvisoria con le quattro scene narrative definitive dell'introduzione. Le preview di Design System e navigazione sono riservate al development; i capitoli futuri restano indisponibili e non sono elencati nell'interfaccia.
 
 ## Stack tecnologico
 
@@ -261,6 +261,7 @@ npm run test:animation
 npm run test:signature
 npm run test:opening
 npm run test:navigation
+npm run test:introduction
 ```
 
 Se i server sono già attivi, riutilizzarli. Sono configurabili `COVER_DEV_URL`, `COVER_PREVIEW_URL` e `COVER_CDP_URL`. Se Vite ascolta soltanto su localhost/IPv6, usare `COVER_DEV_URL=http://localhost:5173/`. Ogni test crea e chiude soltanto una propria scheda e scrive un resoconto JSON nella directory temporanea del sistema. I test non arrestano i server e non usano il profilo personale del browser. Un fallimento interrompe il test; non si devono dichiarare superati i controlli successivi non eseguiti.
@@ -565,7 +566,7 @@ Seguire [AGENTS.md](./AGENTS.md). Ogni step deve restare nel perimetro richiesto
 
 La progressione è sequenziale e non salta scene indisponibili. Una scena narrativa può avanzare dopo la lettura; una scena interattiva richiede `completeScene()` dall'evento applicativo. L'avanzamento completa la scena corrente e sblocca quella immediatamente successiva. Indietro conduce solo a scene già sbloccate e rivisitabili, conservando i completamenti. Questa è una regola narrativa, non autenticazione o protezione dei dati. Non sono presenti swipe, scorciatoie globali o menu dei capitoli futuri.
 
-`reset()` del servizio puro azzera lo stato e la propria chiave; il coordinatore gestisce il remount dell'esperienza con “Ricomincia dall'inizio”. I componenti possono esporre controlli propri invocando le stesse API. La normale introduzione non mostra Continua perché non esiste ancora una destinazione disponibile.
+`reset()` del servizio puro azzera lo stato e la propria chiave; il coordinatore gestisce il remount dell'esperienza con “Ricomincia dall'inizio”. I componenti possono esporre controlli propri invocando le stesse API. Le prime tre pagine dell’introduzione mostrano Continua; nella quarta il Capitolo I resta indisponibile e l’azione futura non viene mostrata.
 
 ### Persistenza
 
@@ -610,3 +611,48 @@ Le verifiche su Chrome headless non sostituiscono Safari iOS, Chrome Android e s
 Su host macOS in cui il display link headless sospende i frame, l'harness offre `COVER_FRAME_HEARTBEAT=1`: richiede periodicamente un paint di un pixel via CDP, senza avanzare il tempo virtuale o modificare la logica dell'app. L'intervallo e le richieste pendenti vengono eliminati alla chiusura della scheda. Esempio: `COVER_FRAME_HEARTBEAT=1 COVER_SKIP_SCREENSHOTS=1 npm run test:opening`. I timeout dei comandi CDP sono separati dai limiti temporali verificati nelle animazioni.
 
 Esito conclusivo STEP 07 (3 dicembre 2026): build completata, **43/43 test unitari**, **38/38 controlli copertina**, **17/17 matricola**, **22/22 firma**, **22/22 apertura** e **16/16 navigazione** superati. Verificata separatamente anche la chiusura e riapertura reale di Chrome con lo stesso profilo: ripresa dell'introduzione corretta e schermata mobile senza scroll. I controlli dell'apertura su questo host hanno richiesto l'opzione di paint CDP descritta sopra; gli assert sulle fasi, sui tempi e sui contenuti sono rimasti attivi. Nessun errore JavaScript/console nelle esecuzioni conclusive. Build priva delle due preview; sintassi e `git diff --check` verificati. Screenshot della [ripresa mobile](docs/screenshots/navigation-resume-mobile.png) acquisito oltre a quello della preview. Nessuna nuova dipendenza e nessun commit automatico.
+
+## Introduzione definitiva — STEP 08
+
+`config/introduction.js` contiene esattamente i testi approvati, le sezioni, gli identificativi delle illustrazioni, i numeri romani e le etichette delle azioni. `chapters/introduction/introduction.js` è l'unico componente per le quattro pagine; riusa carta, cornice e tipografia di `inside-page`, aggiungendo sezione, SVG e spazio riservato ai controlli. `illustrations.js` contiene quattro disegni originali monocromatici (libro, documento con penna, sperimentazione, tocco). Sono decorativi e non duplicano il testo nell'albero accessibile.
+
+Gli ID sono `introduction-01` (Premessa), `introduction-02` (Obiettivo dello studio), `introduction-03` (Metodologia) e `introduction-04` (Avvertenze). La prima scena conserva l'ID dello STEP 07. Lo schema e le chiavi LocalStorage restano alla versione 1: i vecchi record validi, anche con `introduction-01` già completata, mantengono scena e completamenti. L'aggiunta delle tre scene non richiede una migrazione distruttiva; vengono sbloccate soltanto procedendo con Continua. Record corrotti o incoerenti continuano a essere ignorati dal servizio esistente.
+
+### Reveal e lifecycle
+
+`animations/narrative-reveal.js` prepara gli elementi e aggiunge i tween alla timeline ricevuta; non avvia timeline indipendenti. Le opacità non cambiano l'ingombro dei testi. Il disegno SVG usa lunghezze reali dei tratti e `stroke-dashoffset`; il testo narrativo compare per intero senza digitazione. Tutti i tempi sono nei token `--narrative-*` di `variables.css`:
+
+| Elemento | Intervallo |
+| --- | --- |
+| Intestazione e sezione | 0–400 ms |
+| Tratti SVG | 300–1200 ms |
+| Divisore | 900–1300 ms |
+| Titolo, lieve salita | 1200–1800 ms |
+| Testo | 1800–2600 ms |
+| Controlli | 2600–3000 ms |
+
+Nessun avanzamento automatico. `page-transition.js` esegue il fade-out di 300 ms, distrugge la scena precedente e, per le scene narrative, usa il reveal al posto del fade-in generico di 600 ms. Il controller possiede una sola timeline attiva per volta e passa dalla fase di uscita a quella di ingresso. Le scene della Navigation Preview mantengono la transizione generica precedente.
+
+La copertina riceve una factory opzionale `createPage`: crea subito la pagina I dietro la copertina. Il modulo di apertura aggiunge il reveal alla propria timeline dopo la rotazione, senza ricreare la pagina o aggiungere dissolvenze globali. La fase contenuto dura ora 3 secondi, e l'apertura completa richiede circa 4,8 secondi dal click (200 ms controlli + 1600 ms rotazione + 3000 ms reveal). Matricola e firma sono invariate. Solo a OPENED il motore adotta l'intero componente, inclusi controlli e cleanup.
+
+Durante i reveal il contenitore resta inerte; lo spazio per la navigazione è già riservato. Alla fine sono attivati i controlli reali, il focus passa alla pagina e viene annunciato il cambio. Con movimento ridotto, anche attivato a sequenza iniziata, tutti gli elementi raggiungono direttamente lo stato finale. Destroy interrompe la timeline proprietaria e i tween del componente, rimuovendo DOM e listener senza callback tardivi.
+
+### Navigazione e layout
+
+Continua conduce da I a II, da II a III e da III a IV; Indietro raggiunge le scene già sbloccate. L'indicatore mostra la posizione fra le quattro pagine. In IV l'etichetta futura “Inizia la prima prova” è configurata ma non viene mostrata, perché il Capitolo I è indisponibile. Nessun minigioco o contenuto di quel capitolo è implementato. Ripresa e reset usano il coordinatore e i servizi dello STEP 07; le preview restano isolate.
+
+Il layout usa altezza minima dinamica, safe area, spaziature adattate all'altezza e contenuti entro 480 px. Prima si riducono illustrazioni e spaziature; i testi non vengono troncati e lo scrolling per accessibilità resta disponibile. Le unità `dvh` hanno fallback `vh`.
+
+Verifica dedicata: `npm run test:introduction` con gli stessi server e Chrome CDP delle altre suite. I test precedenti sull'apertura sono aggiornati per il nuovo testo, il pulsante Continua e la durata del reveal, mantenendo controlli sulle fasi intermedie, stato, geometria e cleanup.
+
+Screenshot a 390 × 844: [Premessa](docs/screenshots/introduction-mobile-1.png), [Obiettivo dello studio](docs/screenshots/introduction-mobile-2.png), [Metodologia](docs/screenshots/introduction-mobile-3.png), [Avvertenze](docs/screenshots/introduction-mobile-4.png).
+
+### Verifiche STEP 08
+
+Esito conclusivo (3 dicembre 2026): **47/47 test unitari**, **15/15 controlli dedicati all'introduzione**, e tutte le suite precedenti superate: **38/38 copertina**, **17/17 matricola**, **22/22 firma**, **22/22 apertura**, **16/16 navigazione**. Build, sintassi JavaScript e `git diff --check` superati, inclusi i nuovi file; nessuna nuova dipendenza. Gli screenshot degli step precedenti sono rimasti invariati.
+
+La suite dedicata verifica le quattro scene nelle sei viewport, testi esatti, tratti SVG intermedi, titolo prima del paragrafo, geometria stabile e nessun elemento richiesto fuori viewport durante i reveal. Verificati avanti/indietro, ripresa da ciascun ID, movimento ridotto iniziale e attivato durante l'animazione, destroy senza callback tardivi e adozione della pagina I nell'apertura. I test unitari bloccano i testi approvati e verificano un progresso dello STEP 07, senza perdere i completamenti. Un controllo CDP separato nella build di produzione ha ripreso un record STEP 07 e percorso tutte e quattro le pagine, senza scroll o accesso al Capitolo I.
+
+Le regressioni dell'apertura mantengono le verifiche di geometria, controlli disabilitati, focus, annuncio e cleanup, adattando il campionamento dell'opacità al titolo narrativo e la fase contenuto alla nuova durata di tre secondi. Il driver della copertina attende le dimensioni reali della viewport dopo un ridimensionamento; about:blank è escluso da tale attesa perché non contiene il meta viewport dell'applicazione. Nessun errore JavaScript/console nelle esecuzioni conclusive. I quattro screenshot completati sono stati esaminati visivamente.
+
+Limiti: verifiche browser su Chrome headless/CDP con l'opzione di paint dell'harness descritta sopra; non eseguite su Safari iOS, Chrome Android reali o screen reader. Il Capitolo I e i minigiochi restano indisponibili. Nessuna persistenza aggiuntiva rispetto agli ID e ai progressi dello STEP 07, nessun dato personale o risorsa esterna introdotti.
