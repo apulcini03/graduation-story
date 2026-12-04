@@ -2,7 +2,8 @@ import { introduction } from './introduction.js';
 export const chapters = [
   { id: 'cover', scenes: [{ id: 'cover', order: 0, component: 'cover', type: 'interactive', advance: 'complete', available: true, revisit: false }] },
   { id: 'introduction', scenes: introduction.map((content,order) => ({ id:content.id, order, component:'introduction', type:'narrative', advance:'read', available:true, navigation:content.navigation })) },
-  ...['chapter-01','chapter-02','chapter-03','conclusions','appendix','acknowledgments'].map(id => ({ id, scenes: [{ id: `${id}-01`, order: 0, component: null, type: 'narrative', advance: 'read', available: false }] })),
+  {id:'chapter-01',scenes:[{id:'chapter-01-01',order:0,component:'exam-introduction',type:'narrative',advance:'read',available:true,navigation:{nextLabel:"Inizia l'esame."}},{id:'chapter-01-quiz',order:1,component:'quiz',type:'interactive',advance:'complete',available:true,controls:{next:false,previous:false,position:false}},{id:'chapter-01-result',order:2,component:'exam-result',type:'narrative',advance:'read',available:true}]},
+  ...['chapter-02','chapter-03','conclusions','appendix','acknowledgments'].map(id => ({ id, scenes: [{ id: `${id}-01`, order: 0, component: null, type: 'narrative', advance: 'read', available: false }] })),
 ];
 
 export function orderedScenes(registry) {

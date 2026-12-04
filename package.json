@@ -16,7 +16,9 @@
     "test:signature": "node tests/browser/signature.mjs",
     "test:opening": "node tests/browser/opening.mjs",
     "test:navigation": "node tests/browser/navigation.mjs",
-    "test:introduction": "node tests/browser/introduction.mjs"
+    "test:introduction": "node tests/browser/introduction.mjs",
+    "test:quiz": "node tests/browser/quiz.mjs",
+    "test:quiz-progress": "node tests/browser/quiz-persistence.mjs"
   },
   "dependencies": {
     "gsap": "^3.15.1"

@@ -7,6 +7,7 @@
   --color-gold-primary: #c9ab72;
   --color-gold-light: #e6cc96;
   --color-gold-muted: #806c46;
+  --color-gold-ink: #75623f;
   --color-ivory: #f5efe3;
   --color-text-muted: #9e9078;
   --color-error: #f2a5a0;
@@ -100,6 +101,13 @@
   --narrative-controls-start: 2600ms;
   --narrative-controls: 400ms;
   --narrative-total: 3000ms;
+  --duration-quiz-question: 350ms;
+  --duration-quiz-feedback: 350ms;
+  --duration-quiz-select: 200ms;
+  --duration-stamp-header: 400ms;
+  --duration-stamp-pause: 650ms;
+  --duration-stamp-press: 250ms;
+  --duration-stamp-ending: 600ms;
   --duration-page-out: 300ms;
   --duration-page-in: 600ms;
   --duration-book-ready: var(--duration-normal);

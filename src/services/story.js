@@ -1,3 +1,8 @@
+import {quizConfig} from '../config/chapter-01.js';
+import {createQuizProgress} from '../chapters/chapter-01/quiz-progress.js';
+import {createQuizPage} from '../chapters/chapter-01/quiz.js';
+import {createExamIntroduction,createExamResult} from '../chapters/chapter-01/chapter-01.js';
+import {PROGRESS_KEY} from './progress.js';
 import { introduction } from '../config/introduction.js';
 import { createIntroductionPage } from '../chapters/introduction/introduction.js';
 import { createInsidePage } from '../chapters/inside-page/inside-page.js';
@@ -10,10 +15,15 @@ import { createResumeScreen } from '../components/resume-screen.js';
 
 export function mountStory(root, { registry = chapters, key, contentFor, preview = false, renderers } = {}) {
   const scenes = orderedScenes(registry);
+  const quizProgress=createQuizProgress(quizConfig,(key || PROGRESS_KEY)+':quiz:v1');
   contentFor ??= scene => introduction.find(content => content.id === scene.id);
-  renderers ??= { 'inside-page':createInsidePage, introduction:createIntroductionPage };
+  renderers ??= { 'inside-page':createInsidePage, introduction:createIntroductionPage, 'exam-introduction':createExamIntroduction,'exam-result':createExamResult, quiz:(host,content,context)=>createQuizPage(host,quizConfig,context,quizProgress) };
   const progress = createProgressService({ key, scenes });
-  const restored = progress.load();
+  let restored = progress.load();
+  if(restored && restored.unlocked.includes('chapter-01-quiz') && !quizProgress.model().getSnapshot().completed){
+    const index=restored.unlocked.indexOf('chapter-01-quiz');
+    restored={...restored,currentScene:restored.currentScene==='chapter-01-result'?'chapter-01-quiz':restored.currentScene,unlocked:restored.unlocked.slice(0,index+1),completed:restored.completed.filter(id=>id!=='chapter-01-quiz'&&id!=='chapter-01-result'),status:'in-progress'};progress.save(restored);
+  }
   let navigation, container, coverCleanup, prompt, dead = false;
   function update() { if (container && !dead) container.update(navigation, scenes); }
   const run = async action => {
@@ -49,7 +59,7 @@ export function mountStory(root, { registry = chapters, key, contentFor, preview
   }
   function restart() {
     navigation?.destroy(); container?.destroy(); coverCleanup?.();
-    container = undefined; coverCleanup = undefined; progress.reset(); start();
+    container = undefined; coverCleanup = undefined; progress.reset(); quizProgress.reset(); start();
   }
   if (restored && (preview || restored.currentScene !== 'cover')) {
     prompt = createResumeScreen(root, { onResume: () => start(restored), onRestart: restart });

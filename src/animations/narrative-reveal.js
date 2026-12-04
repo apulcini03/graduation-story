@@ -2,7 +2,7 @@ import { gsap } from 'gsap';
 import { readMotionDuration } from './motion.js';
 export function createNarrativeReveal(element, controls) {
   const select = selector => element.querySelectorAll(selector);
-  const heading=select('.inside-page__label,.narrative-section'), paths=select('svg path'), divider=select('.inside-page__divider'),title=select('h1'),text=select('.inside-page__text');
+  const heading=select('.inside-page__label,.narrative-section'), paths=select('svg path'), divider=select('.inside-page__divider'),title=select('h1'),text=select('.inside-page__text,.narrative-extra');
   const targets=[...heading,...divider,...title,...text,controls];
   function prepare(){
     element.dataset.revealState='prepared';

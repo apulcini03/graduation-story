@@ -53,6 +53,7 @@ export function createSceneContainer(root, { adopted, contentFor, onNext, onPrev
       if (current.controls?.position !== false && siblings.length > 1) {
         const label = document.createElement('p'); label.className = 'scene-position'; label.textContent = `${siblings.findIndex(s=>s.id===current.id)+1} / ${siblings.length}`; controls.prepend(label);
       }
+      page.activate?.();
       const simulate = controls.querySelector('[data-navigation="complete"]');
       if (simulate) simulate.disabled = navigation.getSnapshot().completed.includes(current.id);
     },

@@ -4,7 +4,7 @@ Web application per celebrare una laurea, pensata principalmente per smartphone 
 
 ## Stato attuale
 
-Gli STEP 01–06 hanno predisposto Design System, copertina, matricola, firma e apertura 3D. Lo STEP 07 integra il motore di navigazione e il salvataggio dei soli progressi. Lo STEP 08 sostituisce la pagina provvisoria con le quattro scene narrative definitive dell'introduzione. Le preview di Design System e navigazione sono riservate al development; i capitoli futuri restano indisponibili e non sono elencati nell'interfaccia.
+Gli STEP 01–06 hanno predisposto Design System, copertina, matricola, firma e apertura 3D. Lo STEP 07 integra il motore di navigazione e il salvataggio dei soli progressi. Lo STEP 08 sostituisce la pagina provvisoria con le quattro scene narrative definitive dell'introduzione. Lo STEP 09 attiva il Capitolo I: presentazione, quiz configurabile e verbale con timbro 30 e lode. Le preview di Design System e navigazione sono riservate al development; i capitoli futuri restano indisponibili e non sono elencati nell'interfaccia.
 
 ## Stack tecnologico
 
@@ -600,7 +600,7 @@ Per aggiungere una scena:
 4. Dividere narrazioni lunghe in scene distinte e verificare safe area, viewport dinamica, touch target, focus, movimento ridotto e assenza di scrolling alle sei dimensioni previste.
 5. Aggiornare test e versione/migrazione dello schema quando cambiano ID o semantica dei progressi.
 
-Verifica dedicata: `npm run test:navigation` richiede gli stessi server e Chrome CDP delle altre suite. Screenshot: [preview mobile](docs/screenshots/navigation-mobile.png). Le regressioni storiche cancellano soltanto la chiave principale prima di ogni documento, per verificare la copertina da un primo accesso; la nuova suite verifica separatamente la persistenza reale.
+Verifica dedicata: `npm run test:navigation` richiede gli stessi server e Chrome CDP delle altre suite. Screenshot: [preview mobile](docs/screenshots/navigation-mobile.png). Le regressioni storiche cancellano le chiavi principali del progetto prima di ogni documento, per verificare la copertina da un primo accesso; la nuova suite verifica separatamente la persistenza reale.
 
 ### Verifiche STEP 07
 
@@ -613,6 +613,8 @@ Su host macOS in cui il display link headless sospende i frame, l'harness offre 
 Esito conclusivo STEP 07 (3 dicembre 2026): build completata, **43/43 test unitari**, **38/38 controlli copertina**, **17/17 matricola**, **22/22 firma**, **22/22 apertura** e **16/16 navigazione** superati. Verificata separatamente anche la chiusura e riapertura reale di Chrome con lo stesso profilo: ripresa dell'introduzione corretta e schermata mobile senza scroll. I controlli dell'apertura su questo host hanno richiesto l'opzione di paint CDP descritta sopra; gli assert sulle fasi, sui tempi e sui contenuti sono rimasti attivi. Nessun errore JavaScript/console nelle esecuzioni conclusive. Build priva delle due preview; sintassi e `git diff --check` verificati. Screenshot della [ripresa mobile](docs/screenshots/navigation-resume-mobile.png) acquisito oltre a quello della preview. Nessuna nuova dipendenza e nessun commit automatico.
 
 ## Introduzione definitiva — STEP 08
+
+Le indisponibilità del Capitolo I riportate nei risultati storici di questo step sono superate dallo STEP 09 descritto sotto.
 
 `config/introduction.js` contiene esattamente i testi approvati, le sezioni, gli identificativi delle illustrazioni, i numeri romani e le etichette delle azioni. `chapters/introduction/introduction.js` è l'unico componente per le quattro pagine; riusa carta, cornice e tipografia di `inside-page`, aggiungendo sezione, SVG e spazio riservato ai controlli. `illustrations.js` contiene quattro disegni originali monocromatici (libro, documento con penna, sperimentazione, tocco). Sono decorativi e non duplicano il testo nell'albero accessibile.
 
@@ -656,3 +658,31 @@ La suite dedicata verifica le quattro scene nelle sei viewport, testi esatti, tr
 Le regressioni dell'apertura mantengono le verifiche di geometria, controlli disabilitati, focus, annuncio e cleanup, adattando il campionamento dell'opacità al titolo narrativo e la fase contenuto alla nuova durata di tre secondi. Il driver della copertina attende le dimensioni reali della viewport dopo un ridimensionamento; about:blank è escluso da tale attesa perché non contiene il meta viewport dell'applicazione. Nessun errore JavaScript/console nelle esecuzioni conclusive. I quattro screenshot completati sono stati esaminati visivamente.
 
 Limiti: verifiche browser su Chrome headless/CDP con l'opzione di paint dell'harness descritta sopra; non eseguite su Safari iOS, Chrome Android reali o screen reader. Il Capitolo I e i minigiochi restano indisponibili. Nessuna persistenza aggiuntiva rispetto agli ID e ai progressi dello STEP 07, nessun dato personale o risorsa esterna introdotti.
+
+## Capitolo I — Ultimo esame (STEP 09)
+
+Tre scene nel registro esistente: `chapter-01-01` (presentazione narrativa), `chapter-01-quiz` (interattiva) e `chapter-01-result` (verbale rivisitabile). La quarta pagina dell'introduzione attiva “Inizia la prima prova”. Il Capitolo II resta indisponibile: nessun pulsante conduce al futuro labirinto.
+
+`config/chapter-01.js` centralizza presentazione, risultato e cinque domande con ID stabili per quesiti e risposte. Per personalizzare, modificare testi e feedback qui; aumentare `quizConfig.revision` quando cambia il significato della prova. Numero di domande e risposte non è codificato nel modello o nel renderer: dopo cambiamenti di quantità/lunghezza verificare nuovamente il layout no-scroll, soprattutto a 320 × 568.
+
+`chapters/chapter-01/quiz-model.js` contiene selezione, conferma immutabile e avanzamento manuale. Un solo componente `quiz.js` rende tutti i quesiti con radio native, label touch da almeno 44 px, fieldset/legend e feedback live. Senza selezione non si conferma; dopo la conferma non si cambia risposta. Il comando passa a Prossimo quesito o Verbalizza l'esame. Tutte le risposte sono valide: nessun punteggio negativo, countdown o limite di tempo. Solo dopo tutte le conferme viene invocato `completeScene()` per sbloccare il verbale. Rientrando in un quiz completato si può verbalizzare direttamente, senza invalidare sblocchi successivi.
+
+Animazioni centralizzate: selezione 200 ms via CSS; feedback e ingresso quesito 350 ms via GSAP. Gli input sono bloccati durante l'effetto e lo spazio di titolo e feedback è riservato. Un blocco fino al frame successivo e il controllo del doppio click impediscono azioni duplicate anche senza animazioni; il frame pendente viene annullato nel cleanup. Il verbale usa `animations/exam-stamp-animation.js`, aggiunto alla timeline di ingresso: intestazioni 400 ms, attesa fino a 650 ms, impressione del timbro 250 ms, dedica e conclusione 600 ms. Timbro SVG originale con doppia cornice, inclinazione leggera e voto 30 e lode. Il testo usa il token semantico `--color-gold-ink` (#75623F): contrasto 5,13:1 su avorio, contro 4,42:1 del colore ornamentale; bordi e palette precedente rimangono invariati. Il voto è adattato alla larghezza interna del timbro. Movimento ridotto applica direttamente lo stato finale; destroy elimina tween, listener e callback.
+
+### Persistenza funzionale
+
+La navigazione resta nello schema v1 dello STEP 08, con gli stessi ID dell'introduzione. Il quiz usa una chiave compagna `${chiaveNavigazione}:quiz:v1`, isolata anche per le preview. `quiz-progress.js` salva solo `version`, `signature` (impronta di revisione e ID della configurazione), `currentQuestion`, `confirmed` (ID dei quesiti) e `completed`. Non memorizza ID delle risposte scelte, testi, feedback o preferenze personali.
+
+Il modello ricava sempre la prima domanda non confermata, ignorando selezioni non confermate e flag incoerenti. Nuovi ID, ordine delle domande/risposte o revisione differente invalidano il progresso del quiz. Un record corrotto non sblocca il risultato: il coordinatore riconcilia la navigazione, rimuovendo i completamenti di quiz/verbale e riportando al quiz quando necessario. Storage negato o quota esaurita lasciano operativo lo stato in memoria. Ricomincia dall'inizio elimina la chiave navigazione e quella quiz dell'istanza, conservando dati estranei. I record validi dello STEP 08 restano compatibili.
+
+### Verifiche e screenshot
+
+Comandi dedicati: `npm run test:quiz` e `npm run test:quiz-progress`, con i server e Chrome CDP documentati sopra. Il secondo può usare `QUIZ_URL` per verificare anche la preview di produzione. `COVER_FRAME_HEARTBEAT=1` è disponibile per gli host headless che richiedono paint espliciti. Le regressioni da primo accesso rimuovono soltanto le due chiavi principali del progetto prima di ogni documento; persistenza e riconciliazione sono verificate separatamente.
+
+Screenshot a 390 × 844: [presentazione](docs/screenshots/quiz-mobile-intro.png), [quesito](docs/screenshots/quiz-mobile-question.png), [feedback](docs/screenshots/quiz-mobile-feedback.png), [verbale](docs/screenshots/quiz-mobile-result.png). Verifiche reali su Safari iOS, Chrome Android e screen reader restano distinte da quelle emulate in Chrome.
+
+Esito conclusivo STEP 09 (3 dicembre 2026): **54/54 test unitari**, **7/7 controlli browser del quiz sulle sei viewport**, **11/11 controlli aggiuntivi in development** e **10/10 sulla preview di produzione** superati. Ripetute tutte le regressioni precedenti: **38/38 copertina, 17/17 matricola, 22/22 firma, 22/22 apertura, 16/16 navigazione, 15/15 introduzione**. I controlli del quiz includono le fasi intermedie di feedback e timbro, conferme duplicate, feedback specifici, spazio stabile dei controlli, gate e risultato. I test unitari verificano anche tutte le 20 risposte, quantità configurabili e quota esaurita.
+
+Verificati separatamente chiusura e riapertura effettiva di Chrome con lo stesso profilo: ripresa dal terzo quesito dopo due conferme, sia sulla porta 5173 sia sulla 4173. Superati build di produzione, controlli sintattici JavaScript e `git diff --check`; nessun errore JavaScript/console nelle esecuzioni conclusive. I quattro screenshot mobile sono stati acquisiti e revisionati. Nessuna nuova dipendenza, modifica GitHub o commit automatico.
+
+Limiti: verifiche browser automatizzate con Chrome headless/CDP e paint opzionale dell'harness; non sostituiscono Safari iOS, Chrome Android, tastiere virtuali e screen reader su dispositivi reali. Con testo al 200% è verificata l'accessibilità dei controlli senza overflow orizzontale, consentendo lo scrolling previsto. Nuove domande molto più lunghe o un numero maggiore di risposte richiedono una nuova verifica del layout. La durata di lettura non viene misurata o imposta. Il Capitolo II e il labirinto restano esclusi da questo step.

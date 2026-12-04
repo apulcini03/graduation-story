@@ -19,9 +19,9 @@ try{
   for(let i=0;i<4;i++){
    if(i){await evaluate(`document.querySelector('[data-navigation="next"]').click()`);await wait(`document.querySelector('[data-scene-id]')?.dataset.sceneId==='introduction-0${i+1}'`);await trace();await ready()}
    await verify(i);
-   if(w===390){const shot=await send('Page.captureScreenshot',{format:'png'});await writeFile(new URL(`../../docs/screenshots/introduction-mobile-${i+1}.png`,import.meta.url),Buffer.from(shot.data,'base64'))}
+   if(w===390&&process.env.COVER_SKIP_SCREENSHOTS!=='1'){const shot=await send('Page.captureScreenshot',{format:'png'});await writeFile(new URL(`../../docs/screenshots/introduction-mobile-${i+1}.png`,import.meta.url),Buffer.from(shot.data,'base64'))}
   }
-  assert.equal(await evaluate(`document.querySelector('[data-navigation="next"]')`),null);
+  assert.equal(await evaluate(`document.querySelector('[data-navigation="next"]').textContent`),'Inizia la prima prova');
   await evaluate(`document.querySelector('[data-navigation="previous"]').click()`);await ready();assert.equal(await evaluate(`document.querySelector('[data-scene-id]').dataset.sceneId`),'introduction-03');
   pass(`Quattro scene, testi esatti, reveal e no-scroll ${w}x${h}`);
  }

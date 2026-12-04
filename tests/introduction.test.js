@@ -7,18 +7,18 @@ test('Quattro scene stabili ordinate e destinazioni future indisponibili',()=>{
  assert.deepEqual(introduction.map(s=>s.id),['introduction-01','introduction-02','introduction-03','introduction-04']);
  assert.deepEqual(introduction.map(s=>s.pageNumber),['I','II','III','IV']);
  assert.deepEqual(introduction.map(s=>s.section),['Premessa','Obiettivo dello studio','Metodologia','Avvertenze']);
- const scenes=orderedScenes(chapters);assert.equal(scenes.filter(s=>s.available).length,5);
- assert.equal(scenes.find(s=>s.chapterId==='chapter-01').available,false);
+ const scenes=orderedScenes(chapters);assert.equal(scenes.filter(s=>s.available).length,8);
+ assert.equal(scenes.find(s=>s.chapterId==='chapter-01').available,true);
 });
 test('Progressi STEP 07 mantengono scena e completamenti senza migrazione distruttiva',()=>{
  const old={version:1,currentScene:'introduction-01',completed:['cover','introduction-01'],unlocked:['cover','introduction-01'],status:'in-progress'};
  assert.deepEqual(validateProgress(old,orderedScenes(chapters)),old);
 });
-test('Avanti, indietro e blocco della prima prova dopo la quarta pagina',async()=>{
+test('Avanti, indietro e accesso alla prima prova dopo la quarta pagina',async()=>{
  const old={version:1,currentScene:'introduction-01',completed:['cover'],unlocked:['cover','introduction-01'],status:'in-progress'};
  const n=createNavigation({registry:chapters,restored:old});
  for(let i=0;i<3;i++)assert.equal(await n.next(),true);
- assert.equal(n.getCurrentScene().id,'introduction-04');assert.equal(await n.next(),false);
+ assert.equal(n.getCurrentScene().id,'introduction-04');assert.equal(await n.next(),true);assert.equal(n.getCurrentScene().id,'chapter-01-01');await n.previous();
  assert.equal(await n.previous(),true);assert.equal(n.getCurrentScene().id,'introduction-03');
 });
 test('Testi approvati dell’introduzione, senza variazioni narrative',()=>{

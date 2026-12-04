@@ -6,7 +6,7 @@ import { connect, settled, coverCompleted, navigate } from './cdp.mjs';
 
 const browser = await connect(process.env.COVER_CDP_URL);
 const { send, evaluate } = browser;
-await send('Page.addScriptToEvaluateOnNewDocument', { source: "try { localStorage.removeItem('graduation-story:progress:v1'); } catch {}" });
+await send('Page.addScriptToEvaluateOnNewDocument', { source: "try { localStorage.removeItem('graduation-story:progress:v1'); localStorage.removeItem('graduation-story:progress:v1:quiz:v1'); } catch {}" });
 const dev = process.env.COVER_DEV_URL || 'http://127.0.0.1:5173/';
 const production = process.env.COVER_PREVIEW_URL || 'http://127.0.0.1:4173/';
 const project = new URL('../../', import.meta.url);

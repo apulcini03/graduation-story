@@ -1,0 +1,25 @@
+.quiz-page { padding: clamp(var(--space-3), 2.5vmin, var(--space-5)); }
+.quiz-page .inside-page__content { width:100%; display:grid; gap:var(--space-2); padding-block:var(--space-2); }
+.quiz-page h1 { font-family:var(--font-family-narrative); font-size:clamp(1.25rem,5.5vw,1.75rem); line-height:1.15; min-height:3.45em; display:grid; align-items:center; margin:0; }
+.quiz-page h1:focus { outline:none; }
+.quiz-counter { margin:0; font-family:var(--font-family-ui); font-size:var(--font-size-label); }
+.quiz-answers { border:0; padding:0; margin:0; display:grid; gap:var(--space-1); min-width:0; }
+.quiz-answer { display:flex; align-items:center; gap:var(--space-2); border:var(--border-decorative); min-height:48px; padding:var(--space-1) var(--space-2); text-align:left; font-family:var(--font-family-ui); font-size:1rem; line-height:1.2; cursor:pointer; transition:background var(--duration-quiz-select); }
+.quiz-answer.is-selected { background:rgb(128 108 70 / 22%); }
+.quiz-answer:focus-within { outline:var(--focus-width) solid var(--color-background); outline-offset:2px; }
+.quiz-answer input { accent-color:var(--color-gold-muted); flex:none; width:18px; height:18px; }
+.quiz-feedback { min-height:3.6em; margin:0; font-family:var(--font-family-narrative); font-size:1.125rem; line-height:1.2; display:grid; place-items:center; }
+.quiz-action { min-height:44px; padding:var(--space-2); }
+.exam-information { font-family:var(--font-family-narrative); font-size:1.125rem; line-height:1.25; padding-left:1.1em; margin:0; text-align:left; }
+.exam-closing { margin:0; font-family:var(--font-family-narrative); font-size:1.125rem; }
+.exam-stamp text { fill:var(--color-gold-ink); }
+.exam-stamp { width:clamp(6rem,20vh,10rem); height:clamp(6rem,20vh,10rem); overflow:visible; color:var(--color-gold-muted); transform:rotate(-8deg); }
+.exam-result .inside-page__content { display:flex; flex-direction:column; align-items:center; gap:var(--space-2); padding:var(--space-1); }
+.exam-result h1 { font-size:clamp(1.75rem,7vw,2.5rem); }
+.exam-result p { margin:0; }
+.exam-result .inside-page__text,.exam-dedication,.exam-conclusion { font-family:var(--font-family-narrative); font-size:1.125rem; line-height:1.25; }
+.exam-dedication { font-style:italic; }
+@media(max-height:650px){.quiz-page .inside-page__content{gap:var(--space-1)}.quiz-page .chapter-label{margin:0}.exam-stamp{width:6rem;height:6rem}}
+.exam-result .inside-page__title { max-width:none; margin:0; }
+
+.quiz-page .chapter-label { color:var(--color-background); }
