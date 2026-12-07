@@ -1,5 +1,8 @@
+import { createArcadeMovement } from './arcade-movement.js';
+import { createArcadeGameLoop } from './arcade-game-loop.js';
+import { createArcadeInput } from './arcade-input.js';
 const keys = { ArrowUp: 'UP', ArrowDown: 'DOWN', ArrowLeft: 'LEFT', ArrowRight: 'RIGHT' };
-export function createArcadeController(root, { model, render, resize, resizeTarget = root, onEvent = () => {}, onReset = () => {} }) {
+export function createDiscreteArcadeController(root, { model, render, resize, resizeTarget = root, onEvent = () => {}, onReset = () => {} }) {
   const events = new AbortController(); let dead = false;
   const unsubscribe = model.subscribe(onEvent);
   const refresh = () => { if (!dead) render(model.getSnapshot()); };
@@ -18,3 +21,32 @@ export function createArcadeController(root, { model, render, resize, resizeTarg
   observer.observe(resizeTarget); model.start(); resize(); refresh();
   return { destroy() { dead = true; events.abort(); observer.disconnect(); unsubscribe(); } };
 }
+
+export function createContinuousArcadeController(root, { model, render, resize, resizeTarget, onEvent = () => {}, onReset = () => {}, onPause = () => {} }) {
+  const movement = createArcadeMovement(model), events = new AbortController();
+  const media = matchMedia('(prefers-reduced-motion: reduce)');
+  let dead = false;
+  const refresh = () => { if (!dead) render(model.getSnapshot(),movement.getSnapshot(media.matches)); };
+  const loop = createArcadeGameLoop({ movement, render: refresh, onSuspend: () => pause() });
+  const input = createArcadeInput(root, direction => { if (movement.request(direction)) { refresh(); loop.wake(); } });
+  const unsubscribe = model.subscribe(onEvent);
+  function pause() { if (movement.pause()) { loop.stop(); input.clear(); onPause(true); refresh(); } }
+  function resume() { if (movement.resume()) { onPause(false); refresh(); loop.wake(); } }
+  function reset() { loop.stop(); input.clear(); movement.reset(); model.reset(); model.start(); onReset(); onPause(false); refresh(); }
+  root.addEventListener('click', event => {
+    if (event.target.closest('[data-arcade-pause]')) pause();
+    if (event.target.closest('[data-arcade-resume]')) resume();
+    if (event.target.closest('[data-arcade-reset]')) reset();
+  }, { signal: events.signal });
+  document.addEventListener('freeze', pause, { signal: events.signal });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); }, { signal: events.signal });
+  window.addEventListener('blur', pause, { signal: events.signal });
+  window.addEventListener('pagehide', pause, { signal: events.signal });
+  root.addEventListener('focusout', event => { if (event.relatedTarget && !root.contains(event.relatedTarget)) pause(); }, { signal: events.signal });
+  const observer = new ResizeObserver(() => { if (!dead) { resize(); refresh(); } });
+  observer.observe(resizeTarget); media.addEventListener('change', refresh);
+  model.start(); resize(); refresh();
+  return { pause, resume, reset, destroy() { dead = true; loop.destroy(); movement.destroy(); input.destroy(); events.abort(); observer.disconnect(); media.removeEventListener('change',refresh); unsubscribe(); } };
+}
+
+export { createContinuousArcadeController as createArcadeController };

@@ -16,7 +16,7 @@ async function position(){const s=await evaluate(`document.querySelector('.arcad
 async function move(route){await evaluate(`(()=>{for(const d of ${JSON.stringify(route)})document.querySelector('[data-direction="'+d+'"]').click()})()`)}
 async function shot(name){const r=await send('Page.captureScreenshot',{format:'png'});await writeFile(new URL('../../docs/screenshots/'+name,import.meta.url),Buffer.from(r.data,'base64'))}
 try{
- await navigate(b,'http://127.0.0.1:5173/?arcade=1','.arcade-preview');const storage=await evaluate(`JSON.stringify({...localStorage})`);
+ await navigate(b,'http://127.0.0.1:5173/?arcade=1&debug=1&step=1','.arcade-preview');const storage=await evaluate(`JSON.stringify({...localStorage})`);
  for(const[w,h]of[[320,568],[375,667],[390,844],[430,932],[768,1024],[1440,900]]){
   await size(w,h);await evaluate(`document.querySelector('[data-arcade-reset]').click()`);await paint();await layout();
   let items=await findItems();assert.equal(items.length,3);assert.equal(new Set(items.map(i=>i.id)).size,3);assert.equal(await evaluate(`document.querySelectorAll('.arcade-inventory li').length`),4);

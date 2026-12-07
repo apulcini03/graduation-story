@@ -4,7 +4,7 @@ Web application per celebrare una laurea, pensata principalmente per smartphone 
 
 ## Stato attuale
 
-Gli STEP 01–06 hanno predisposto Design System, copertina, matricola, firma e apertura 3D. Lo STEP 07 integra il motore di navigazione e il salvataggio dei soli progressi. Lo STEP 08 sostituisce la pagina provvisoria con le quattro scene narrative definitive dell'introduzione. Lo STEP 09 attiva il Capitolo I: presentazione, quiz configurabile e verbale con timbro 30 e lode. Lo STEP 10.1 aggiunge la preview arcade isolata del Capitolo II; lo STEP 10.2 la estende con tre oggetti, spawn controllato, raccolta automatica e inventario. Le preview di Design System, navigazione e arcade sono riservate al development; i capitoli futuri restano indisponibili e non sono elencati nell'interfaccia.
+Gli STEP 01–06 hanno predisposto Design System, copertina, matricola, firma e apertura 3D. Lo STEP 07 integra il motore di navigazione e il salvataggio dei soli progressi. Lo STEP 08 sostituisce la pagina provvisoria con le quattro scene narrative definitive dell'introduzione. Lo STEP 09 attiva il Capitolo I: presentazione, quiz configurabile e verbale con timbro 30 e lode. Lo STEP 10.1 aggiunge la preview arcade isolata del Capitolo II; lo STEP 10.2 la estende con tre oggetti, spawn controllato, raccolta automatica e inventario; lo STEP 10.3 aggiunge console, movimento continuo e pausa. Le preview di Design System, navigazione e arcade sono riservate al development; i capitoli futuri restano indisponibili e non sono elencati nell'interfaccia.
 
 ## Stack tecnologico
 
@@ -791,3 +791,64 @@ Esito conclusivo STEP 10.2 (6 dicembre 2026): **67/67 test unitari**, **14/14 co
 Superate tutte le regressioni precedenti: **38 copertina, 17 matricola, 22 firma, 22 apertura, 16 navigazione, 15 introduzione, 7 quiz, 11 persistenza quiz development e 10 produzione**. Una cattura pixel della firma senza sufficiente inchiostro di riferimento ha richiesto la ripetizione integrale della suite: gli assert sono rimasti invariati e l'esecuzione conclusiva è passata. Il test arcade precedente distingue ora il Canvas della mappa dai Canvas delle icone e attende reflow e montaggio asincrono prima delle misure.
 
 Build completata, sintassi di 67 file JavaScript e whitespace verificati, `git diff --check` superato. Nessun errore JavaScript/console nelle esecuzioni conclusive. I tre screenshot della raccolta sono stati revisionati; gli screenshot preesistenti sono preservati. Nessuna nuova dipendenza, modifica GitHub o commit automatico. Le verifiche emulate non costituiscono test su dispositivi mobili o screen reader reali.
+
+## Console virtuale e movimento — STEP 10.3
+
+Lo STEP 10.2 è preservato: i suoi 67 test sono stati eseguiti prima delle modifiche. Il modello discreto, la mappa, lo spawn, i tre oggetti e gli eventi rimangono invariati. La console è disponibile solo nella preview development; nessuna scena del Capitolo II è attivata nella storia.
+
+### Architettura e velocità
+
+`components/virtual-console/` rende una scocca originale grafite, schermo incassato, led statico, D-pad a croce, Pausa, inventario e griglia decorativa dell'altoparlante. I testi sono in `consoleContent` di `config/chapter-02.js`; colori e raggio della scocca nei token centrali. Il reset è aggiunto esclusivamente dal componente preview.
+
+`arcade-movement.js` è un driver temporale puro senza DOM: mantiene direzione corrente/richiesta, segmento in corso, tempo trascorso, posizione visuale e pausa. `arcade-input.js` traduce Pointer Events, click di tastiera/tecnologie assistive e frecce in richieste. `arcade-game-loop.js` possiede un solo RAF, con scheduler iniettabile nei test. Il controller coordina input, driver, rendering e raccolta, mantenendo il modello discreto come unica autorità per collisioni e oggetti.
+
+`movementConfig.tileDuration` vale **250 ms per tile**, cioè quattro celle al secondo a regime. Interpolazione lineare fra centri, nessuna accelerazione o diagonale. Il renderer riceve una posizione visuale distinta dalla posizione logica. Il commit avviene soltanto all'arrivo chiamando `model.move(direction)`: oggetti e inventario non cambiano prima di questo punto.
+
+La richiesta più recente sostituisce la precedente; rimane in buffer se non percorribile e viene applicata al primo centro valido. L'inversione avviene al centro, mai a metà tile. Quando il personaggio incontra una parete si ferma; una nuova richiesta valida lo riavvia. Il rilascio del pulsante non interrompe la direzione automatica.
+
+### RAF, pausa e lifecycle
+
+Il loop usa timestamp RAF e non il numero di frame. Ogni aggiornamento consuma al massimo `maxFrame: 500` ms (due attraversamenti alle impostazioni correnti), elaborando ogni cella adiacente e ogni raccolta. Un intervallo superiore a `suspensionGap: 1000` ms sospende il gioco invece di recuperare una lunga coda di movimenti. Quando non c'è movimento non viene richiesto un altro RAF. Nessuna timeline GSAP per il movimento; GSAP rimane limitato al feedback dell'inventario.
+
+Pausa è uno stato del driver temporale, separato da READY/PLAYING/COMPLETED del modello. Conserva esattamente il progresso fra due celle, cancella il RAF e ignora richieste direzionali. Riprendi completa l'eventuale segmento interrotto e si arresta al suo arrivo, aspettando una nuova direzione. Una nuova richiesta esplicita durante il segmento ripreso può impostare la successiva svolta. Inventario e oggetti non vengono reinizializzati dalla pausa.
+
+`visibilitychange` verso hidden, blur della finestra, freeze nativo (dove supportato), pagehide e uscita del focus dal contesto sospendono il gioco. Non è prevista ripresa automatica al ritorno: occorre Riprendi. L'overlay è confinato allo schermo, con titolo accessibile e pulsante dedicato; i controlli direzionali e Pausa sono disabilitati. Il reset della preview resta disponibile. Quando la pagina è attiva il focus passa a Riprendi e torna al comando Pausa alla ripresa; durante una sospensione esterna non si tenta di sottrarre focus al browser.
+
+Destroy cancella il RAF, invalida il driver, scollega Pointer Events, tastiera, visibility/blur/freeze/pagehide, observer, media query e sottoscrizioni del modello; il componente inventory elimina timeline e callback propri. Reset elimina segmento, richieste, pausa e clock prima di rigenerare oggetti e inventario. HMR usa il dispose esistente e il WeakMap per root evita montaggi duplicati.
+
+### Input, accessibilità e diagnostica
+
+Quattro pulsanti HTML da almeno 44 × 44 px, centro decorativo e feedback di pressione. Pointer down richiede la direzione; pointer up/cancel/lost capture ripuliscono soltanto la pressione visuale. Il successivo click fisico non invia una seconda richiesta. Click con detail 0 supportano tastiera e tecnologie assistive. Le frecce funzionano solo nel contesto della console, senza intercettare campi testuali, Tab o tasti modificati; gli eventi ripetuti non creano altri loop.
+
+Con movimento ridotto il driver mantiene tempi, collisioni e raccolta, mostrando posizioni discrete ai centri invece dell'interpolazione. Restano gli annunci discreti dell'inventario, senza annunciare ogni cella. Nessuna pulsazione o lampeggiamento del led, zoom del browser disponibile e scrolling di accessibilità consentito quando necessario.
+
+URL normale: **http://localhost:5173/?arcade=1**. Le coordinate e gli altri dati tecnici sono nascosti. `&debug=1` abilita la diagnostica; `&debug=1&step=1` abilita il precedente adattatore discreto per ispezione e regressioni di mappa/raccolta. In questa modalità Pausa è disabilitato: non esiste un segmento temporale da sospendere. Questa modalità non è il movimento della console normale; riutilizza lo stesso modello e renderer. Le suite precedenti operano esplicitamente in tale modalità, mentre `npm run test:console` verifica il movimento continuo reale.
+
+Screenshot a 390 × 844: [iniziale](docs/screenshots/arcade-console-initial.png), [raccolta](docs/screenshots/arcade-console-collecting.png), [pausa](docs/screenshots/arcade-console-paused.png), [inventario completo](docs/screenshots/arcade-console-completed-inventory.png).
+
+Limiti: pixel art e avatar restano preliminari, nessun oggetto finale, vittoria, persistenza o integrazione narrativa. I test automatizzati Chrome/CDP non equivalgono a verifiche su Safari iOS, Chrome Android e screen reader reali. Lo STEP 10.4 non è implementato.
+
+### Verifiche STEP 10.3
+
+Esito conclusivo (7 dicembre 2026): **79/79 test unitari**, **13/13 controlli console** sulle sei viewport, **2/2 controlli resize/HMR** e **1/1 freeze CDP reale su fixture senza client Vite** superati. I test unitari usano avanzamenti temporali e scheduler iniettabili: 30/60/120 Hz, buffering, inversione, limiti dei frame lunghi, raccolte multiple nello stesso update, pausa a metà cella, reset, callback tardivi e Pointer Events multipli/duplicati. La simulazione dello spawn resta valida: 1000/1000 configurazioni, media 23,619 movimenti.
+
+Le verifiche browser della console raccolgono effettivamente i tre sprite azionando il D-pad e anticipando le svolte. Verificano continuità dopo il rilascio, collisioni, inventario, overlay e focus, ripresa con arresto al centro successivo, movimento ridotto, progressi invariati, reset e destroy durante il movimento. Il test resize mantiene la traiettoria durante il ridimensionamento; il test HMR invalida realmente il modulo e ne ripristina i byte originali anche in caso di errore. Vite ricarica la preview, che riparte con un solo componente e nessun movimento residuo.
+
+Ripetute e superate tutte le regressioni precedenti: **38 copertina, 17 matricola, 22 firma, 22 apertura, 16 navigazione, 15 introduzione, 7 quiz, 11 persistenza quiz development, 10 produzione, 14 arcade e 13 raccolta**. Build e sintassi JavaScript verificate; `git diff --check` e whitespace dei nuovi file superati. Nessun errore JavaScript/console nelle esecuzioni conclusive. Screenshot nuovi revisionati, immagini storiche preservate. Nessuna nuova dipendenza, modifica GitHub o commit automatico.
+
+**Distinzione importante per il freeze:** su questo host il server Vite ha ricaricato il documento al ritorno da un freeze, anche nella prova con `hmr: false`. Un reload reale azzera la partita in memoria, come previsto dall'assenza di persistenza. Il motore è stato verificato separatamente con gli stessi moduli compilati e senza alcun client di development: il documento resta conservato, la pausa mantiene esattamente il progresso e la ripresa completa soltanto il segmento interrotto. L'emulazione del focus CDP viene disabilitata durante il freeze per non mantenere artificialmente attiva la pagina. La build normale dell'app continua a escludere l'intera preview.
+
+Per riprodurre le verifiche dedicate, con server development 5173, preview produzione 4173 e Chrome CDP attivo:
+
+```sh
+ARCADE_CDP=http://127.0.0.1:9222 npm run test:console
+ARCADE_CDP=http://127.0.0.1:9222 node tests/browser/console-hmr.mjs
+```
+
+Il controllo HMR deve essere eseguito da solo, senza altre suite o modifiche ai file. Per il freeze avviare in un terminale `node tests/browser/native-fixture.mjs`, poi in un altro:
+
+```sh
+ARCADE_CDP=http://127.0.0.1:9222 node tests/browser/console-freeze.mjs
+```
+
+Il fixture vive solo in una directory temporanea, serve sulla porta 5174 e viene eliminato alla chiusura del processo. Non è un backend dell'app né una modifica al bundle di produzione. `ARCADE_FREEZE_URL` può indicare un'altra istanza. Nella console continua il messaggio finale è soltanto “Raccolta completata.”; il riferimento tecnico allo STEP 10.5 rimane nella diagnostica a passi dello STEP 10.2.

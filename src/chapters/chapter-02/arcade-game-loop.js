@@ -1,0 +1,21 @@
+import { movementConfig } from '../../config/chapter-02.js';
+export function createArcadeGameLoop({ movement, render, onSuspend, request = requestAnimationFrame, cancel = cancelAnimationFrame, suspensionGap = movementConfig.suspensionGap }) {
+  let frame = null, previous, dead = false;
+  function tick(time) {
+    frame = null;
+    if (dead) return;
+    if (previous !== undefined) {
+      const delta = Math.max(0, time - previous);
+      if (delta > suspensionGap) { previous = undefined; onSuspend(); return; }
+      movement.advance(delta);
+    }
+    previous = time; render();
+    if (movement.isActive()) frame = request(tick); else previous = undefined;
+  }
+  function stop() { if (frame !== null) cancel(frame); frame = null; previous = undefined; }
+  return {
+    wake() { if (!dead && frame === null && movement.isActive()) frame = request(tick); },
+    stop,
+    destroy() { dead = true; stop(); },
+  };
+}

@@ -7,7 +7,7 @@ export function createArcadeRenderer(canvas, map, tileSize = 16) {
   const styles = getComputedStyle(canvas);
   const color = name => styles.getPropertyValue(`--arcade-${name}`).trim();
   const colors = spriteColors(canvas);
-  function draw(snapshot) {
+  function draw(snapshot, visual = snapshot.position) {
     context.imageSmoothingEnabled = false;
     context.fillStyle = color('floor'); context.fillRect(0, 0, canvas.width, canvas.height);
     map.forEach((row, y) => [...row].forEach((tile, x) => {
@@ -18,7 +18,7 @@ export function createArcadeRenderer(canvas, map, tileSize = 16) {
       context.fillStyle = color('floor'); context.fillRect(px + 4, py + 5, tileSize - 8, tileSize - 9);
     }));
     for (const item of snapshot.collectibles || []) drawCollectible(context,item.sprite,item.position.x*tileSize,item.position.y*tileSize,colors);
-    const x = snapshot.position.x * tileSize, y = snapshot.position.y * tileSize;
+    const x = visual.x * tileSize, y = visual.y * tileSize;
     context.fillStyle = color('avatar'); context.fillRect(x + 5, y + 2, 6, 6);
     context.fillRect(x + 3, y + 8, 10, 5); context.fillRect(x + 4, y + 13, 3, 2); context.fillRect(x + 9, y + 13, 3, 2);
     context.fillStyle = color('floor'); context.fillRect(x + 6, y + 4, 1, 1); context.fillRect(x + 9, y + 4, 1, 1);

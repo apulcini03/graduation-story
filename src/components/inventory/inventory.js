@@ -2,7 +2,7 @@ import { gsap } from 'gsap';
 import { drawCollectible, spriteColors } from '../../chapters/chapter-02/arcade-sprites.js';
 import { readMotionDuration } from '../../animations/motion.js';
 import './inventory.css';
-export function createInventory(host, definitions, feedback) {
+export function createInventory(host, definitions, feedback, {completionMessage='Raccolta completata — Obiettivo finale disponibile nello STEP 10.5.'} = {}) {
   const element = document.createElement('div'); element.className = 'arcade-inventory';
   const list = document.createElement('ul'); list.setAttribute('aria-label','Inventario');
   const slots = new Map(), media = matchMedia('(prefers-reduced-motion: reduce)');
@@ -38,7 +38,7 @@ export function createInventory(host, definitions, feedback) {
     names.push(event.item.name);clearMotion();feedback.textContent=`Raccolto: ${names.join(', ')}.`;
     timeline=gsap.timeline();
     if(!media.matches) timeline.fromTo(slots.get(event.item.id),{scale:1.08},{scale:1,duration:readMotionDuration(element,'--duration-arcade-collect'),ease:'power1.out'});
-    timeline.call(()=>{if(!dead){names=[];feedback.textContent=complete?'Raccolta completata — Obiettivo finale disponibile nello STEP 10.5.':'';}},[],readMotionDuration(element,'--duration-arcade-feedback'));
+    timeline.call(()=>{if(!dead){names=[];feedback.textContent=complete?completionMessage:'';}},[],readMotionDuration(element,'--duration-arcade-feedback'));
   }
   return { update, notify, reset(){clearMotion();names=[];complete=false;feedback.textContent='';}, destroy(){dead=true;clearMotion();media.removeEventListener('change',onMedia);element.remove();} };
 }

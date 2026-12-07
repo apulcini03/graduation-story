@@ -1,4 +1,8 @@
 :root {
+  --console-shell: #282b32;
+  --console-bezel: #11141b;
+  --console-button: #191c24;
+  --console-radius: 22px;
   --duration-arcade-collect: 280ms;
   --duration-arcade-feedback: 1600ms;
   --arcade-white: #f9fcff;

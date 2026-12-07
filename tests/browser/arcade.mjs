@@ -16,11 +16,11 @@ async function layout() {
   const [w,h,cw,ch,smooth]=measured.canvas;assert.equal(w,208);assert.equal(h,176);assert.ok(Math.abs(cw/ch-w/h)<.001);assert.equal(smooth,false);
 }
 try {
-  await navigate(b,'http://127.0.0.1:5173/?arcade=1','.arcade-preview');
+  await navigate(b,'http://127.0.0.1:5173/?arcade=1&debug=1&step=1','.arcade-preview');
   const storage = await evaluate(`JSON.stringify({...localStorage})`);
   for(const [width,height] of [[320,568],[375,667],[390,844],[430,932],[768,1024],[1440,900]]) {
     await send('Emulation.setDeviceMetricsOverride',{width,height,mobile:width<1000,deviceScaleFactor:1});await new Promise(r=>setTimeout(r,500));await evaluate(`(async()=>{const deadline=performance.now()+5000;while(innerWidth!==${width}||innerHeight!==${height}){if(performance.now()>deadline)throw Error('Viewport non stabilizzata');await new Promise(r=>setTimeout(r,20))}})()`);await evaluate(settled);await layout();
-    assert.equal(await evaluate(`[...document.querySelectorAll('button')].every(e=>{const r=e.getBoundingClientRect();return r.width>=44&&r.height>=44&&(!!e.getAttribute('aria-label')||e.textContent==='Ricomincia')})`),true);
+    assert.equal(await evaluate(`[...document.querySelectorAll('button')].filter(e=>e.getClientRects().length).every(e=>{const r=e.getBoundingClientRect();return r.width>=44&&r.height>=44&&(!!e.getAttribute('aria-label')||e.textContent.trim().length>0)})`),true);
     pass('Canvas proporzionato, controlli accessibili e no-scroll '+width+'x'+height);
   }
   await send('Emulation.setDeviceMetricsOverride',{width:390,height:844,mobile:true,deviceScaleFactor:1});await new Promise(r=>setTimeout(r,500));await evaluate(`(async()=>{const deadline=performance.now()+5000;while(innerWidth!==390||innerHeight!==844){if(performance.now()>deadline)throw Error('Viewport non stabilizzata');await new Promise(r=>setTimeout(r,20))}})()`);await evaluate(settled);
