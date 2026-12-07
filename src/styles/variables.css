@@ -1,4 +1,18 @@
 :root {
+  --duration-arcade-collect: 280ms;
+  --duration-arcade-feedback: 1600ms;
+  --arcade-white: #f9fcff;
+  --arcade-azure: #79d4ec;
+  --arcade-blue: #2874bd;
+  --arcade-ivory: #f5efe3;
+  --arcade-brown: #8d512e;
+  --arcade-gold: #e6cc96;
+  --arcade-pink: #e9a6bd;
+  --arcade-rose: #944b6f;
+  --arcade-floor: #080e22;
+  --arcade-wall: #315ced;
+  --arcade-edge: #7d9dff;
+  --arcade-avatar: #e6cc96;
   color-scheme: dark;
 
   /* Colori: l'oro attenuato è riservato a bordi e decorazioni. */

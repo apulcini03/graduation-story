@@ -4,7 +4,7 @@ Web application per celebrare una laurea, pensata principalmente per smartphone 
 
 ## Stato attuale
 
-Gli STEP 01–06 hanno predisposto Design System, copertina, matricola, firma e apertura 3D. Lo STEP 07 integra il motore di navigazione e il salvataggio dei soli progressi. Lo STEP 08 sostituisce la pagina provvisoria con le quattro scene narrative definitive dell'introduzione. Lo STEP 09 attiva il Capitolo I: presentazione, quiz configurabile e verbale con timbro 30 e lode. Le preview di Design System e navigazione sono riservate al development; i capitoli futuri restano indisponibili e non sono elencati nell'interfaccia.
+Gli STEP 01–06 hanno predisposto Design System, copertina, matricola, firma e apertura 3D. Lo STEP 07 integra il motore di navigazione e il salvataggio dei soli progressi. Lo STEP 08 sostituisce la pagina provvisoria con le quattro scene narrative definitive dell'introduzione. Lo STEP 09 attiva il Capitolo I: presentazione, quiz configurabile e verbale con timbro 30 e lode. Lo STEP 10.1 aggiunge la preview arcade isolata del Capitolo II; lo STEP 10.2 la estende con tre oggetti, spawn controllato, raccolta automatica e inventario. Le preview di Design System, navigazione e arcade sono riservate al development; i capitoli futuri restano indisponibili e non sono elencati nell'interfaccia.
 
 ## Stack tecnologico
 
@@ -686,3 +686,108 @@ Esito conclusivo STEP 09 (3 dicembre 2026): **54/54 test unitari**, **7/7 contro
 Verificati separatamente chiusura e riapertura effettiva di Chrome con lo stesso profilo: ripresa dal terzo quesito dopo due conferme, sia sulla porta 5173 sia sulla 4173. Superati build di produzione, controlli sintattici JavaScript e `git diff --check`; nessun errore JavaScript/console nelle esecuzioni conclusive. I quattro screenshot mobile sono stati acquisiti e revisionati. Nessuna nuova dipendenza, modifica GitHub o commit automatico.
 
 Limiti: verifiche browser automatizzate con Chrome headless/CDP e paint opzionale dell'harness; non sostituiscono Safari iOS, Chrome Android, tastiere virtuali e screen reader su dispositivi reali. Con testo al 200% è verificata l'accessibilità dei controlli senza overflow orizzontale, consentendo lo scrolling previsto. Nuove domande molto più lunghe o un numero maggiore di risposte richiedono una nuova verifica del layout. La durata di lettura non viene misurata o imposta. Il Capitolo II e il labirinto restano esclusi da questo step.
+
+## Capitolo II — Missione: Dottoressa. (STEP 10.1)
+
+Il Capitolo II segue ora una direzione retro arcade originale con mappa fissa e movimento nelle quattro direzioni. Sostituisce la precedente ipotesi di labirinto narrativo. Nessuna scena del Capitolo II è attivata nella storia: il registro e i progressi degli STEP 01–09 rimangono invariati.
+
+Roadmap autorizzata per sottostep separati:
+
+1. **10.1:** mappa arcade, validazione, modello, Canvas e input preliminare (questo step).
+2. **10.2:** oggetti collezionabili e inventario.
+3. **10.3:** console virtuale e movimento definitivo.
+4. **10.4:** pixel art e avatar personalizzato.
+5. **10.5:** oggetto finale e sequenza di vittoria.
+6. **10.6:** integrazione narrativa, persistenza e test finali.
+
+### Architettura e formato
+
+- `config/chapter-02.js`: titolo, tile da 16 px e matrice originale di 13 colonne × 11 righe; `#` parete, `.` percorso, `S` partenza. Risoluzione logica 208 × 176 px.
+- `chapters/chapter-02/arcade-map.js`: validazione pura e BFS; rifiuta matrici non rettangolari, dimensioni insufficienti, simboli ignoti, partenze mancanti/multiple, bordi aperti e aree isolate.
+- `arcade-model.js`: stato privato senza DOM, copie degli snapshot e della matrice; nessuna persistenza.
+- `arcade-renderer.js`: Canvas 2D passivo, disegno originale tramite rettangoli, smoothing disabilitato e scala CSS uniforme. Preferisce scale intere; usa una scala frazionaria solo quando non entra la risoluzione logica. Nessun game loop, timer o asset esterno.
+- `arcade-controller.js`: input locale, collegamento modello/rendering, ResizeObserver e cleanup.
+- `components/arcade-preview/arcade-preview.js`: composizione temporanea esclusivamente development; import dinamico protetto da `import.meta.env.DEV`. La build non contiene componente, testo dimostrativo o CSS della preview.
+
+La mappa proposta è mantenuta integralmente: **69 celle percorribili, 69 raggiungibili, 78 collegamenti, 16 incroci, 10 circuiti indipendenti e nessun vicolo cieco**. Partenza `(6, 5)` con coordinate a base zero; bordi chiusi e simmetria orizzontale/verticale.
+
+### API e controlli
+
+`createArcadeModel(map)` espone `getSnapshot()`, `start()`, `canMove(direction)`, `move(direction)`, `isCompleted()` e `reset()`. Lo snapshot contiene `initialPosition`, `position`, `direction`, `status` e `moves`. `reset()` torna a READY; il controller avvia PLAYING e riavvia dopo reset. COMPLETED è riservato: non esiste ancora alcun evento di vittoria o completamento. Le collisioni sono decise esclusivamente dal modello prima di modificare coordinate, direzione e contatore.
+
+Le funzioni riutilizzabili sono `validateMap`, `isValidCoordinate`, `isWalkable`, `neighbors`, `walkableCells`, `reachableCells`, `shortestDistance`, `spawnCandidates` e `pathComplexity`. Una distanza irraggiungibile vale `Infinity`. I candidati sono soltanto coordinate filtrate per distanza minima e occupazione: nessuna scelta casuale o comparsa di oggetti. Le query operano su mappe già validate e usano coordinate intere `{x, y}`.
+
+Quattro pulsanti HTML con label accessibili supportano click e touch; le frecce funzionano solo con focus all'interno del gioco. Un'attivazione produce un passo; gli eventi keyboard repeat sono ignorati. Invio/Spazio mantengono il comportamento nativo dei pulsanti. Zoom del browser disponibile; nessuna animazione essenziale, anche con movimento ridotto. Lo spazio vuoto sopra la mappa è una riserva grafica per futuri slot non interattivi, non un inventario. I controlli preliminari occupano già lo spazio di un D-pad a due righe. Destroy scollega listener e observer ed è idempotente; un montaggio ripetuto sullo stesso root distrugge prima la vecchia istanza. HMR usa il cleanup di `main.js`.
+
+### Preview e verifiche
+
+Avviare `npm run dev`, poi aprire **http://localhost:5173/?arcade=1**. Sono mostrati coordinate, ultima direzione valida, mosse e numero di celle. Ricomincia azzera completamente la partita; ricaricare riparte senza salvataggio. Le preview `?design=1` e `?navigation=1` restano disponibili. In produzione `?arcade=1` apre l'esperienza principale.
+
+Test dedicati: `node --test tests/arcade.test.js` e `npm run test:arcade`. La suite browser usa i server sulle porte 5173/4173 e Chrome CDP già documentati. Per le misure arcade attende la stabilizzazione del layout e disattiva il paint concorrente `COVER_FRAME_HEARTBEAT`, che può interferire con il resize; le suite animate precedenti conservano la propria opzione. `ARCADE_CDP` può selezionare un browser isolato su un endpoint diverso. Screenshot a 390 × 844: [iniziale](docs/screenshots/arcade-mobile-initial.png), [movimento](docs/screenshots/arcade-mobile-movement.png).
+
+Limiti dello STEP 10.1: movimento discreto, avatar provvisorio, nessuna console definitiva, raccolta, spawn, inventario, vittoria o persistenza. Le durate di gioco saranno valutate nei sottostep successivi, quando esisterà un obiettivo. Test su Chrome/CDP distinguibili da verifiche su Safari iOS, Chrome Android e tecnologie assistive reali.
+
+Esito conclusivo STEP 10.1 (6 dicembre 2026): **60/60 test unitari**, di cui 6 dedicati al motore arcade, e **14/14 controlli browser arcade** superati. Verificate tutte le sei viewport, Canvas proporzionato e senza smoothing, controlli di almeno 44 px, click/touch CDP e frecce senza auto-repeat, collisioni, tutti i 78 collegamenti della mappa, reset, resize, testo al 200%, movimento ridotto, assenza di scritture LocalStorage, montaggio ripetuto e cleanup idempotente. Nessuno scrolling ordinario o contenuto necessario fuori viewport alle dimensioni richieste.
+
+Ripetute e superate tutte le suite precedenti: **38 copertina, 17 matricola, 22 firma, 22 apertura, 16 navigazione, 15 introduzione, 7 quiz, 11 persistenza quiz development e 10 produzione**. La regressione dell'apertura interrotta da un aggiornamento HMR è stata ripetuta integralmente a codice fermo. Nessun errore JavaScript/console nelle esecuzioni conclusive. Build, sintassi JavaScript, whitespace dei nuovi file e `git diff --check` verificati. Screenshot arcade acquisiti e revisionati; immagini storiche preservate. Nessuna nuova dipendenza o modifica alla configurazione GitHub, nessun commit automatico. Il server dell'utente è rimasto attivo.
+
+## Oggetti e inventario — STEP 10.2
+
+Il Capitolo II rimane una preview di sviluppo, separata dalla storia e senza persistenza. Lo STEP 10.1 è esteso con tre oggetti iniziali e quattro slot; movimento discreto, collisioni e mappa originale restano invariati. Nessun tocco sulla mappa, vittoria o passaggio a COMPLETED.
+
+### Configurazione e architettura
+
+`config/chapter-02.js` centralizza `collectibleDefinitions` e `spawnRules`. L'ordine degli slot è fisso: `terea-azure` / Terea Azure, `coffee` / Caffè, `lady-dior` / Lady Dior e `graduation-cap` / Tocco universitario. Ogni definizione contiene ID, nome accessibile, riferimento sprite e flag `initial`. Il quarto oggetto è riservato e rimane LOCKED anche dopo 3/3; il predicato di raccolta iniziale sarà utilizzabile nello STEP 10.5.
+
+- `arcade-spawn.js` sceglie le posizioni senza dipendere da DOM o renderer, riutilizzando `spawnCandidates` e `shortestDistance` dello STEP 10.1.
+- `arcade-collectibles.js` valida le definizioni e conserva stato, posizione originale e flag di raccolta. Fornisce copie delle entità e dell'inventario.
+- `arcade-model.js` integra la raccolta solo dopo un movimento valido, prima di notificare gli eventi; nessuna regola viene spostata nel renderer.
+- `arcade-sprites.js` contiene disegni originali da 16 × 16 px tramite rettangoli, condivisi da mappa e inventario. Pacchetto azzurro/bianco, tazzina con piattino e borsa rosa trapuntata con manici e dettagli dorati; nessun asset esterno o ufficiale. Il riferimento del tocco è predisposto, il suo sprite non è ancora implementato.
+- `components/inventory/inventory.js` e `inventory.css` rendono indicatori HTML accessibili e gestiscono feedback, preferenza di movimento ridotto e cleanup GSAP.
+- Il controller sottoscrive gli eventi del modello e annulla la sottoscrizione nel destroy; il reset pulisce feedback e animazioni prima di ridisegnare lo stato nuovo.
+
+### Spawn e bilanciamento
+
+Parametri effettivi: distanza BFS minima dalla partenza **4**, distanza minima fra oggetti **5**, percorso ottimale indicativo **20–35 mosse**, massimo **64 tentativi casuali** per partita. Si estraggono tre celle distinte senza reinserimento fra quelle raggiungibili, escludendo sempre la partenza. Ogni tentativo verifica le distanze e valuta **tutte le sei permutazioni** dei tre oggetti. La lunghezza termina sull'ultimo oggetto: non include un ritorno obbligatorio alla partenza.
+
+Le distanze sono memorizzate nella singola istanza dello spawner e riutilizzate ai reset. La casualità è iniettabile; valori RNG invalidi o errori portano al fallback dopo il limite di tentativi. Il fallback esamina deterministicamente un numero finito di triple, conservando il primo insieme bilanciato. Se una futura mappa rende impossibili i soli obiettivi di bilanciamento, usa tre celle distinte e raggiungibili, sempre fuori da pareti e partenza, e restituisce `balanced: false`. Se mancano persino tre celle candidate, segnala una configurazione impossibile. Sul layout attuale il fallback soddisfa anche tutti i parametri di bilanciamento.
+
+Reset genera una nuova distribuzione con la stessa sorgente RNG, senza riavvolgerla; due partite consecutive possono legittimamente coincidere.
+
+Simulazione riproducibile: LCG a 32 bit con seed **42**, 1000 estrazioni, verificata anche ripetendo l'intera sequenza con lo stesso seed:
+
+| Misura | Risultato |
+| --- | ---: |
+| Configurazioni valide | 1000 / 1000 |
+| Configurazioni non valide | 0 |
+| Uso del fallback | 0 / 1000 (0%) |
+| Percorso ottimale minimo | 20 mosse |
+| Percorso ottimale medio | 23,619 mosse |
+| Percorso ottimale massimo | 33 mosse |
+| Distribuzioni ordinate distinte | 989 |
+
+Il fallback è inoltre forzato nei test con zero tentativi e RNG non valido. Questi risultati misurano il percorso sulla griglia, non una durata di gioco imposta all'utente.
+
+### API, eventi e inventario
+
+Nuove API del modello: `getCollectibles()`, `getInventory()`, `getCollectedCount()`, `areInitialCollectiblesCollected()` e `subscribe(listener)`, che restituisce la funzione di unsubscribe. Lo snapshot aggiunge `collectibles`, `inventory`, `collectedCount` e `initialCollectionComplete`; tutti gli oggetti e le coordinate sono copiati. L'inventario conserva le posizioni originali anche dopo la raccolta; `getCollectibles()` restituisce solo le entità ancora visibili.
+
+Entrare nella cella di un oggetto lo raccoglie automaticamente: un evento `collected` per oggetto, e un solo `initial-collection-complete` al terzo. Oggetti rimossi dalla mappa non si rigenerano fino al reset. Movimenti invalidi non raccolgono nulla. Tutti gli ordini sono ammessi, nessuna raccolta blocca l'input e lo stato rimane PLAYING dopo 3/3.
+
+I primi tre slot passano da EMPTY (icona attenuata) a COLLECTED (sprite a colori, bordo dorato, segno ✓ e nome accessibile aggiornato). Il quarto conserva un punto interrogativo e lo stato LOCKED. Sono elementi di una lista, non pulsanti. Contatore 0/3–3/3 e live region dedicata; il debug dei movimenti non genera annunci a ogni passo.
+
+La variazione di scala dello slot dura **280 ms**, con token centralizzato. Il nome rimane per 1600 ms nell'area di feedback riservata (`--duration-arcade-feedback`); raccolte ravvicinate aggregano i nomi e sostituiscono il callback precedente. Dopo il terzo feedback compare il messaggio esclusivamente dimostrativo “Raccolta completata — Obiettivo finale disponibile nello STEP 10.5.”. Il reset e il destroy eliminano timeline e callback pendenti. Movimento ridotto evita la scala senza eliminare raccolta o annunci. Non viene introdotto alcun popup, suono o timer di gioco.
+
+La preview `http://localhost:5173/?arcade=1` mostra mappa, tre sprite, quattro slot, contatore e controlli. Su viewport basse i quattro pulsanti preliminari sono allineati su una riga per preservare mappa, feedback e touch target di 44 px; il D-pad e la scocca definitivi restano allo STEP 10.3. Restano supportati safe area, viewport dinamica, composizione entro 480 px e scrolling di accessibilità quando necessario.
+
+Test dedicati: `node --test tests/collectibles.test.js` e `npm run test:collectibles`, con gli stessi server locali e CDP della preview arcade (`ARCADE_CDP` opzionale). I test browser riconoscono i tre sprite leggendo i pixel del Canvas e li raccolgono azionando i controlli reali, senza modificare lo stato del modello.
+
+Screenshot a 390 × 844: [iniziale](docs/screenshots/arcade-collectibles-initial.png), [raccolta parziale](docs/screenshots/arcade-collectibles-partial.png), [raccolta completata](docs/screenshots/arcade-collectibles-completed.png).
+
+Limiti: sprite preliminari, movimento di una cella per attivazione, nessun oggetto finale, inventario non interattivo, nessuna vittoria, integrazione narrativa o persistenza. I test Chrome/CDP non sostituiscono Safari iOS, Chrome Android e screen reader su dispositivi reali. Lo STEP 10.3 non è implementato.
+
+Esito conclusivo STEP 10.2 (6 dicembre 2026): **67/67 test unitari**, **14/14 controlli browser arcade precedenti** e **13/13 controlli dedicati alla raccolta** superati. Questi ultimi verificano le sei viewport, lettura dei tre sprite effettivamente disegnati, raccolta tramite i pulsanti, slot e contatori, assenza di spostamenti di mappa/controlli, raccolte ravvicinate, reset, movimento dopo 3/3, quarto slot bloccato, movimento ridotto iniziale e modificato durante il feedback, cleanup durante un messaggio attivo e nessuna scrittura nei progressi. Inventario e contenuti dimostrativi sono esclusi dal bundle di produzione.
+
+Superate tutte le regressioni precedenti: **38 copertina, 17 matricola, 22 firma, 22 apertura, 16 navigazione, 15 introduzione, 7 quiz, 11 persistenza quiz development e 10 produzione**. Una cattura pixel della firma senza sufficiente inchiostro di riferimento ha richiesto la ripetizione integrale della suite: gli assert sono rimasti invariati e l'esecuzione conclusiva è passata. Il test arcade precedente distingue ora il Canvas della mappa dai Canvas delle icone e attende reflow e montaggio asincrono prima delle misure.
+
+Build completata, sintassi di 67 file JavaScript e whitespace verificati, `git diff --check` superato. Nessun errore JavaScript/console nelle esecuzioni conclusive. I tre screenshot della raccolta sono stati revisionati; gli screenshot preesistenti sono preservati. Nessuna nuova dipendenza, modifica GitHub o commit automatico. Le verifiche emulate non costituiscono test su dispositivi mobili o screen reader reali.

@@ -1,0 +1,9 @@
+.arcade-inventory { height: 50px; flex: none; font-family: var(--font-family-ui); }
+.arcade-inventory ul { display: flex; justify-content: center; gap: var(--space-2); list-style: none; margin: 0; padding: 0; }
+.arcade-inventory li { width: 34px; height: 34px; position: relative; display: grid; place-items: center; background: var(--color-surface); border: var(--border-decorative); }
+.arcade-inventory canvas { width: 32px; height: 32px; image-rendering: pixelated; opacity: .25; }
+.arcade-inventory [data-state='COLLECTED'] { border-color: var(--color-gold-light); }
+.arcade-inventory [data-state='COLLECTED'] canvas { opacity: 1; }
+.inventory-mark { position: absolute; right: -4px; bottom: -5px; background: var(--color-background); color: var(--color-gold-light); font-size: .75rem; line-height: 1; }
+.inventory-counter { margin: 0; font-size: .75rem; line-height: 16px; }
+.arcade-feedback { margin: 0; min-height: 3em; width: 100%; font-family: var(--font-family-ui); font-size: .75rem; line-height: 1.3; display: grid; place-items: center; }

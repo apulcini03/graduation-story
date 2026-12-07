@@ -18,6 +18,10 @@ if (import.meta.env.DEV && new URLSearchParams(window.location.search).get('desi
   import('./components/navigation-preview.js').then(({ mountNavigationPreview }) => {
     if (active) dispose = mountNavigationPreview(document.querySelector('#app'));
   });
+} else if (import.meta.env.DEV && new URLSearchParams(window.location.search).get('arcade') === '1') {
+  import('./components/arcade-preview/arcade-preview.js').then(({ mountArcadePreview }) => {
+    if (active) dispose = mountArcadePreview(document.querySelector('#app'));
+  });
 } else {
   import('./services/story.js').then(({ mountStory }) => {
     if (active) dispose = mountStory(document.querySelector('#app'));

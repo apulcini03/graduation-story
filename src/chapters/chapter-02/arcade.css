@@ -1,0 +1,25 @@
+.arcade-preview {
+  width: min(100%, var(--content-max-width, 480px));
+  min-height: 100vh;
+  min-height: 100dvh;
+  margin-inline: auto;
+  padding: max(var(--space-2), env(safe-area-inset-top)) max(var(--space-3), env(safe-area-inset-right)) max(var(--space-2), env(safe-area-inset-bottom)) max(var(--space-3), env(safe-area-inset-left));
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: var(--space-2); text-align: center;
+}
+.arcade-preview header { flex: none; }
+.arcade-preview header p { margin: 0; font-size: .75rem; line-height: 1.3; }
+.arcade-preview h1 { line-height: 1.2; font-family: var(--font-family-heading); font-size: clamp(1.125rem, 5vw, 1.5rem); margin: 0; }
+.arcade-reserve { height: 1.5rem; flex: none; }
+.arcade-board { width: 100%; height: clamp(11rem, calc(100vh - 31rem), 24rem); height: clamp(11rem, calc(100dvh - 31rem), 24rem); display: grid; place-items: center; }
+.arcade-board canvas { display: block; image-rendering: pixelated; max-width: 100%; }
+.arcade-debug { font-family: var(--font-family-ui); font-size: .75rem; min-height: 1.3em; max-width: 100%; }
+.arcade-controls { display: grid; grid-template-columns: repeat(3, 48px); grid-template-rows: repeat(2, 44px); gap: var(--space-1); }
+.arcade-controls button { border: var(--border-decorative); background: var(--color-surface); color: var(--color-ivory); font-size: 1.5rem; touch-action: manipulation; }
+.arcade-controls button:first-child { grid-column: 2; }
+.arcade-controls button:nth-child(n + 2) { grid-row: 2; }
+.arcade-controls button:focus-visible { outline: var(--focus-width) solid var(--color-focus); outline-offset: 2px; }
+.arcade-controls button:active { background: var(--color-gold-muted); }
+@media (max-height: 600px) { .arcade-preview { gap: var(--space-1); } .arcade-reserve { height: 1.5rem; } }
+
+@media (max-height: 650px) { .arcade-preview { gap: var(--space-1); } .arcade-controls { grid-template-columns: repeat(4, 48px); grid-template-rows: 44px; } .arcade-controls button:first-child { grid-column: auto; } .arcade-controls button:nth-child(n + 2) { grid-row: auto; } }
