@@ -1,5 +1,5 @@
 import { gsap } from 'gsap';
-import { drawCollectible, spriteColors } from '../../chapters/chapter-02/arcade-sprites.js';
+import { drawCollectible, spriteColors, collectibleSpriteSize } from '../../chapters/chapter-02/arcade-sprites.js';
 import { readMotionDuration } from '../../animations/motion.js';
 import './inventory.css';
 export function createInventory(host, definitions, feedback, {announce=true, completionMessage='Raccolta completata — Obiettivo finale disponibile nello STEP 10.5.'} = {}) {
@@ -9,14 +9,14 @@ export function createInventory(host, definitions, feedback, {announce=true, com
   for (const item of definitions) {
     const slot = document.createElement('li'); slot.dataset.itemId = item.id;
     if (item.initial) {
-      const canvas = document.createElement('canvas'); canvas.width=16; canvas.height=16; canvas.setAttribute('aria-hidden','true');slot.append(canvas);
+      const canvas = document.createElement('canvas'); canvas.width=collectibleSpriteSize; canvas.height=collectibleSpriteSize; canvas.setAttribute('aria-hidden','true');slot.append(canvas);
     } else { const lock=document.createElement('span');lock.textContent='?';lock.setAttribute('aria-hidden','true');slot.append(lock); }
     const mark=document.createElement('span');mark.className='inventory-mark';mark.setAttribute('aria-hidden','true');slot.append(mark);
     slots.set(item.id,slot);list.append(slot);
   }
   const counter=document.createElement('p');counter.className='inventory-counter';element.append(list,counter);host.replaceChildren(element);
   const colors=spriteColors(element);
-  for(const item of definitions.filter(item=>item.initial)) drawCollectible(slots.get(item.id).querySelector('canvas').getContext('2d'),item.sprite,0,0,colors);
+  for(const item of definitions.filter(item=>item.initial)) drawCollectible(slots.get(item.id).querySelector('canvas').getContext('2d'),item.sprite,0,0,colors,collectibleSpriteSize);
   let timeline, names=[], complete=false, dead=false;
   const clearMotion = () => { timeline?.kill();timeline=undefined;gsap.set([...slots.values()],{clearProps:'transform'}); };
   const onMedia = event => { if(event.matches) { gsap.killTweensOf([...slots.values()]); gsap.set([...slots.values()],{clearProps:'transform'}); } };

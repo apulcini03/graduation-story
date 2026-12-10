@@ -1,13 +1,14 @@
 import { gsap } from 'gsap';
-import { drawCollectible, spriteColors } from '../../chapters/chapter-02/arcade-sprites.js';
+import { drawCollectible, spriteColors, collectibleSpriteSize } from '../../chapters/chapter-02/arcade-sprites.js';
 import { readMotionDuration } from '../../animations/motion.js';
 import './pickup-overlay.css';
 export function createPickupOverlay(screen, feedback) {
   const element = document.createElement('section');element.className='pickup-overlay';element.hidden=true;
-  element.innerHTML='<div class="pickup-panel"><p class="pickup-label">OGGETTO RACCOLTO!</p><canvas width="16" height="16" aria-hidden="true"></canvas><p class="pickup-name"></p></div>';
+  element.innerHTML='<div class="pickup-panel"><p class="pickup-label">OGGETTO RACCOLTO!</p><canvas aria-hidden="true"></canvas><p class="pickup-name"></p></div>';
   screen.append(element);
   const announcement=document.createElement('span');announcement.className='visually-hidden';feedback.replaceChildren(announcement);
   const canvas=element.querySelector('canvas'), name=element.querySelector('.pickup-name'), media=matchMedia('(prefers-reduced-motion: reduce)');
+  canvas.width=canvas.height=collectibleSpriteSize;
   let timeline, dead=false;
   const cancel=()=>{timeline?.kill();timeline=undefined;element.hidden=true;gsap.set([element,canvas],{clearProps:'all'});announcement.textContent='';};
   const onMedia=event=>{if(event.matches&&timeline){gsap.killTweensOf([element,canvas]);gsap.set(element,{autoAlpha:1});gsap.set(canvas,{scale:1});}};
@@ -15,7 +16,7 @@ export function createPickupOverlay(screen, feedback) {
   return {
     show(item, done) {
       if(dead)return;cancel();name.textContent=item.name;element.dataset.itemId=item.id;
-      const context=canvas.getContext('2d');context.clearRect(0,0,16,16);context.imageSmoothingEnabled=false;drawCollectible(context,item.sprite,0,0,spriteColors(canvas));
+      const context=canvas.getContext('2d');context.clearRect(0,0,canvas.width,canvas.height);context.imageSmoothingEnabled=false;drawCollectible(context,item.sprite,0,0,spriteColors(canvas),collectibleSpriteSize);
       element.hidden=false;announcement.textContent=`${item.name} raccolto.`;
       const enter=readMotionDuration(element,'--duration-pickup-enter'),hold=readMotionDuration(element,'--duration-pickup-hold'),exit=readMotionDuration(element,'--duration-pickup-exit');
       timeline=gsap.timeline();

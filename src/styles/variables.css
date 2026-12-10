@@ -9,6 +9,17 @@
   --console-radius: 22px;
   --duration-arcade-collect: 280ms;
   --duration-arcade-feedback: 1600ms;
+  /* Shared 32px collectible sprite palette. */
+  --arcade-ink: #303341;
+  --arcade-azure-light: #b3ebf4;
+  --arcade-azure-shadow: #468aa8;
+  --arcade-cream-shadow: #c7bca9;
+  --arcade-coffee-dark: #39251f;
+  --arcade-pink-light: #f5c5d3;
+  --arcade-pink-shadow: #bd758f;
+  --arcade-gold-shadow: #a28150;
+  --arcade-cap: #1c202b;
+  --arcade-cap-light: #505663;
   --arcade-white: #f9fcff;
   --arcade-azure: #79d4ec;
   --arcade-blue: #2874bd;

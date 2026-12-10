@@ -4,7 +4,7 @@ Web application per celebrare una laurea, pensata principalmente per smartphone 
 
 ## Stato attuale
 
-Gli STEP 01–06 hanno predisposto Design System, copertina, matricola, firma e apertura 3D. Lo STEP 07 integra il motore di navigazione e il salvataggio dei soli progressi. Lo STEP 08 sostituisce la pagina provvisoria con le quattro scene narrative definitive dell'introduzione. Lo STEP 09 attiva il Capitolo I: presentazione, quiz configurabile e verbale con timbro 30 e lode. Lo STEP 10.1 aggiunge la preview arcade isolata del Capitolo II; lo STEP 10.2 la estende con tre oggetti, spawn controllato, raccolta automatica e inventario; lo STEP 10.3 aggiunge console, movimento continuo e pausa; il 10.3.1 introduce il pickup overlay e il 10.4.2 integra l’avatar approvato con camminata direzionale. Le preview di Design System, navigazione e arcade sono riservate al development; i capitoli futuri restano indisponibili e non sono elencati nell'interfaccia.
+Gli STEP 01–06 hanno predisposto Design System, copertina, matricola, firma e apertura 3D. Lo STEP 07 integra il motore di navigazione e il salvataggio dei soli progressi. Lo STEP 08 sostituisce la pagina provvisoria con le quattro scene narrative definitive dell'introduzione. Lo STEP 09 attiva il Capitolo I: presentazione, quiz configurabile e verbale con timbro 30 e lode. Lo STEP 10.1 aggiunge la preview arcade isolata del Capitolo II; lo STEP 10.2 la estende con tre oggetti, spawn controllato, raccolta automatica e inventario; lo STEP 10.3 aggiunge console, movimento continuo e pausa; il 10.3.1 introduce il pickup overlay e il 10.4.2 integra l’avatar approvato con camminata direzionale e il 10.4.3 perfeziona la pixel art condivisa degli oggetti. Le preview di Design System, navigazione e arcade sono riservate al development; i capitoli futuri restano indisponibili e non sono elencati nell'interfaccia.
 
 ## Stack tecnologico
 
@@ -943,3 +943,56 @@ Esito conclusivo (9 dicembre 2026): **92/92 test unitari**, inclusi geometria e 
 Superate tutte le regressioni precedenti: **38 copertina, 17 matricola, 22 firma, 22 apertura, 16 navigazione, 15 introduzione, 7 quiz, 11 persistenza quiz development, 10 produzione, 14 arcade, 13 raccolta, 13 console, 11 pickup, 2 lifecycle pickup, 1 freeze nativo, 2 resize/HMR e 1 HMR durante pickup**. La suite di spawn ha confermato 1000/1000 configurazioni valide, nessun fallback e percorso medio invariato di 23,619 movimenti. Verificati arresto idle durante il pickup, inventario, movimento dopo nuovo comando, resize, reset, assenza di scroll e cleanup con avatar caricato. Nessun errore JavaScript/console nelle esecuzioni conclusive.
 
 Build di produzione completata, sintassi di **86 file JavaScript** verificata e `git diff --check` superato. Confermata l'esclusione del codice avatar/arcade dalla build applicativa; le preview restano solo development e il Capitolo II indisponibile nella storia. Asset approvato inalterato, nessuna nuova dipendenza, modifica GitHub o commit automatico. Restano da verificare dispositivi Safari iOS/Chrome Android e tecnologie assistive reali; questi risultati sono emulati con Chrome/CDP.
+
+## Pixel art degli oggetti — STEP 10.4.3
+
+I tre oggetti iniziali hanno ora sprite originali **32 × 32 pixel**: pacchetto Terea Azure orizzontale azzurro/blu con fascia bianca inferiore, espresso avorio con manico aperto e piattino, borsa Lady Dior rosa con due manici, trapuntatura a rombi e minuteria dorata. La direzione rétro a 16 bit usa contorni netti, palette contenute e ombre a blocchi; niente immagini esterne, antialiasing o gradienti. Avatar approvato, console, mappa e meccaniche rimangono invariati.
+
+### Unica sorgente grafica
+
+`src/chapters/chapter-02/arcade-sprites.js` esporta `collectibleSpriteSize`, `collectibleSprites`, `spritePalette`, `drawCollectible()` e `spriteColors()`. Le definizioni vengono costruite una volta da rettangoli e linee su una matrice immutabile di 32 righe; il punto rappresenta trasparenza. Ogni altro simbolo corrisponde a un colore semantico, letto dai token `--arcade-*` in `variables.css`. Margini trasparenti evitano clipping e sconfinamenti. Per perfezionare un oggetto si modifica soltanto la sua definizione: mappa, slot e pickup si aggiornano insieme.
+
+`drawCollectible(context, sprite, x, y, colors, size = 16)` disegna sequenze di pixel contigui, con smoothing disabilitato e proporzioni quadrate. Il modulo non contiene regole, eventi, hitbox o posizioni di spawn.
+
+| Contesto | Risoluzione e ingombro |
+| --- | --- |
+| Mappa | Canvas 416 × 352, coordinate logiche 208 × 176; sprite in una tile da 16 × 16 unità logiche, pari a 32 × 32 pixel interni. |
+| Inventario | Canvas nativo 32 × 32, visualizzato a 32 × 32 CSS px dentro gli slot esistenti da 34 px; stati EMPTY/COLLECTED/LOCKED invariati. |
+| Pickup Overlay | Canvas nativo 32 × 32, visualizzato a 96 × 96 CSS px (3×) o 64 × 64 sugli schermi bassi (2×). CSS pixelated preservato. |
+
+Le dimensioni CSS della mappa continuano a seguire il renderer esistente: a 390 × 844 la mappa è 208 × 176 CSS px e ciascun oggetto occupa una cella di 16 px. Il backing store doppio conserva il dettaglio nativo. Il pickup mantiene i tempi **200 + 1000 + 200 ms**, posizione, arresto al centro e attesa di un nuovo comando. Inventory conserva contatore, segno di completamento, animazione e annuncio accessibile.
+
+### Risorsa futura del tocco
+
+Lo sprite `cap` è già disegnabile: superficie quadrata in prospettiva, corpo nero con bordi leggibili e nappina dorata. È esclusivamente una risorsa grafica; `graduation-cap` rimane `initial: false`, non viene generato o raccolto e il quarto slot resta LOCKED con il proprio placeholder. Nessun cambiamento a vittoria, progressi o disponibilità del Capitolo II.
+
+### Verifiche e screenshot
+
+Preview solo development: **http://localhost:5173/?arcade=1**.
+
+- `node --test tests/collectible-sprites.test.js`: validità delle matrici, dimensioni, palette, trasparenza, margini, immutabilità e corrispondenza dei pixel nei tre contesti.
+- `ARCADE_CDP=http://127.0.0.1:9223 node tests/browser/collectible-sprites.mjs`: confronto completo dei pixel opachi di mappa e inventario, Canvas 2×, assenza di antialiasing, clipping e scroll nelle sei viewport, tre oggetti visibili e quarto slot bloccato.
+- `SPRITE_SCREENSHOTS=1 ARCADE_CDP=http://127.0.0.1:9223 npm run test:pickup`: raccolte reali nelle sei viewport, confronto completo dei canvas 32 × 32 di slot e overlay e acquisizione dei cinque nuovi screenshot. Il parametro cambia soltanto la destinazione degli screenshot nel test.
+
+Screenshot a 390 × 844: [mappa](docs/screenshots/arcade-final-collectibles.png), [inventario completo](docs/screenshots/arcade-final-inventory.png), [pickup Terea](docs/screenshots/arcade-final-pickup-terea.png), [pickup caffè](docs/screenshots/arcade-final-pickup-coffee.png), [pickup borsa](docs/screenshots/arcade-final-pickup-lady-dior.png). Le immagini storiche vengono conservate.
+
+Limiti: la leggibilità dei dettagli più minuti dipende dalla densità dello schermo e dalla cella da 16 CSS px; la silhouette e i colori principali restano distintivi. Le verifiche Chrome/CDP non equivalgono a test su dispositivi iOS/Android o tecnologie assistive reali. Lo STEP 10.5 non è implementato.
+
+### Risultati STEP 10.4.3
+
+Verifiche concluse il **10 dicembre 2026**: **96/96 test unitari** e **235 controlli browser/CDP** superati. I quattro nuovi test unitari coprono definizioni grafiche, trasparenza e margini, trasformazione su Canvas 2×, identità dei pixel nei tre contesti, palette e assenza di attivazione del tocco. I sette nuovi controlli browser verificano i tre oggetti nelle sei viewport previste, incluso il confronto dei pixel nativi in mappa e inventario. La suite pickup confronta ora l'intero canvas 32 × 32 dell'overlay con quello dello slot; conferma raccolte reali, nomi, arresto, quarto slot LOCKED, reset, resize, movimento ridotto e assenza di scroll/layout shift. Revisionati tutti e cinque gli screenshot nuovi, più la resa a 320 × 568.
+
+Regressioni superate: **38 copertina, 17 matricola, 22 firma, 22 apertura, 16 navigazione, 15 introduzione, 7 quiz, 11 persistenza quiz development, 10 produzione, 14 arcade, 13 raccolta, 13 console, 11 pickup, 13 avatar, 2 lifecycle pickup, 1 freeze nativo, 2 resize/HMR e 1 HMR durante pickup**. Nessun errore JavaScript/console nelle esecuzioni conclusive. La suite di spawn ha ripetuto **1000 simulazioni: 1000 valide, 0 non valide, 0 fallback; percorso ottimale minimo 20, medio 23,619 e massimo 33 movimenti**.
+
+Build completata; sintassi di **88 file JavaScript** e `git diff --check` superati. Confermata l'esclusione della preview e delle definizioni grafiche dalla build applicativa di produzione. Verificata mediante hash l'integrità di avatar PNG/modulo, configurazione, modello, spawn, movimento, controller e game loop; HMR ha ripristinato esattamente i due moduli invalidati. Tutti gli screenshot storici sono stati ripristinati ai byte iniziali. Nessuna nuova dipendenza, modifica GitHub o commit automatico. Restano i limiti di verifica su dispositivi e tecnologie assistive reali descritti sopra.
+
+
+### Correzione grafica Terea Azure
+
+La sola definizione `azure` è stata ridisegnata come confezione orizzontale **28 × 16 pixel**, centrata nella matrice trasparente **32 × 32**: rapporto 1,75:1, margini laterali di 2 px e verticali di 8 px. La palette esistente azzurra/blu, i motivi curvilinei a gradini, le scritte TEREA e AZURE in caratteri pixel 3 × 4, la fascia sanitaria bianca inferiore e il bordo laterale suggeriscono la confezione senza deformarla per riempire la cella. Nessun antialiasing o nuovo token.
+
+La stessa definizione aggiorna automaticamente mappa, inventario e pickup. Caffè, borsa e tocco sono identici alle definizioni approvate; restano invariati avatar, console, meccaniche e reveal di 1400 ms. La fotografia citata nella richiesta non era disponibile nel messaggio ricevuto: la ricostruzione segue le proporzioni e gli elementi descritti, senza attestare una corrispondenza fotografica esatta. A dimensione di mappa il lettering è necessariamente simbolico; il dettaglio si apprezza nell'overlay ingrandito.
+
+Screenshot aggiornato a 390 × 844: [Terea Azure orizzontale](docs/screenshots/arcade-terea-horizontal-pickup.png). Gli screenshot precedenti restano conservati.
+
+Verifica della correzione: **97/97 test unitari**, **7/7 controlli grafici e 11/11 controlli Pickup Overlay** superati sulle sei viewport. Ripetute anche le 1000 simulazioni di spawn incluse nei test unitari, tutte valide. Build, sintassi dei file interessati e `git diff --check` superati; nessun errore JavaScript/console nelle suite browser. Confrontati i pixel delle altre tre definizioni e gli hash di tutti gli altri sorgenti: nessuna modifica. Revisionati mappa a 320 × 568 e overlay/inventario a 390 × 844; verifiche emulate Chrome/CDP, senza dispositivi reali. Server e browser temporanei chiusi al termine.
