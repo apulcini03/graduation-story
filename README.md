@@ -4,7 +4,7 @@ Web application per celebrare una laurea, pensata principalmente per smartphone 
 
 ## Stato attuale
 
-Gli STEP 01–06 hanno predisposto Design System, copertina, matricola, firma e apertura 3D. Lo STEP 07 integra il motore di navigazione e il salvataggio dei soli progressi. Lo STEP 08 sostituisce la pagina provvisoria con le quattro scene narrative definitive dell'introduzione. Lo STEP 09 attiva il Capitolo I: presentazione, quiz configurabile e verbale con timbro 30 e lode. Lo STEP 10.1 aggiunge la preview arcade isolata del Capitolo II; lo STEP 10.2 la estende con tre oggetti, spawn controllato, raccolta automatica e inventario; lo STEP 10.3 aggiunge console, movimento continuo e pausa. Le preview di Design System, navigazione e arcade sono riservate al development; i capitoli futuri restano indisponibili e non sono elencati nell'interfaccia.
+Gli STEP 01–06 hanno predisposto Design System, copertina, matricola, firma e apertura 3D. Lo STEP 07 integra il motore di navigazione e il salvataggio dei soli progressi. Lo STEP 08 sostituisce la pagina provvisoria con le quattro scene narrative definitive dell'introduzione. Lo STEP 09 attiva il Capitolo I: presentazione, quiz configurabile e verbale con timbro 30 e lode. Lo STEP 10.1 aggiunge la preview arcade isolata del Capitolo II; lo STEP 10.2 la estende con tre oggetti, spawn controllato, raccolta automatica e inventario; lo STEP 10.3 aggiunge console, movimento continuo e pausa; il 10.3.1 introduce il pickup overlay e il 10.4.2 integra l’avatar approvato con camminata direzionale. Le preview di Design System, navigazione e arcade sono riservate al development; i capitoli futuri restano indisponibili e non sono elencati nell'interfaccia.
 
 ## Stack tecnologico
 
@@ -852,3 +852,94 @@ ARCADE_CDP=http://127.0.0.1:9222 node tests/browser/console-freeze.mjs
 ```
 
 Il fixture vive solo in una directory temporanea, serve sulla porta 5174 e viene eliminato alla chiusura del processo. Non è un backend dell'app né una modifica al bundle di produzione. `ARCADE_FREEZE_URL` può indicare un'altra istanza. Nella console continua il messaggio finale è soltanto “Raccolta completata.”; il riferimento tecnico allo STEP 10.5 rimane nella diagnostica a passi dello STEP 10.2.
+
+## Pickup Overlay — STEP 10.3.1
+
+Modifica mirata al movimento continuo della preview: l'arrivo su un oggetto registra la raccolta, aggiorna subito lo slot e ferma il personaggio al centro prima di qualsiasi segmento successivo. Mappa, spawn, velocità di 250 ms/tile, scocca e sprite esistenti non vengono modificati. Il Capitolo II resta indisponibile nella storia.
+
+### Arresto atomico e stati
+
+Il driver `arcade-movement.js` può abilitare `stopOnPickup`; il controller continuo lo abilita quando riceve l'adattatore overlay. La sottoscrizione del driver viene registrata prima di quella UI: all'evento `collected` elimina segmento, direzione corrente e richiesta, e imposta il blocco `pickup`. L'advance ritorna senza consumare il tempo residuo, anche in un frame lungo. Non vengono pianificate altre tile né richieste nuove collisioni durante il blocco.
+
+`arcade-pickup.js` è un coordinatore puro, con adattatore grafico e callback iniettabili: stati IDLE, PICKUP_REVEAL e SUSPENDED. Ogni reveal ha una generazione che invalida completamenti vecchi dopo reset/destroy. Il driver espone `pickup` e `mode` nello snapshot; la pausa rimane distinta. Le API discrete del modello non cambiano e il driver senza overlay mantiene il comportamento precedente.
+
+Alla chiusura si svuota il blocco senza riattivare il RAF: la posizione resta quella raccolta e occorre un nuovo comando intenzionale. La direzione logica storica del modello non guida il riavvio; corrente e buffer del driver sono vuoti. Le modalità diagnostiche `&debug=1` e `&debug=1&step=1` restano disponibili; l'adattatore diagnostico a passi continua a verificare la logica discreta senza reveal temporizzati.
+
+### Componente, sprite e tempi
+
+`components/pickup-overlay/pickup-overlay.js` e `pickup-overlay.css` rendono un unico pannello riutilizzabile, confinato a `.console-screen`, con oscuramento leggero, bordo dorato, etichetta OGGETTO RACCOLTO!, canvas e nome tramite `textContent`. Non è un dialogo, non contiene pulsanti obbligatori e non introduce focus trap. Usa l'ID, il nome e il riferimento sprite dell'evento già validato dal modello; non assume un ordine di raccolta.
+
+Lo sprite è disegnato tramite lo stesso `drawCollectible` e la stessa palette di mappa e inventario. Canvas logico 16 × 16, smoothing disabilitato, CSS pixelated e dimensioni finali di 64 o 96 px (fattori 4/6). Le modifiche future alla definizione condivisa si rifletteranno sulle tre superfici; nessuno sprite del tocco o oggetto finale viene implementato qui.
+
+| Fase | Token | Durata |
+| --- | --- | ---: |
+| Comparsa, oscuramento e scala lieve | `--duration-pickup-enter` | 200 ms |
+| Lettura con sprite interamente visibile | `--duration-pickup-hold` | 1000 ms |
+| Dissolvenza e chiusura | `--duration-pickup-exit` | 200 ms |
+
+Totale nominale 1400 ms. Una sola timeline GSAP controlla il reveal; una callback finale a posizione temporale fissa conserva la durata anche quando le animazioni dei target vengono eliminate per movimento ridotto. Con reduced motion il pannello rimane statico per tutti i 1400 ms. Il game loop del movimento è inattivo durante la visualizzazione.
+
+### Input, inventario e accessibilità
+
+D-pad e Pausa restano visibili ma disabilitati. Gli input durante il reveal sono ignorati e non alimentano il buffer. Il gestore conserva solo i tasti fisicamente ancora premuti per scartarne repeat e rilascio, compreso il click nativo generato da Spazio dopo la chiusura. Un nuovo pointer down o key down intenzionale, dopo il rilascio, può ripartire. Riprendi e Ricomincia restano utilizzabili tramite tastiera; i campi testuali esterni non vengono intercettati.
+
+L'inventario mantiene aggiornamento immediato, icona colorata, segno ✓, contatore e animazione discreta dello slot. Nella console con pickup il suo feedback testuale è disattivato: la live region esistente contiene un solo annuncio nascosto “nome raccolto”. L'overlay non ha un secondo live region e non ripete l'annuncio quando viene ripreso. Il testo visuale risiede nel pannello. Dopo il terzo oggetto si usa lo stesso reveal, il quarto slot resta LOCKED e non c'è vittoria.
+
+Il focus di un controllo disabilitato viene conservato come riferimento e ripristinato dopo la chiusura, se il browser è attivo e l'utente non ha scelto un altro controllo. Non viene sottratto focus a Ricomincia o ad altre aree. Il pannello assoluto non modifica l'ingombro di schermo, inventario, feedback e controlli.
+
+### Pausa, sospensione e lifecycle
+
+La pausa manuale è temporaneamente disabilitata durante il reveal. Visibility hidden, blur, freeze o pagehide sospendono la timeline e nascondono il pickup **prima** di mostrare la pausa esistente: i due pannelli non sono mai sovrapposti. La raccolta rimane acquisita. Al ritorno è necessario Riprendi; il reveal riappare e continua dal proprio tempo residuo, senza un nuovo annuncio. Alla sua conclusione il personaggio rimane fermo e senza direzione memorizzata.
+
+Reset cancella timeline e callback, nasconde il pannello, pulisce l'annuncio, invalida la generazione e azzera il blocco prima della nuova partita. Destroy/HMR eliminano anche sottoscrizioni del modello, gestori di tastiera/pointer/media query e nodo overlay; il coordinatore ignora callback obsolete. Rimane valida la distinzione dello STEP 10.3: un reload del client Vite azzera la partita in memoria, mentre il freeze senza reload viene verificato sul fixture compilato senza client di development.
+
+### Comandi e screenshot
+
+Preview normale: **http://localhost:5173/?arcade=1**. Nessun comando di simulazione aggiunto all'interfaccia.
+
+- `npm test`: include i test deterministici di arresto atomico, frame lungo, buffer, input mantenuti, coordinatore, reset e destroy.
+- `ARCADE_CDP=http://127.0.0.1:9222 npm run test:pickup`: raccolte reali e controlli nelle sei viewport.
+- Avviare `node tests/browser/native-fixture.mjs`, poi `ARCADE_CDP=http://127.0.0.1:9222 node tests/browser/pickup-lifecycle.mjs`: tastiera mantenuta e freeze reale durante il reveal senza client Vite.
+- `ARCADE_CDP=http://127.0.0.1:9222 node tests/browser/pickup-hmr.mjs`: invalidazione reale del modulo durante il reveal, con ripristino esatto del file; eseguire da solo, senza altre suite o modifiche ai file.
+
+Screenshot a 390 × 844: [Terea Azure](docs/screenshots/arcade-pickup-terea.png), [Caffè](docs/screenshots/arcade-pickup-coffee.png), [Lady Dior](docs/screenshots/arcade-pickup-lady-dior.png), [nuovo movimento intenzionale](docs/screenshots/arcade-pickup-resumed.png).
+
+Limiti: pixel art ancora preliminare, nessun suono, oggetto finale, sblocco del quarto slot, vittoria o persistenza. Le verifiche Chrome/CDP non sostituiscono Safari iOS, Chrome Android e tecnologie assistive reali. Lo STEP 10.4 non è anticipato.
+
+### Verifiche STEP 10.3.1
+
+Esito conclusivo (7 dicembre 2026): **86/86 test unitari**, **11/11 controlli pickup** sulle sei viewport, **2/2 controlli lifecycle pickup** su fixture senza client Vite e **1/1 HMR reale durante il reveal** superati. Verificati anche i **2/2 controlli resize/HMR** precedenti. Le nuove prove coprono stop nel primo oggetto anche con frame lungo, centro esatto, direzioni vuote, blocco e nuovo input intenzionale, completamenti obsoleti, tasto mantenuto, tastiera di Riprendi/Reset e campi testuali. I test browser raccolgono gli sprite attraverso movimenti reali in ordini differenti e confrontano i pixel dell'overlay con quelli degli slot condivisi.
+
+Verificate dimensioni intere 64/96 px, smoothing disabilitato, nomi corrispondenti, inventario immediato, posizione ferma per tutto il reveal, chiusura automatica, nuovo movimento dopo 3/3, quarto slot LOCKED, reduced motion con tempo di lettura conservato, resize/reset/destroy durante il reveal e nessun layout shift di inventario/controlli. Il freeze reale conserva oggetto e reveal, passa alla sola pausa e riprende mediante Invio senza avviare il personaggio. Nessuna scrittura nei progressi.
+
+Superate tutte le regressioni precedenti: **38 copertina, 17 matricola, 22 firma, 22 apertura, 16 navigazione, 15 introduzione, 7 quiz, 11 persistenza quiz development, 10 produzione, 13 console, 14 arcade, 13 raccolta e 1 freeze originario**. Il driver CDP serializza ora screenshot e override della viewport, evitando che un paint pendente ripristini le dimensioni precedenti; gli assert e i tempi dell'app sono invariati.
+
+Build completata; sintassi JavaScript, whitespace dei nuovi file e `git diff --check` verificati. Il bundle di produzione non contiene il componente o il testo del pickup. Nessun errore JavaScript/console nelle esecuzioni conclusive. I quattro screenshot nuovi sono stati revisionati e quelli storici ripristinati ai byte preesistenti. Nessuna nuova dipendenza, modifica GitHub o commit automatico. Restano i limiti già documentati del reload Vite in development e l'assenza di verifiche su dispositivi iOS/Android e screen reader reali.
+
+## Avatar personalizzato e camminata — STEP 10.4.2
+
+Asset approvato **inalterato**: `public/assets/images/arcade/avatar-laurea-32.png`, PNG RGBA trasparente 96 × 128 px. Dodici frame 32 × 32, tre colonne e quattro righe: DOWN, LEFT, RIGHT, UP. Colonne 0/1/2: primo passo, idle, secondo passo. Le verifiche sui pixel controllano contenuto e bordo trasparente di ogni cella, senza ritagliare o riscrivere il file.
+
+`arcade-avatar.js` centralizza percorso, geometria, righe, sequenza, tempo e stato grafico. `createAvatarAnimation()` è puro e non conserva posizioni: riceve modello e snapshot del movimento. Il loop esistente passa il delta temporale al renderer; non esiste un secondo RAF o un timer per i frame. L'orientamento segue la direzione del segmento realmente in corso, mai il solo buffer. All'arresto conserva l'ultimo orientamento e sceglie idle; reset ripristina DOWN/idle. Pausa conserva fase e posizione; pickup forza idle. Reduced motion usa soltanto idle direzionali, senza cambiare movimento o raccolta.
+
+Sequenza ciclica **[1, 0, 1, 2]**, cioè IDLE → PASSO 1 → IDLE → PASSO 2 → IDLE; **125 ms per frame**, ciclo di 500 ms. Movimento invariato a 250 ms/tile. Il clock avanza solo durante il movimento effettivo e si ferma in pausa.
+
+Canvas interno **416 × 352 px**, trasformazione 2× della geometria logica originale 208 × 176. Tile e collisioni restano 16 × 16 unità logiche. `drawImage()` campiona un frame 32 × 32 e lo disegna dentro una sola tile: 16 × 16 unità logiche, 32 × 32 pixel interni. Lo sprite non viene ingrandito rispetto alla mappa; proporzioni, trasparenza e margini del frame rimangono intatti. Dimensioni CSS e fattori interi del renderer sono quelli esistenti. Smoothing disabilitato e CSS pixelated preservano la pixel art. Gli oggetti continuano a usare le stesse definizioni e coordinate; i test di readback leggono ora il backing store 2×.
+
+`loadAvatar()` crea una sola immagine per istanza, valida dimensioni naturali e gestisce onload/onerror. Durante il caricamento, per file mancante o dimensioni errate, resta il precedente avatar geometrico come fallback. L'invalidazione grafica dopo il caricamento usa lo snapshot più recente e delta zero, quindi un reset durante il caricamento resta frontale/idle e non riavvia l'animazione. Destroy rimuove i gestori dell'immagine e ignora callback tardive; il dispose HMR esistente distrugge anche il renderer. Nessuna richiesta viene avviata dai singoli draw o reset.
+
+Preview: **http://localhost:5173/?arcade=1**. Test dedicati: `node --test tests/avatar.test.js` e `ARCADE_CDP=http://127.0.0.1:9223 node tests/browser/avatar.mjs`. Le regressioni restano quelle documentate; la preview continua a essere esclusa dal bundle applicativo di produzione. Il PNG pubblico locale può essere copiato nella cartella di build come normale asset statico, senza attivare il Capitolo II.
+
+Screenshot a 390 × 844: [DOWN](docs/screenshots/avatar-down-mobile.png), [LEFT](docs/screenshots/avatar-left-mobile.png), [RIGHT](docs/screenshots/avatar-right-mobile.png), [UP](docs/screenshots/avatar-up-mobile.png).
+
+Limiti: verifiche browser automatizzate Chrome/CDP, non dispositivi iOS/Android o screen reader reali. Lo STEP 10.4.3 non è implementato; mappa, spawn, collisioni, oggetti, velocità, pickup e scocca rimangono invariati.
+
+### Verifiche STEP 10.4.2
+
+Esito conclusivo (9 dicembre 2026): **92/92 test unitari**, inclusi geometria e isolamento dei dodici frame, sequenza a 30/60/120 Hz, pausa/pickup/reset, caricamento e callback tardive. Il clock grafico riceve lo stesso tempo massimo elaborabile dal movimento; un test deterministico verifica anche il singolo render quando la raccolta interrompe un frame lungo. Nessun RAF aggiuntivo.
+
+**13/13 controlli avatar CDP** superati: sei viewport (320 × 568, 375 × 667, 390 × 844, 430 × 932, 768 × 1024, 1440 × 900), confronto dei pixel opachi dei quattro orientamenti con il PNG approvato, proporzioni, smoothing disabilitato, camminata e buffer, pausa, reduced motion, reset durante caricamento e fallback funzionante. Revisionati i quattro screenshot a 390 × 844. Gli screenshot storici sono stati ripristinati ai byte preesistenti.
+
+Superate tutte le regressioni precedenti: **38 copertina, 17 matricola, 22 firma, 22 apertura, 16 navigazione, 15 introduzione, 7 quiz, 11 persistenza quiz development, 10 produzione, 14 arcade, 13 raccolta, 13 console, 11 pickup, 2 lifecycle pickup, 1 freeze nativo, 2 resize/HMR e 1 HMR durante pickup**. La suite di spawn ha confermato 1000/1000 configurazioni valide, nessun fallback e percorso medio invariato di 23,619 movimenti. Verificati arresto idle durante il pickup, inventario, movimento dopo nuovo comando, resize, reset, assenza di scroll e cleanup con avatar caricato. Nessun errore JavaScript/console nelle esecuzioni conclusive.
+
+Build di produzione completata, sintassi di **86 file JavaScript** verificata e `git diff --check` superato. Confermata l'esclusione del codice avatar/arcade dalla build applicativa; le preview restano solo development e il Capitolo II indisponibile nella storia. Asset approvato inalterato, nessuna nuova dipendenza, modifica GitHub o commit automatico. Restano da verificare dispositivi Safari iOS/Chrome Android e tecnologie assistive reali; questi risultati sono emulati con Chrome/CDP.

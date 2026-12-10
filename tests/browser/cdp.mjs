@@ -51,6 +51,8 @@ export async function connect(endpoint = 'http://127.0.0.1:9222') {
     socket.addEventListener('error', reject, { once: true });
   });
   let sequence = 0;
+  let closed = false;
+  let geometryQueue = Promise.resolve();
   const pending = new Map();
   const errors = [];
   const failed = [];
@@ -75,7 +77,18 @@ export async function connect(endpoint = 'http://127.0.0.1:9222') {
     }
     if (message.method === 'Network.loadingFailed') failed.push({ ...message.params, url: requestUrls.get(message.params.requestId) });
   });
+  // Screenshot capture temporarily changes emulated geometry in Chromium. Serialize
+  // it with viewport overrides so a pending paint cannot restore the old viewport.
   function send(method, params = {}) {
+    if (method === 'Page.captureScreenshot' || method === 'Emulation.setDeviceMetricsOverride') {
+      const operation = geometryQueue.then(() => sendRaw(method, params));
+      geometryQueue = operation.catch(() => {});
+      return operation;
+    }
+    return sendRaw(method, params);
+  }
+  function sendRaw(method, params = {}) {
+    if (closed) return Promise.reject(new Error('CDP session closed'));
     const id = ++sequence;
     return new Promise((resolve, reject) => {
       const timeout = setTimeout(() => {
@@ -108,6 +121,7 @@ export async function connect(endpoint = 'http://127.0.0.1:9222') {
   return {
     send, evaluate, errors, failed, requests,
     async close() {
+      closed = true;
       clearInterval(heartbeat);
       for (const request of pending.values()) { clearTimeout(request.timeout); request.reject(new Error('CDP session closed')); }
       pending.clear();

@@ -1,4 +1,8 @@
 :root {
+  --duration-pickup-enter: 200ms;
+  --duration-pickup-hold: 1000ms;
+  --duration-pickup-exit: 200ms;
+  --pickup-sprite-size: 96px;
   --console-shell: #282b32;
   --console-bezel: #11141b;
   --console-button: #191c24;

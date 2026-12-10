@@ -1,3 +1,4 @@
+import { createPickupOverlay } from '../pickup-overlay/pickup-overlay.js';
 import { createVirtualConsole } from '../virtual-console/virtual-console.js';
 import { createInventory } from '../inventory/inventory.js';
 import { consoleContent, collectibleDefinitions, arcadeConfig } from '../../config/chapter-02.js';
@@ -17,18 +18,21 @@ export function mountArcadePreview(root) {
   root.replaceChildren(page);
   const model = createArcadeModel(arcadeConfig.map), stats = validateMap(arcadeConfig.map);
   const canvas = page.querySelector('.arcade-board canvas'), area = page.querySelector('.arcade-board');
-  const renderer = createArcadeRenderer(canvas, arcadeConfig.map, arcadeConfig.tileSize);
-  const inventory = createInventory(page.querySelector('.arcade-inventory-host'),collectibleDefinitions,page.querySelector('.arcade-feedback'),step?undefined:{completionMessage:consoleContent.complete});
+  let latest;
+  const renderer = createArcadeRenderer(canvas, arcadeConfig.map, arcadeConfig.tileSize,()=>{if(latest)renderer.draw(latest[0],latest[1],latest[2],0,latest[4]);});
+  const inventory = createInventory(page.querySelector('.arcade-inventory-host'),collectibleDefinitions,page.querySelector('.arcade-feedback'),step?undefined:{announce:false,completionMessage:consoleContent.complete});
+  const pickupOverlay=step?undefined:createPickupOverlay(page.querySelector('.console-screen'),page.querySelector('.arcade-feedback'));
   const createController=step?createDiscreteArcadeController:createContinuousArcadeController;
-  const controller = createController(page, { onPause: paused=>ui.setPaused(paused), model, onReset: () => inventory.reset(), onEvent(event) { inventory.update(model.getSnapshot()); inventory.notify(event); }, resizeTarget: area, resize: () => renderer.resize(area), render(snapshot,motion) {
-    renderer.draw(snapshot,motion?.visual);
+  const controller = createController(page, { pickupOverlay, onPickupLock: locked=>ui.setPickup(locked), onPause: paused=>ui.setPaused(paused), model, onReset: () => {inventory.reset();renderer.reset();}, onEvent(event) { inventory.update(model.getSnapshot()); inventory.notify(event); }, resizeTarget: area, resize: () => renderer.resize(area), render(snapshot,motion,delta=0,reduced=false) {
+    latest=[snapshot,motion?.visual,motion,delta,reduced];
+    renderer.draw(...latest);
     if(debug)page.dataset.motion=JSON.stringify(motion||null); inventory.update(snapshot);
     page.querySelector('output').textContent = `X ${snapshot.position.x} · Y ${snapshot.position.y} · ${snapshot.direction || '—'} · Mosse ${snapshot.moves} · Celle ${stats.reachable}`;
   } });
   let disposed = false;
   const dispose = () => {
     if (disposed) return;
-    disposed = true; controller.destroy(); inventory.destroy(); page.remove();
+    disposed = true; controller.destroy(); renderer.destroy(); latest=null; inventory.destroy(); page.remove();
     if (mounted.get(root) === dispose) mounted.delete(root);
   };
   mounted.set(root, dispose);

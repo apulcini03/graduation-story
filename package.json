@@ -21,7 +21,8 @@
     "test:quiz-progress": "node tests/browser/quiz-persistence.mjs",
     "test:arcade": "node tests/browser/arcade.mjs",
     "test:collectibles": "node tests/browser/collectibles.mjs",
-    "test:console": "node tests/browser/console.mjs"
+    "test:console": "node tests/browser/console.mjs",
+    "test:pickup": "node tests/browser/pickup.mjs"
   },
   "dependencies": {
     "gsap": "^3.15.1"

@@ -13,7 +13,7 @@ const position = async () => evaluate(`document.querySelector('.arcade-debug').t
 async function layout() {
   const measured = await evaluate(`({w:innerWidth,h:innerHeight,sw:document.documentElement.scrollWidth,sh:document.documentElement.scrollHeight,bad:[...document.querySelectorAll('.arcade-preview header,.arcade-preview canvas,.arcade-preview output,.arcade-preview button')].filter(e=>{const r=e.getBoundingClientRect();return r.left<0||r.top<0||r.right>innerWidth+.5||r.bottom>innerHeight+.5}).map(e=>e.tagName),canvas:(()=>{const c=document.querySelector('.arcade-board canvas'),r=c.getBoundingClientRect();return [c.width,c.height,r.width,r.height,c.getContext('2d').imageSmoothingEnabled]})()})`);
   assert.ok(measured.sw<=measured.w&&measured.sh<=measured.h+1,JSON.stringify(measured));assert.deepEqual(measured.bad,[]);
-  const [w,h,cw,ch,smooth]=measured.canvas;assert.equal(w,208);assert.equal(h,176);assert.ok(Math.abs(cw/ch-w/h)<.001);assert.equal(smooth,false);
+  const [w,h,cw,ch,smooth]=measured.canvas;assert.equal(w,416);assert.equal(h,352);assert.ok(Math.abs(cw/ch-w/h)<.001);assert.equal(smooth,false);
 }
 try {
   await navigate(b,'http://127.0.0.1:5173/?arcade=1&debug=1&step=1','.arcade-preview');

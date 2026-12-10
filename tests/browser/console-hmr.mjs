@@ -8,8 +8,8 @@ try{
  await navigate(b,'http://127.0.0.1:5173/?arcade=1&debug=1','.virtual-console');
  await b.evaluate(`document.querySelector('[data-direction=LEFT]').click()`);
  await b.send('Page.captureScreenshot');await b.send('Emulation.setDeviceMetricsOverride',{width:375,height:667,mobile:true,deviceScaleFactor:1});
- let stopped=false;const resizeEnd=Date.now()+8000;
- while(Date.now()<resizeEnd){await b.send('Page.captureScreenshot',{format:'jpeg',quality:1,clip:{x:0,y:0,width:1,height:1,scale:1}});await new Promise(r=>setTimeout(r,30));const m=await b.evaluate(`JSON.parse(document.querySelector('.virtual-console').dataset.motion)`);if(!m.moving){assert.equal(m.paused,false);assert.deepEqual(m.logical,{x:1,y:5});stopped=true;break}}
+ let stopped=false,needsCommand=false;const resizeEnd=Date.now()+8000;
+ while(Date.now()<resizeEnd){await b.send('Page.captureScreenshot',{format:'jpeg',quality:1,clip:{x:0,y:0,width:1,height:1,scale:1}});await new Promise(r=>setTimeout(r,30));const m=await b.evaluate(`JSON.parse(document.querySelector('.virtual-console').dataset.motion)`);if(m.pickup){needsCommand=true;continue}if(needsCommand){await b.evaluate(`document.querySelector('[data-direction=LEFT]').click()`);needsCommand=false;continue}if(!m.moving){assert.equal(m.paused,false);assert.deepEqual(m.logical,{x:1,y:5});stopped=true;break}}
  assert.ok(stopped,'Movimento non concluso dopo resize');assert.equal(await b.evaluate(`document.documentElement.scrollWidth<=innerWidth&&document.documentElement.scrollHeight<=innerHeight+1`),true);console.log('PASS Resize durante movimento: traiettoria, collisione e no-scroll preservati');
  await b.evaluate(`document.querySelector('[data-arcade-reset]').click();window.__beforeHMR=true;document.querySelector('[data-direction=LEFT]').click()`);
 
