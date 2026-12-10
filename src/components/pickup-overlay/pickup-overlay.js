@@ -14,6 +14,7 @@ export function createPickupOverlay(screen, feedback) {
   const onMedia=event=>{if(event.matches&&timeline){gsap.killTweensOf([element,canvas]);gsap.set(element,{autoAlpha:1});gsap.set(canvas,{scale:1});}};
   media.addEventListener('change',onMedia);
   return {
+    announce(message) { if(!dead) announcement.textContent=message; },
     show(item, done) {
       if(dead)return;cancel();name.textContent=item.name;element.dataset.itemId=item.id;
       const context=canvas.getContext('2d');context.clearRect(0,0,canvas.width,canvas.height);context.imageSmoothingEnabled=false;drawCollectible(context,item.sprite,0,0,spriteColors(canvas),collectibleSpriteSize);

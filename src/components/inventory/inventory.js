@@ -10,7 +10,7 @@ export function createInventory(host, definitions, feedback, {announce=true, com
     const slot = document.createElement('li'); slot.dataset.itemId = item.id;
     if (item.initial) {
       const canvas = document.createElement('canvas'); canvas.width=collectibleSpriteSize; canvas.height=collectibleSpriteSize; canvas.setAttribute('aria-hidden','true');slot.append(canvas);
-    } else { const lock=document.createElement('span');lock.textContent='?';lock.setAttribute('aria-hidden','true');slot.append(lock); }
+    } else { const lock=document.createElement('span');lock.className='inventory-lock';lock.textContent='?';lock.setAttribute('aria-hidden','true');slot.append(lock); }
     const mark=document.createElement('span');mark.className='inventory-mark';mark.setAttribute('aria-hidden','true');slot.append(mark);
     slots.set(item.id,slot);list.append(slot);
   }
@@ -22,15 +22,27 @@ export function createInventory(host, definitions, feedback, {announce=true, com
   const onMedia = event => { if(event.matches) { gsap.killTweensOf([...slots.values()]); gsap.set([...slots.values()],{clearProps:'transform'}); } };
   media.addEventListener('change',onMedia);
   function update(snapshot) {
+    const final = snapshot.inventory.find(item => !item.initial), slot = slots.get(final.id);
+    if (final.state === 'LOCKED') {
+      slot.querySelector('canvas')?.remove(); slot.querySelector('.inventory-lock').hidden = false;
+    } else {
+      slot.querySelector('.inventory-lock').hidden = true;
+      if (!slot.querySelector('canvas')) {
+        const canvas = document.createElement('canvas');canvas.width=canvas.height=collectibleSpriteSize;canvas.setAttribute('aria-hidden','true');slot.prepend(canvas);
+        drawCollectible(canvas.getContext('2d'), final.sprite, 0, 0, colors, collectibleSpriteSize);
+      }
+    }
     for(const item of snapshot.inventory) {
       const slot=slots.get(item.id);slot.dataset.state=item.state;
-      slot.setAttribute('aria-label',`${item.name}: ${item.state==='LOCKED'?'bloccato':item.collected?'raccolto':'da raccogliere'}`);
-      slot.querySelector('.inventory-mark').textContent=item.collected?'✓':'';
+      slot.setAttribute('aria-label',`${item.name}: ${item.state==='LOCKED'?'bloccato':item.state==='AVAILABLE'?'sbloccato, da raccogliere':item.collected?'raccolto':'da raccogliere'}`);
+      slot.querySelector('.inventory-mark').textContent=item.collected?'✓':item.state==='AVAILABLE'?'!':'';
     }
-    counter.textContent=`${snapshot.collectedCount}/3`;counter.setAttribute('aria-label',`${snapshot.collectedCount} oggetti raccolti su 3`);
+    const target=snapshot.collectionTarget??3;
+    counter.textContent=`${snapshot.collectedCount}/${target}`;counter.setAttribute('aria-label',`${snapshot.collectedCount} oggetti raccolti su ${target}`);
   }
   function notify(event) {
     if(dead) return;
+    if(event.type==='final-unlocked') {clearMotion();names=[];return;}
     if(event.type==='initial-collection-complete') {
       complete=true;return;
     }

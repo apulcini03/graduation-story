@@ -28,3 +28,9 @@ export const collectibleSpriteIds = Object.freeze(['azure', 'coffee', 'bag', 'ca
 
 export const movementConfig = Object.freeze({ tileDuration: 250, maxFrame: 500, suspensionGap: 1000 });
 export const consoleContent = Object.freeze({ brand: 'GRADUATION • ARCADE', title: 'MISSIONE: DOTTORESSA', inventory: 'INVENTARIO', edition: 'SPECIAL GRADUATION EDITION', pause: 'Pausa', paused: 'PARTITA IN PAUSA', resume: 'Riprendi', reset: 'Ricomincia', complete: 'Raccolta completata.' });
+
+export const finalSpawnRules = Object.freeze({ preferredMin: 8, targetMin: 10, targetMax: 16 });
+export const arcadeOutcomeContent = Object.freeze({
+  unlockedTitle: 'FINAL ITEM UNLOCKED!', unlockedText: 'Raccogli il tocco universitario!',
+  victoryTitle: 'MISSION COMPLETE!', victoryText: 'Tutti gli oggetti sono stati raccolti.',
+});

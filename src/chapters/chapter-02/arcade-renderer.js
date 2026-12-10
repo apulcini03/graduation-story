@@ -20,7 +20,16 @@ export function createArcadeRenderer(canvas, map, tileSize = 16, invalidate = ()
       context.fillStyle = color('edge'); context.fillRect(px + 3, py + 3, tileSize - 6, 1);
       context.fillStyle = color('floor'); context.fillRect(px + 4, py + 5, tileSize - 8, tileSize - 9);
     }));
-    for (const item of snapshot.collectibles || []) drawCollectible(context,item.sprite,item.position.x*tileSize,item.position.y*tileSize,colors);
+    for (const item of snapshot.collectibles || []) {
+      const px=item.position.x*tileSize,py=item.position.y*tileSize;
+      drawCollectible(context,item.sprite,px,py,colors);
+      if (!item.initial) {
+        // Static objective marker inside the tile; no sprite or hitbox changes.
+        context.fillStyle=colors.gold;
+        context.fillRect(px,py,tileSize,1);context.fillRect(px,py+tileSize-1,tileSize,1);
+        context.fillRect(px,py,1,tileSize);context.fillRect(px+tileSize-1,py,1,tileSize);
+      }
+    }
     const frame=animation.update(snapshot,motion,delta,reduced);
     canvas.dataset.avatar=JSON.stringify({...frame,status:asset.status});
     const x = visual.x * tileSize, y = visual.y * tileSize;

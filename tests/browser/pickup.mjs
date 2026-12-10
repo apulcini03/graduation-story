@@ -46,7 +46,7 @@ try{
    if(w===390){const until=Date.now()+220;while(Date.now()<until)await pump();await shot('arcade-pickup-'+screens[target.id]+'.png')}
    await closed();const stopped=await motion();await delay(180);assert.deepEqual(await motion(),stopped);
   }
-  assert.equal(await evaluate(`document.querySelector('[data-item-id=graduation-cap]').dataset.state`),'LOCKED');
+  assert.equal(await evaluate(`document.querySelector('[data-item-id=graduation-cap]').dataset.state`),'AVAILABLE');assert.equal(await evaluate(`document.querySelector('.inventory-counter').textContent`),'3/4');
   const p=(await motion()).logical,next=neighbors(arcadeConfig.map,p)[0],d=Object.keys(DIRECTIONS).find(d=>p.x+DIRECTIONS[d].x===next.x&&p.y+DIRECTIONS[d].y===next.y);await request(d);await wait(async()=>{const m=await motion();return m.logical.x===next.x&&m.logical.y===next.y});
   if(w===390)await shot('arcade-pickup-resumed.png');pass(`Tre oggetti in ordine variabile, sprite condivisi, stop, chiusura e no-scroll ${w}x${h}`);
  }

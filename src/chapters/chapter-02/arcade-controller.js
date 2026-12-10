@@ -23,17 +23,24 @@ export function createDiscreteArcadeController(root, { model, render, resize, re
   return { destroy() { dead = true; events.abort(); observer.disconnect(); unsubscribe(); } };
 }
 
-export function createContinuousArcadeController(root, { model, render, resize, resizeTarget, onEvent = () => {}, onReset = () => {}, onPause = () => {}, pickupOverlay, onPickupLock = () => {} }) {
+export function createContinuousArcadeController(root, { model, render, resize, resizeTarget, onEvent = () => {}, onReset = () => {}, onPause = () => {}, pickupOverlay, onPickupLock = () => {}, onVictory = () => {} }) {
   const movement = createArcadeMovement(model,{stopOnPickup:!!pickupOverlay}), events = new AbortController();
   const media = matchMedia('(prefers-reduced-motion: reduce)');
   let dead = false;
   const refresh = (delta=0) => { if (!dead) render(model.getSnapshot(),movement.getSnapshot(media.matches),typeof delta==='number'?delta:0,media.matches); };
   const loop = createArcadeGameLoop({ movement, render: refresh, onSuspend: () => pause() });
   const input = createArcadeInput(root, direction => { if (movement.request(direction)) { refresh(); loop.wake(); } });
-  const pickup = pickupOverlay ? createPickupReveal({overlay:pickupOverlay,onState(state){const locked=state!=='IDLE';input.setBlocked(locked);onPickupLock(locked);},onFinish(){movement.finishPickup();input.setBlocked(false);refresh();}}) : null;
-  const unsubscribe = model.subscribe(event=>{onEvent(event);if(event.type==='collected'&&pickup){loop.stop();input.clear();pickup.start(event.item);}});
-  function pause() { if (movement.pause()) { loop.stop(); input.clear(); input.setBlocked(true); pickup?.pause(); onPause(true); refresh(); } }
-  function resume() { if (movement.resume()) { onPause(false); if(pickup?.getState()==='SUSPENDED')pickup.resume();else input.setBlocked(false); refresh(); loop.wake(); } }
+  const pickup = pickupOverlay ? createPickupReveal({overlay:pickupOverlay,onState(state){const locked=state!=='IDLE';input.setBlocked(locked||model.isCompleted());onPickupLock(locked);},onFinish(item){movement.finishPickup();model.finishPickup(item.id);input.setBlocked(model.isCompleted());refresh();}}) : null;
+  const unsubscribe = model.subscribe(event => {
+    if (dead) return;
+    onEvent(event); if (dead) return;
+    if (event.type === 'collected' && event.item.initial && pickup) { loop.stop(); input.clear(); pickup.start(event.item); }
+    if (event.type === 'victory' && model.isCompleted()) {
+      loop.stop(); input.clear(); input.setBlocked(true); onPause(false); onVictory(model.getSnapshot()); refresh();
+    } else if (event.type === 'final-unlocked') refresh();
+  });
+  function pause() { if (!model.isCompleted() && movement.pause()) { loop.stop(); input.clear(); input.setBlocked(true); pickup?.pause(); onPause(true); refresh(); } }
+  function resume() { if (!model.isCompleted() && movement.resume()) { onPause(false); if(pickup?.getState()==='SUSPENDED')pickup.resume();else input.setBlocked(false); refresh(); loop.wake(); } }
   function reset() { loop.stop(); input.clear(); pickup?.reset(); input.setBlocked(false); movement.reset(); model.reset(); model.start(); onReset(); onPause(false); refresh(); }
   root.addEventListener('click', event => {
     if (event.target.closest('[data-arcade-pause]')) pause();

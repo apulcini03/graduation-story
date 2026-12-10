@@ -9,7 +9,7 @@ export function createPickupReveal({ overlay, onState = () => {}, onFinish = () 
       const token = ++generation; set('PICKUP_REVEAL');
       overlay.show(item, () => {
         if (dead || token !== generation || state !== 'PICKUP_REVEAL') return;
-        set('IDLE'); onFinish();
+        set('IDLE'); onFinish(item);
       });
       return true;
     },

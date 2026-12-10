@@ -6,24 +6,29 @@ export function createArcadeMovement(model, config = movementConfig) {
   if (!Number.isFinite(config.tileDuration) || !Number.isFinite(config.maxFrame) || !(config.tileDuration > 0) || !(config.maxFrame > 0)) throw Error('Tempi movimento non validi');
   let current = null, requested = null, segment = null, paused = false, dead = false, stopAfterArrival = false, pickup = false;
   function plan() {
-    if (pickup || paused || dead || segment || stopAfterArrival) return;
+    if (pickup || paused || dead || model.isCompleted() || segment || stopAfterArrival) return;
     if (requested && model.canMove(requested)) { current = requested; requested = null; }
     if (!current || !model.canMove(current)) { current = null; return; }
     const from = model.getSnapshot().position, delta = DIRECTIONS[current];
     segment = { from, to: { x: from.x + delta.x, y: from.y + delta.y }, direction: current, elapsed: 0 };
   }
-  const unsubscribe = config.stopOnPickup ? model.subscribe(event => {
-    if (!dead && event.type === 'collected') { segment = current = requested = null; stopAfterArrival = false; pickup = true; }
-  }) : () => {};
+  const unsubscribe = model.subscribe(event => {
+    if (dead) return;
+    if (model.isCompleted()) {
+      segment = current = requested = null; stopAfterArrival = pickup = paused = false;
+    } else if (config.stopOnPickup && event.type === 'collected' && event.item.initial) {
+      segment = current = requested = null; stopAfterArrival = false; pickup = true;
+    }
+  });
   return {
-    finishPickup() { if (!dead) { pickup = false; current = requested = segment = null; } },
+    finishPickup() { if (!dead && !model.isCompleted()) { pickup = false; current = requested = segment = null; } },
     request(direction) {
-      if (dead || pickup || paused || !Object.prototype.hasOwnProperty.call(DIRECTIONS, direction)) return false;
+      if (dead || model.isCompleted() || pickup || paused || !Object.prototype.hasOwnProperty.call(DIRECTIONS, direction)) return false;
       if (segment?.elapsed === 0) segment = null;
       requested = direction; stopAfterArrival = false; plan(); return true;
     },
     advance(milliseconds) {
-      if (dead || pickup || paused || !Number.isFinite(milliseconds) || milliseconds <= 0) return;
+      if (dead || model.isCompleted() || pickup || paused || !Number.isFinite(milliseconds) || milliseconds <= 0) return;
       let remaining = Math.min(milliseconds, config.maxFrame); plan();
       while (segment && remaining > 0) {
         const consumed = Math.min(remaining, config.tileDuration - segment.elapsed);
@@ -33,7 +38,7 @@ export function createArcadeMovement(model, config = movementConfig) {
           segment = null;
           // Atomic arrival: move increments the cell and collects, once, at this boundary.
           if (!model.move(direction)) { current = null; break; }
-          if (pickup) break;
+          if (pickup || model.isCompleted()) break;
           if (stopAfterArrival) { current = null; stopAfterArrival = false; break; }
           plan();
         }
@@ -46,11 +51,11 @@ export function createArcadeMovement(model, config = movementConfig) {
         x: segment.from.x + (segment.to.x - segment.from.x) * progress,
         y: segment.from.y + (segment.to.y - segment.from.y) * progress,
       } : logical;
-      return { current: segment?.direction ?? current, requested, logical: { ...logical }, visual: { ...visual }, moving: !!segment, paused, pickup, mode: paused ? 'PAUSED' : pickup ? 'PICKUP_REVEAL' : 'PLAYING', progress };
+      return { current: segment?.direction ?? current, requested, logical: { ...logical }, visual: { ...visual }, moving: !!segment, paused, pickup, mode: model.isCompleted() ? 'COMPLETED' : paused ? 'PAUSED' : pickup ? 'PICKUP_REVEAL' : 'PLAYING', progress };
     },
-    isActive: () => !dead && !pickup && !paused && !!segment,
-    pause() { if (dead || paused) return false; paused = true; return true; },
-    resume() { if (dead || !paused) return false; paused = false; requested = null; current = null; stopAfterArrival = !!segment; return true; },
+    isActive: () => !dead && !model.isCompleted() && !pickup && !paused && !!segment,
+    pause() { if (dead || model.isCompleted() || paused) return false; paused = true; return true; },
+    resume() { if (dead || model.isCompleted() || !paused) return false; paused = false; requested = null; current = null; stopAfterArrival = !!segment; return true; },
     reset() { if (dead) return; current = requested = segment = null; paused = stopAfterArrival = pickup = false; },
     destroy() { dead = true; unsubscribe(); current = requested = segment = null; },
   };

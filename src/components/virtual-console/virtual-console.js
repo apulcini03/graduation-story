@@ -14,8 +14,8 @@ export function createVirtualConsole(content) {
   for(const node of element.querySelectorAll('[data-copy]'))node.textContent=content[node.dataset.copy];
   const overlay=element.querySelector('.console-pause'),resume=element.querySelector('[data-arcade-resume]'),pause=element.querySelector('[data-arcade-pause]');
   let focusBeforePickup;
-  const lock=()=>{for(const button of element.querySelectorAll('[data-direction], [data-arcade-pause]'))button.disabled=element.dataset.paused==='true'||element.dataset.pickup==='true';};
-  return {element,setPickup(active){
+  const lock=()=>{for(const button of element.querySelectorAll('[data-direction], [data-arcade-pause]'))button.disabled=element.dataset.paused==='true'||element.dataset.pickup==='true'||element.dataset.completed==='true';};
+  return {element,setCompleted(value){element.dataset.completed=String(value);lock();},setPickup(active){
     if(active && element.dataset.pickup!=='true')focusBeforePickup=element.contains(document.activeElement)?document.activeElement:null;
     element.dataset.pickup=String(active);lock();
     if(!active && focusBeforePickup && document.hasFocus() && document.activeElement===document.body && !focusBeforePickup.disabled)focusBeforePickup.focus({preventScroll:true});

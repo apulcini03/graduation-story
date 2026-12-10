@@ -4,7 +4,7 @@ Web application per celebrare una laurea, pensata principalmente per smartphone 
 
 ## Stato attuale
 
-Gli STEP 01–06 hanno predisposto Design System, copertina, matricola, firma e apertura 3D. Lo STEP 07 integra il motore di navigazione e il salvataggio dei soli progressi. Lo STEP 08 sostituisce la pagina provvisoria con le quattro scene narrative definitive dell'introduzione. Lo STEP 09 attiva il Capitolo I: presentazione, quiz configurabile e verbale con timbro 30 e lode. Lo STEP 10.1 aggiunge la preview arcade isolata del Capitolo II; lo STEP 10.2 la estende con tre oggetti, spawn controllato, raccolta automatica e inventario; lo STEP 10.3 aggiunge console, movimento continuo e pausa; il 10.3.1 introduce il pickup overlay e il 10.4.2 integra l’avatar approvato con camminata direzionale e il 10.4.3 perfeziona la pixel art condivisa degli oggetti. Le preview di Design System, navigazione e arcade sono riservate al development; i capitoli futuri restano indisponibili e non sono elencati nell'interfaccia.
+Gli STEP 01–06 hanno predisposto Design System, copertina, matricola, firma e apertura 3D. Lo STEP 07 integra il motore di navigazione e il salvataggio dei soli progressi. Lo STEP 08 sostituisce la pagina provvisoria con le quattro scene narrative definitive dell'introduzione. Lo STEP 09 attiva il Capitolo I: presentazione, quiz configurabile e verbale con timbro 30 e lode. Lo STEP 10.1 aggiunge la preview arcade isolata del Capitolo II; lo STEP 10.2 la estende con tre oggetti, spawn controllato, raccolta automatica e inventario; lo STEP 10.3 aggiunge console, movimento continuo e pausa; il 10.3.1 introduce il pickup overlay e il 10.4.2 integra l’avatar approvato con camminata direzionale e il 10.4.3 perfeziona la pixel art condivisa degli oggetti; il 10.5.1 introduce il tocco finale e la vittoria provvisoria. Le preview di Design System, navigazione e arcade sono riservate al development; i capitoli futuri restano indisponibili e non sono elencati nell'interfaccia.
 
 ## Stack tecnologico
 
@@ -996,3 +996,73 @@ La stessa definizione aggiorna automaticamente mappa, inventario e pickup. Caff�
 Screenshot aggiornato a 390 × 844: [Terea Azure orizzontale](docs/screenshots/arcade-terea-horizontal-pickup.png). Gli screenshot precedenti restano conservati.
 
 Verifica della correzione: **97/97 test unitari**, **7/7 controlli grafici e 11/11 controlli Pickup Overlay** superati sulle sei viewport. Ripetute anche le 1000 simulazioni di spawn incluse nei test unitari, tutte valide. Build, sintassi dei file interessati e `git diff --check` superati; nessun errore JavaScript/console nelle suite browser. Confrontati i pixel delle altre tre definizioni e gli hash di tutti gli altri sorgenti: nessuna modifica. Revisionati mappa a 320 × 568 e overlay/inventario a 390 × 844; verifiche emulate Chrome/CDP, senza dispositivi reali. Server e browser temporanei chiusi al termine.
+
+## Tocco universitario e vittoria provvisoria — STEP 10.5.1
+
+La preview normale completa ora il ciclo funzionale: tre raccolte iniziali, chiusura del terzo reveal, sblocco del tocco, raccolta finale e stato COMPLETED. Il Capitolo II resta indisponibile nella storia; non sono introdotti persistenza, navigazione o animazione cinematografica della vittoria.
+
+### Architettura e stati
+
+- `arcade-collectibles.js` gestisce gli stati del tocco LOCKED → AVAILABLE → COLLECTED. LOCKED non ha una posizione; AVAILABLE è incluso nelle entità della mappa; COLLECTED resta nell'inventario ma viene rimosso dalla mappa.
+- `arcade-model.js` è l'autorità per raccolte, sblocco e vittoria. Lo snapshot aggiunge `finalCollectible`, `finalEligible`, `collectionTarget` e `finalSpawn` (posizione, distanza BFS, utilizzo del fallback). Le copie non permettono di alterare lo stato interno.
+- `arcade-final-spawn.js` seleziona la posizione finale con BFS, separatamente dallo spawner iniziale, che resta invariato.
+- `arcade-pickup.js` restituisce l'oggetto al callback `onFinish(item)` soltanto dopo la conclusione effettiva del reveal. Il controller chiama `model.finishPickup(item.id)`: un insieme di conferme pendenti distingue la raccolta logica dalla chiusura degli overlay. Solo dopo tutte e tre le conferme viene attivato il tocco.
+- `arcade-movement.js` azzera segmento e direzioni alla vittoria e interrompe anche il tempo residuo di un frame lungo. Legge COMPLETED dal modello, senza un secondo stato di vittoria.
+- `components/arcade-outcome/` presenta il messaggio di sblocco nell'area feedback esistente e un banner di vittoria confinato allo schermo. La scocca e le posizioni dei controlli non cambiano. Il banner si dispone sul lato opposto alla riga dell'avatar per lasciarlo visibile anche a 320 × 568.
+
+La configurazione del tocco conserva `initial: false`: significa che non è uno dei tre oggetti iniziali. Non è più un oggetto permanentemente riservato. L'inventario passa da 0/3–3/3 a **3/4** dopo lo sblocco e a **4/4** dopo la raccolta finale. Il quarto slot usa `?`, poi lo sprite con bordo dorato e `!`, infine il segno `✓`. Gli slot restano indicatori non interattivi.
+
+### Spawn finale
+
+`finalSpawnRules` in `src/config/chapter-02.js`: distanza minima preferita **8**, intervallo obiettivo **10–16** movimenti BFS. `createFinalSpawner(map, rules, random)` accetta una sorgente di casualità iniettabile e produce una sola posizione. Esclude avatar, pareti, celle fuori mappa, aree irraggiungibili e oggetti attivi. Sulla mappa attuale lo spawn segue la posizione raggiunta dal terzo oggetto; il personaggio resta fermo durante il reveal e fino a un nuovo comando intenzionale.
+
+L'algoritmo enumera una volta i candidati raggiungibili e, se possibile, sceglie uniformemente fra quelli a distanza 10–16 con una sola chiamata RNG. In assenza di candidati nell'intervallo, o con RNG non valido, applica un fallback deterministico: preferisce le celle ad almeno 8 movimenti; minimizza lo scostamento dall'intervallo, poi dal suo punto medio; gli ulteriori pareggi seguono riga e colonna. Se nessuna cella raggiunge 8, sceglie la più vicina all'intervallo fra tutte quelle valide, quindi la più lontana disponibile sotto il limite. Nessun ciclo di tentativi illimitato. Se tutte le celle sono escluse, lo spawner segnala una configurazione impossibile; la mappa attuale mantiene sempre candidati validi dopo le tre raccolte.
+
+### Sequenza, eventi e lifecycle
+
+Il terzo oggetto segue il reveal invariato di **200 + 1000 + 200 ms**. Durante questo intervallo il tocco resta LOCKED e il contatore 3/3. Alla chiusura `finishPickup(id)` attiva il tocco una sola volta ed emette `final-unlocked`; il renderer riceve il nuovo snapshot. Un bordo dorato statico, confinato alla cella e disegnato dal renderer, rende il tocco distinguibile senza alterarne lo sprite. Il feedback mostra “FINAL ITEM UNLOCKED!” e “Raccogli il tocco universitario!”, senza popup aggiuntivi o ripresa automatica.
+
+L'arrivo al tocco aggiorna inventario e stato COMPLETED **prima** di notificare gli osservatori. Emette `collected` e poi un solo evento **`victory`** con oggetto, posizione e numero di movimenti. Il normale overlay viene usato esclusivamente per gli oggetti iniziali. Il controller espone `onVictory(snapshot)` come punto di integrazione per lo STEP 10.5.2; in questo step mostra soltanto “MISSION COMPLETE!” e “Tutti gli oggetti sono stati raccolti.”. Nessuno zoom, discesa del tocco o nuovo asset dell'avatar.
+
+D-pad e Pausa rimangono visibili ma disabilitati dopo COMPLETED; il focus passa a Ricomincia nella preview. L'unica live region esistente annuncia sblocco e vittoria, senza duplicare i testi visuali o annunciare ogni cella. Con movimento ridotto restano i tempi di lettura del pickup e il movimento funzionale già previsto; il banner finale è statico.
+
+Pausa e sospensione nel terzo reveal conservano la raccolta ma rimandano lo sblocco fino alla ripresa e chiusura effettiva. Dopo COMPLETED non è possibile entrare in pausa o riprendere il movimento. Reset cancella reveal, conferme pendenti, posizione finale, direzioni, inventario, banner e annunci; rigenera soltanto i tre oggetti iniziali. La generazione del coordinatore invalida callback vecchie; quella del modello evita di notificare eventi di una partita resettata durante una sottoscrizione. Destroy rimuove eventi, sottoscrizioni, RAF, timeline e nodi temporanei. HMR riparte da una partita nuova in memoria.
+
+La diagnostica `?arcade=1&debug=1` include stato del gioco e del tocco. La modalità preesistente `&debug=1&step=1` rimane un fixture di movimento discreto per esplorare tutte le celle e verificare collisioni/raccolte iniziali: non presenta né conferma i reveal, quindi non attiva automaticamente l'oggetto finale. Il ciclo completo viene verificato sulla preview normale con movimento continuo e overlay reali; le simulazioni logiche confermano esplicitamente le chiusure mediante `finishPickup(id)`.
+
+### Simulazioni riproducibili
+
+`tests/final-collectible.test.js` esegue **1000 partite**, usando LCG con seed 1–1000. Strategia dichiarata: scegliere ogni volta l'oggetto iniziale ancora attivo più vicino secondo BFS, percorrere un cammino minimo stabile (ordine dei vicini UP, DOWN, LEFT, RIGHT), raccogliere automaticamente gli oggetti attraversati e confermare la chiusura logica del relativo reveal; dopo lo sblocco, seguire un cammino minimo verso il tocco. Il percorso totale conta gli effettivi movimenti validi del modello, non una stima del percorso ottimale globale.
+
+| Metrica | Minimo | Media | Massimo |
+| --- | ---: | ---: | ---: |
+| Distanza BFS del tocco | 10 | 11,966 | 16 |
+| Percorso complessivo simulato, tile | 30 | 36,499 | 52 |
+| Solo percorrenza a 250 ms/tile, secondi | 7,5 | 9,12475 | 13 |
+
+**1000 configurazioni valide, 0 non valide, 0 fallback finali.** Questi tempi escludono decisioni, lettura, pause e i 4,2 secondi nominali dei tre reveal iniziali. Non misurano la durata di una partita umana e non attestano un playtest dell'obiettivo 30–60 secondi. Anche la precedente simulazione dello spawn iniziale resta riproducibile con 1000/1000 configurazioni valide, nessun fallback e percorso ottimale medio 23,619 tile.
+
+### Comandi, screenshot e limiti
+
+Preview development: **http://localhost:5173/?arcade=1** (`npm run dev`). Nessun contenuto arcade è esposto dalla build di produzione.
+
+- `npm test`: include stati, gate dei reveal, spawn, fallback, evento unico, frame lungo, reset e 1000 partite complete.
+- `ARCADE_CDP=http://127.0.0.1:9223 node tests/browser/final-collectible.mjs`: ciclo completo, sei viewport, pausa/reset, resize, movimento ridotto, focus, assenza di scrolling e cleanup.
+- Con `node tests/browser/native-fixture.mjs` attivo: `ARCADE_CDP=http://127.0.0.1:9223 node tests/browser/final-collectible-lifecycle.mjs` verifica il freeze reale durante il terzo reveal e dopo la vittoria, senza client Vite.
+- `ARCADE_CDP=http://127.0.0.1:9223 node tests/browser/final-collectible-hmr.mjs`: invalidazione reale nei tre stati, con ripristino esatto del file; eseguire da solo, dopo tutte le altre suite development.
+
+Screenshot a 390 × 844: [LOCKED](docs/screenshots/arcade-final-item-locked.png), [AVAILABLE](docs/screenshots/arcade-final-item-unlocked.png), [COLLECTED](docs/screenshots/arcade-final-item-collected.png), [vittoria provvisoria](docs/screenshots/arcade-victory-placeholder.png). COLLECTED e vittoria condividono la stessa schermata in questo step; i due scatti documentano l'aggiornamento immediato e la composizione stabilizzata. Le immagini storiche sono preservate.
+
+Limiti: verifiche Chrome/CDP emulate, senza Safari iOS/Chrome Android e screen reader reali; nessun test cronometrato con utenti. La vittoria è un feedback provvisorio. Restano esclusi sequenza cinematografica, schermata finale definitiva, persistenza della partita e integrazione del Capitolo II nella storia.
+
+### Risultati STEP 10.5.1
+
+Verifiche concluse il **10 dicembre 2026**: **104/104 test unitari** e **252 controlli browser/CDP** superati. Inclusi tutti i test precedenti, le 1000 simulazioni dello spawn iniziale e le 1000 nuove partite logiche complete. Confermati i valori della tabella sopra: nessuna configurazione invalida, nessun fallback finale, distanza media del tocco 11,966 e percorso simulato medio 36,499 tile.
+
+Il nuovo ciclo ha superato **12 controlli browser**: raccolte reali in ordini differenti nelle sei viewport, stato LOCKED durante il terzo reveal, AVAILABLE soltanto alla chiusura, sprite e bordo statico corrispondenti, inventario 4/4, evento/stato di vittoria, posizione idle, blocco di Pausa/D-pad, focus su Ricomincia, reset, resize, movimento ridotto e nessun layout shift o scrolling ordinario. La verifica del banner controlla anche che non copra la cella dell'avatar. I quattro screenshot nuovi sono stati revisionati a 390 × 844; tutti quelli storici sono stati ripristinati ai byte iniziali.
+
+Superati inoltre **2 controlli nativi** senza client Vite (freeze nel terzo reveal e dopo COMPLETED) e **3 controlli HMR reali** (durante il terzo reveal, dopo lo sblocco e dopo la vittoria). Il test HMR attende il nuovo documento tramite polling, senza richiedere screenshot durante il reload, e ripristina il modulo originale anche in caso di errore.
+
+Regressioni precedenti superate: **38 copertina, 17 matricola, 22 firma, 22 apertura, 16 navigazione, 15 introduzione, 7 quiz, 11 persistenza quiz development, 10 produzione, 14 arcade, 13 raccolta, 13 console, 11 pickup, 13 avatar, 7 grafica degli oggetti, 2 lifecycle pickup, 1 freeze nativo, 2 resize/HMR e 1 HMR durante pickup**. Le attese di console/pickup dopo il terzo reveal sono state aggiornate a AVAILABLE e 3/4; restano i controlli precedenti su movimento, feedback, focus e cleanup. Nessun errore JavaScript/console nelle esecuzioni conclusive, né scritture nei progressi della storia.
+
+Build completata, sintassi di **96 file JavaScript** e `git diff --check` superati. Verificati mediante hash mappa/BFS, spawner iniziale, sprite definitivi, avatar, stile della console, token temporali e registro dei capitoli; configurazione degli oggetti iniziali, regole di spawn e velocità confrontate con quelle iniziali. Il bordo finale aggiunto nel renderer non modifica i byte dei bundle JavaScript/CSS di produzione già verificati. La preview resta esclusa dalla produzione. Nessuna nuova dipendenza, modifica GitHub o commit automatico; server e browser temporanei di verifica chiusi al termine.
