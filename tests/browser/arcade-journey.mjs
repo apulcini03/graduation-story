@@ -43,7 +43,7 @@ async function completeInitial(viewportIndex=0,thirdHook=async()=>{}){
  assert.equal(await evaluate(`document.querySelector('.arcade-objective').textContent`),'FINAL ITEM UNLOCKED!\nRaccogli il tocco universitario!');
  assert.equal(await evaluate(`document.querySelector('[data-item-id=graduation-cap] .inventory-mark').textContent`),'!');
 }
-async function win(){const cap=(await game()).final;await advanceTo(cap.position,[]);assert.equal((await motion()).mode,'COMPLETED')}
+async function win(waitPresentation=true){const cap=(await game()).final;await advanceTo(cap.position,[]);assert.equal((await motion()).mode,'COMPLETED');if(waitPresentation)await wait(async()=>await evaluate(`document.querySelector('.victory-overlay')?.dataset.phase==='COMPLETE'`),8000)}
 async function reset(){await evaluate(`document.querySelector('[data-arcade-reset]').click()`);assert.equal(await capState(),'LOCKED');assert.equal((await game()).status,'PLAYING');assert.equal((await motion()).moving,false);assert.equal(await evaluate(`document.querySelector('.arcade-outcome').hidden`),true);assert.equal(await evaluate(`document.querySelector('.inventory-counter').textContent`),'0/3')}
 
  return {send,evaluate,delay,motion,game,capState,pump,wait,request,layout,shot,picture,path,completeInitial,win,reset};

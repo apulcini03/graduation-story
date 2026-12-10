@@ -4,7 +4,7 @@ Web application per celebrare una laurea, pensata principalmente per smartphone 
 
 ## Stato attuale
 
-Gli STEP 01–06 hanno predisposto Design System, copertina, matricola, firma e apertura 3D. Lo STEP 07 integra il motore di navigazione e il salvataggio dei soli progressi. Lo STEP 08 sostituisce la pagina provvisoria con le quattro scene narrative definitive dell'introduzione. Lo STEP 09 attiva il Capitolo I: presentazione, quiz configurabile e verbale con timbro 30 e lode. Lo STEP 10.1 aggiunge la preview arcade isolata del Capitolo II; lo STEP 10.2 la estende con tre oggetti, spawn controllato, raccolta automatica e inventario; lo STEP 10.3 aggiunge console, movimento continuo e pausa; il 10.3.1 introduce il pickup overlay e il 10.4.2 integra l’avatar approvato con camminata direzionale e il 10.4.3 perfeziona la pixel art condivisa degli oggetti; il 10.5.1 introduce il tocco finale e la vittoria provvisoria. Le preview di Design System, navigazione e arcade sono riservate al development; i capitoli futuri restano indisponibili e non sono elencati nell'interfaccia.
+Gli STEP 01–06 hanno predisposto Design System, copertina, matricola, firma e apertura 3D. Lo STEP 07 integra il motore di navigazione e il salvataggio dei soli progressi. Lo STEP 08 sostituisce la pagina provvisoria con le quattro scene narrative definitive dell'introduzione. Lo STEP 09 attiva il Capitolo I: presentazione, quiz configurabile e verbale con timbro 30 e lode. Lo STEP 10.1 aggiunge la preview arcade isolata del Capitolo II; lo STEP 10.2 la estende con tre oggetti, spawn controllato, raccolta automatica e inventario; lo STEP 10.3 aggiunge console, movimento continuo e pausa; il 10.3.1 introduce il pickup overlay e il 10.4.2 integra l’avatar approvato con camminata direzionale e il 10.4.3 perfeziona la pixel art condivisa degli oggetti; il 10.5.1 introduce il tocco finale e la vittoria provvisoria; il 10.5.2 la sostituisce con la sequenza di laurea e l’avatar dettagliato. Le preview di Design System, navigazione e arcade sono riservate al development; i capitoli futuri restano indisponibili e non sono elencati nell'interfaccia.
 
 ## Stack tecnologico
 
@@ -1066,3 +1066,68 @@ Superati inoltre **2 controlli nativi** senza client Vite (freeze nel terzo reve
 Regressioni precedenti superate: **38 copertina, 17 matricola, 22 firma, 22 apertura, 16 navigazione, 15 introduzione, 7 quiz, 11 persistenza quiz development, 10 produzione, 14 arcade, 13 raccolta, 13 console, 11 pickup, 13 avatar, 7 grafica degli oggetti, 2 lifecycle pickup, 1 freeze nativo, 2 resize/HMR e 1 HMR durante pickup**. Le attese di console/pickup dopo il terzo reveal sono state aggiornate a AVAILABLE e 3/4; restano i controlli precedenti su movimento, feedback, focus e cleanup. Nessun errore JavaScript/console nelle esecuzioni conclusive, né scritture nei progressi della storia.
 
 Build completata, sintassi di **96 file JavaScript** e `git diff --check` superati. Verificati mediante hash mappa/BFS, spawner iniziale, sprite definitivi, avatar, stile della console, token temporali e registro dei capitoli; configurazione degli oggetti iniziali, regole di spawn e velocità confrontate con quelle iniziali. Il bordo finale aggiunto nel renderer non modifica i byte dei bundle JavaScript/CSS di produzione già verificati. La preview resta esclusa dalla produzione. Nessuna nuova dipendenza, modifica GitHub o commit automatico; server e browser temporanei di verifica chiusi al termine.
+
+## Sequenza di laurea — STEP 10.5.2
+
+L'evento `victory` continua a completare il modello immediatamente. `arcade-outcome` delega ora la presentazione a `components/victory-overlay/`, con una sola timeline in `animations/arcade-victory-animation.js`. La partita non dipende dal caricamento delle immagini o dall'esito della presentazione; movimento, spawn, collisioni e raccolte rimangono invariati.
+
+### Asset e rendering
+
+Il PNG approvato `public/assets/images/arcade/avatar-laurea-victory.png` è RGBA trasparente **704 × 1344**, frontale a figura intera e inalterato. Viene precaricato una volta per istanza durante l'inizializzazione della console. `config/arcade-victory.js` centralizza percorso, geometria e tempi; `assetURL()` usa `import.meta.env.BASE_URL`, quindi il nuovo percorso funziona anche con una base Vite come `/graduation-story/`.
+
+Un Canvas conserva i pixel nativi del PNG; dimensioni visuali proporzionali, smoothing disabilitato e CSS pixelated preservano la figura. In caso di errore, dimensioni errate o asset ancora in caricamento al momento della vittoria, viene richiesto il frame DOWN idle dello spritesheet esistente come fallback tecnico. Il fallback non genera richieste aggiuntive durante il percorso normale. La rappresentazione scelta all'inizio della sequenza rimane stabile: un caricamento tardivo può preparare la partita successiva, senza sostituire il personaggio a metà animazione.
+
+Il tocco è un Canvas separato 32 × 32, disegnato dallo stesso `drawCollectible()` di mappa e inventario; nessuna modifica al suo sprite o al PNG dell'avatar. L'overlay occupa soltanto lo schermo della console. Inventario 4/4, scocca e controlli disabilitati restano visibili. Il personaggio della mappa viene escluso visivamente durante lo zoom per evitare due figure distinte; le sue coordinate logiche restano ferme.
+
+### Ancoraggio e geometria
+
+Avatar e tocco condividono il riferimento della figura, indipendente dalla viewport. Per l'immagine dettagliata la figura occupa il 64% dell'area grafica sopra il messaggio, con margine superiore del 30%; la sua larghezza segue il rapporto 704/1344. Il messaggio ha una riserva inferiore di 42 CSS px. La geometria si aggiorna con il contenitore, senza cambiare dimensioni della console.
+
+| Parametro | Valore |
+| --- | ---: |
+| Centro orizzontale sulla figura | 0,5 |
+| Ancoraggio verticale sui capelli | 0,045 dell'altezza |
+| Larghezza del Canvas del tocco | 0,82 della larghezza avatar |
+| Punto di appoggio interno al Canvas del tocco | 23/32 = 0,71875 |
+| Distanza iniziale sopra l'appoggio | 0,2 dell'altezza avatar |
+| Inclinazione | −4° |
+
+Il punto interno considera le righe trasparenti dello sprite e colloca la base sui capelli, sopra il viso. L'ancoraggio è sul contenitore statico del tocco; GSAP anima il Canvas figlio, senza sovrascrivere l'allineamento finale. Il fallback usa una figura quadrata e un tocco ridimensionato per il frame 32 × 32, come rappresentazione tecnica.
+
+### Timeline e accessibilità
+
+| Intervallo | Fase |
+| --- | --- |
+| 0–400 ms | Oscuramento del labirinto |
+| 400–1200 ms | Zoom e centratura della figura |
+| 1200–1600 ms | Comparsa del tocco sopra la testa |
+| 1600–2600 ms | Discesa con easing morbido |
+| 2600–3500 ms | Quattro stelle pixel statiche con breve comparsa/scomparsa |
+| 3500–4000 ms | “MISSION COMPLETE!” e “Finalmente Dottoressa!” |
+
+Tempi centralizzati nella configurazione, punti di avvio derivati dalle durate; nessun game loop aggiuntivo, suono o particella permanente. Il risultato rimane visibile senza avanzamento automatico. `prefers-reduced-motion` mostra direttamente il risultato definitivo, anche quando la preferenza cambia durante la sequenza. L'annuncio finale usa una sola live region; il completamento della presentazione è idempotente. Il focus raggiunge Ricomincia quando torna disponibile, senza focus trap. Il reset della preview è temporaneamente disabilitato durante la sequenza; l'API di reset continua a interromperla in sicurezza.
+
+### Lifecycle
+
+Gli stati della presentazione sono LOADING/READY/FALLBACK per l'asset e DARKEN, ZOOM, CAP_START, CAP_DESCENT, CELEBRATION, MESSAGE, COMPLETE per la timeline; non sostituiscono lo stato logico COMPLETED. Reset invalida la generazione, elimina trasformazioni e opacità temporanee, nasconde l'overlay e ripristina la nuova partita. Destroy elimina timeline, observer, listener e callback delle immagini. Il preload è condiviso fra i reset della stessa istanza.
+
+Visibility hidden, freeze e perdita del focus sospendono la timeline; il ritorno alla pagina riprende la sola presentazione. Il movimento non viene riattivato. Un resize durante la sequenza ricalcola la geometria e raggiunge direttamente il finale statico, evitando traiettorie calcolate sulla vecchia viewport. HMR distrugge il componente e avvia una nuova partita, senza persistenza.
+
+Screenshot a 390 × 844: [zoom](docs/screenshots/arcade-victory-zoom.png), [comparsa del tocco](docs/screenshots/arcade-victory-cap-start.png), [discesa](docs/screenshots/arcade-victory-cap-descent.png), [tocco indossato](docs/screenshots/arcade-victory-cap-worn.png), [celebrazione](docs/screenshots/arcade-victory-celebration.png). Le immagini storiche restano conservate.
+
+Preview development: `http://localhost:5173/?arcade=1` con `npm run dev`. Test dedicati: `tests/victory-animation.test.js`, `tests/browser/victory.mjs`, `victory-components.mjs`, `victory-lifecycle.mjs` (fixture nativo 5174) e `victory-hmr.mjs` (da eseguire isolato, dopo le altre suite development). Le prove isolate del componente verificano reset/fallback senza rappresentare partite complete; la suite principale raccoglie realmente il tocco.
+
+Limiti: verifiche Chrome/CDP emulate, senza dispositivi iOS/Android e screen reader reali. Il fallback è tecnico; il PNG dettagliato resta la rappresentazione ordinaria. Il Capitolo II è ancora indisponibile nella storia. Non sono introdotti Continua, risultati narrativi definitivi o funzionalità dello STEP 10.5.3.
+
+
+### Risultati STEP 10.5.2
+
+Verifiche concluse il **10 dicembre 2026**: **106/106 test unitari**, **270 controlli browser/CDP** e controllo sintattico di **104 file JavaScript** superati; build di produzione e `git diff --check` completati senza errori.
+
+I 18 controlli nuovi comprendono 10 verifiche della sequenza reale (sei viewport, fasi intermedie, geometria, movimento ridotto, sospensione e reset), 6 prove isolate del componente (reset nelle sei fasi, caricamento differito, fallback effettivamente disegnato, cambio della preferenza di movimento, resize e destroy), un freeze nativo e un HMR reale durante la sequenza. Il freeze mantiene COMPLETED e riprende soltanto la presentazione; HMR rimonta una sola console e non lascia callback della partita precedente. Le cinque immagini nuove sono state revisionate visivamente a 390 × 844, comprese comparsa e discesa del tocco.
+
+Superate tutte le 252 regressioni precedenti: copertina, matricola, firma, apertura, navigazione, introduzione, quiz e sua persistenza in development/produzione, arcade, spawn, raccolta, console, pickup, avatar, sprite, lifecycle e HMR. I fixture aspettano ora la fine della presentazione quando serve; la prova della parete gestisce un pickup eventualmente presente sul percorso, mentre l'intercettazione del caricamento dell'avatar riguarda soltanto lo spritesheet pertinente. Le asserzioni di collisione e caricamento rimangono attive.
+
+Ripetute le **1000 simulazioni dello spawn iniziale** e le **1000 partite logiche complete**: tutte valide, nessun fallback finale; invariati percorso ottimale iniziale medio 23,619 tile, distanza media del tocco 11,966 e percorso completo medio 36,499 tile. Gli hash confermano che entrambi i PNG approvati, mappa/BFS, spawner iniziale/finale, movimento e sprite condivisi sono inalterati. I 57 screenshot storici sono stati ripristinati e confrontati byte per byte con quelli iniziali.
+
+Nessun errore JavaScript/console nelle esecuzioni conclusive. Verificata anche l'assenza del componente e dei testi della nuova preview nei bundle JS/CSS di produzione; il PNG rimane una risorsa statica locale in `public/`. Nessuna nuova dipendenza, modifica GitHub o commit automatico. I server e i browser temporanei di verifica sono stati chiusi; nessun processo preesistente dell'utente è stato arrestato. Le verifiche emulate non equivalgono a prove su Safari iOS, Chrome Android o screen reader reali.

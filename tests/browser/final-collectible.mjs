@@ -19,14 +19,12 @@ try{
   if(w===390)await picture('arcade-final-item-unlocked.png');
   await win();const state=await motion();assert.deepEqual(state.logical,(await game()).final.position);assert.deepEqual(state.visual,state.logical);assert.equal(state.current,null);assert.equal(state.requested,null);assert.equal(state.pickup,false);
   assert.equal(await capState(),'COLLECTED');assert.equal(await evaluate(`document.querySelector('.inventory-counter').textContent`),'4/4');
-  assert.equal(await evaluate(`document.querySelector('.pickup-overlay').hidden`),true);assert.equal(await evaluate(`document.querySelector('.arcade-outcome h2').textContent`),'MISSION COMPLETE!');assert.equal(await evaluate(`document.querySelector('.arcade-outcome p').textContent`),'Tutti gli oggetti sono stati raccolti.');
+  assert.equal(await evaluate(`document.querySelector('.pickup-overlay').hidden`),true);assert.equal(await evaluate(`document.querySelector('.victory-message h2').textContent`),'MISSION COMPLETE!');assert.equal(await evaluate(`document.querySelector('.victory-message p').textContent`),'Finalmente Dottoressa!');
   assert.equal(await evaluate(`[...document.querySelectorAll('[data-direction],[data-arcade-pause]')].every(e=>e.disabled)`),true);
   assert.equal(await evaluate(`JSON.parse(document.querySelector('.arcade-board canvas').dataset.avatar).column`),1);assert.equal(await evaluate(`document.activeElement.matches('[data-arcade-reset]')`),true);
   if(w===390)await picture('arcade-final-item-collected.png');
   await request('LEFT');await evaluate(`window.dispatchEvent(new Event('blur'));document.querySelector('[data-arcade-resume]').click()`);await delay(300);assert.deepEqual(await motion(),state);assert.equal(await evaluate(`document.querySelector('.console-pause').hidden`),true);
   await layout();assert.deepEqual(await evaluate(`['.console-actions','.console-inventory'].map(s=>document.querySelector(s).getBoundingClientRect().y)`),geometry);
-  // The result banner must leave the entire avatar cell visible.
-  assert.equal(await evaluate(`(()=>{const e=document.querySelector('.arcade-outcome').getBoundingClientRect(),c=document.querySelector('.arcade-board canvas').getBoundingClientRect(),p=JSON.parse(document.querySelector('.virtual-console').dataset.game).final.position,tile=c.width/13,a={x:c.x+p.x*tile,y:c.y+p.y*tile};return e.bottom<=a.y||e.top>=a.y+tile||e.right<=a.x||e.left>=a.x+tile})()`),true);
   if(w===390)await picture('arcade-victory-placeholder.png');await reset();
   pass(`Ciclo reale completo, ordine variabile, cap, 4/4, stop definitivo, reset e no-scroll ${w}x${h}`);
  }

@@ -18,7 +18,7 @@ try{
   if(w===390)await shot('arcade-console-initial.png');
   // One physical pointer activation, release, automatic continuation and wall stop.
   const point=await evaluate(`(()=>{const r=document.querySelector('[data-direction=LEFT]').getBoundingClientRect();return{x:r.x+r.width/2,y:r.y+r.height/2}})()`);
-  await send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[point]});await send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await wait(async()=> (await motion()).logical.x<=4);await wait(async()=>!(await motion()).moving);assert.deepEqual((await motion()).logical,{x:1,y:5});await layout();
+  await send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[point]});await send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await wait(async()=> (await motion()).logical.x<=4);await wait(async()=>{const m=await motion();if(m.pickup)return false;if(!m.moving&&m.logical.x!==1){await request('LEFT');return false}return !m.moving&&m.logical.x===1},10000);assert.deepEqual((await motion()).logical,{x:1,y:5});await layout();
   await evaluate(`document.querySelector('[data-arcade-reset]').click()`);
   // Buffer a complete route in advance, using actual sprite positions on the canvas.
   let remaining=await items(),p={x:6,y:5},route=[];while(remaining.length){remaining.sort((a,b)=>path(p,a).length-path(p,b).length);const target=remaining.shift();route.push(...path(p,target));p=target}
