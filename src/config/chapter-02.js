@@ -34,3 +34,21 @@ export const arcadeOutcomeContent = Object.freeze({
   unlockedTitle: 'FINAL ITEM UNLOCKED!', unlockedText: 'Raccogli il tocco universitario!',
   victoryTitle: 'MISSION COMPLETE!', victoryText: 'Tutti gli oggetti sono stati raccolti.',
 });
+
+export const chapter02Results = Object.freeze({
+  label: 'CAPITOLO II',
+  title: 'Missione: Dottoressa',
+  subtitle: 'Seconda prova sperimentale',
+  outcome: 'PROVA SUPERATA',
+  text: 'La candidata ha dimostrato eccellenti capacità di orientamento, determinazione e una straordinaria predisposizione al raggiungimento dei propri obiettivi.',
+  summary: Object.freeze([
+    Object.freeze(['Oggetti recuperati', '4/4']),
+    Object.freeze(['Tocco universitario', 'Acquisito']),
+    Object.freeze(['Esito della prova', 'Superata']),
+  ]),
+  closing: 'La candidata è ufficialmente pronta per il prossimo capitolo.',
+  continue: 'CONTINUA',
+  proceed: 'PROSEGUI',
+  announcement: 'Capitolo II. Prova superata.',
+  previewComplete: 'Capitolo II completato.',
+});

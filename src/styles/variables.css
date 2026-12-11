@@ -1,4 +1,8 @@
 :root {
+  --duration-arcade-return-out: 600ms;
+  --duration-arcade-return-paper: 500ms;
+  --duration-arcade-return-reveal: 500ms;
+  --arcade-results-reveal-distance: 6px;
   --duration-pickup-enter: 200ms;
   --duration-pickup-hold: 1000ms;
   --duration-pickup-exit: 200ms;

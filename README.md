@@ -4,7 +4,7 @@ Web application per celebrare una laurea, pensata principalmente per smartphone 
 
 ## Stato attuale
 
-Gli STEP 01–06 hanno predisposto Design System, copertina, matricola, firma e apertura 3D. Lo STEP 07 integra il motore di navigazione e il salvataggio dei soli progressi. Lo STEP 08 sostituisce la pagina provvisoria con le quattro scene narrative definitive dell'introduzione. Lo STEP 09 attiva il Capitolo I: presentazione, quiz configurabile e verbale con timbro 30 e lode. Lo STEP 10.1 aggiunge la preview arcade isolata del Capitolo II; lo STEP 10.2 la estende con tre oggetti, spawn controllato, raccolta automatica e inventario; lo STEP 10.3 aggiunge console, movimento continuo e pausa; il 10.3.1 introduce il pickup overlay e il 10.4.2 integra l’avatar approvato con camminata direzionale e il 10.4.3 perfeziona la pixel art condivisa degli oggetti; il 10.5.1 introduce il tocco finale e la vittoria provvisoria; il 10.5.2 la sostituisce con la sequenza di laurea e l’avatar dettagliato. Le preview di Design System, navigazione e arcade sono riservate al development; i capitoli futuri restano indisponibili e non sono elencati nell'interfaccia.
+Gli STEP 01–06 hanno predisposto Design System, copertina, matricola, firma e apertura 3D. Lo STEP 07 integra il motore di navigazione e il salvataggio dei soli progressi. Lo STEP 08 sostituisce la pagina provvisoria con le quattro scene narrative definitive dell'introduzione. Lo STEP 09 attiva il Capitolo I: presentazione, quiz configurabile e verbale con timbro 30 e lode. Lo STEP 10.1 aggiunge la preview arcade isolata del Capitolo II; lo STEP 10.2 la estende con tre oggetti, spawn controllato, raccolta automatica e inventario; lo STEP 10.3 aggiunge console, movimento continuo e pausa; il 10.3.1 introduce il pickup overlay e il 10.4.2 integra l’avatar approvato con camminata direzionale e il 10.4.3 perfeziona la pixel art condivisa degli oggetti; il 10.5.1 introduce il tocco finale e la vittoria provvisoria; il 10.5.2 la sostituisce con la sequenza di laurea e l’avatar dettagliato; il 10.5.3 aggiunge il ritorno esplicito alla tesi e il verbale conclusivo del Capitolo II. Le preview di Design System, navigazione e arcade sono riservate al development; i capitoli futuri restano indisponibili e non sono elencati nell'interfaccia.
 
 ## Stack tecnologico
 
@@ -1131,3 +1131,63 @@ Superate tutte le 252 regressioni precedenti: copertina, matricola, firma, apert
 Ripetute le **1000 simulazioni dello spawn iniziale** e le **1000 partite logiche complete**: tutte valide, nessun fallback finale; invariati percorso ottimale iniziale medio 23,619 tile, distanza media del tocco 11,966 e percorso completo medio 36,499 tile. Gli hash confermano che entrambi i PNG approvati, mappa/BFS, spawner iniziale/finale, movimento e sprite condivisi sono inalterati. I 57 screenshot storici sono stati ripristinati e confrontati byte per byte con quelli iniziali.
 
 Nessun errore JavaScript/console nelle esecuzioni conclusive. Verificata anche l'assenza del componente e dei testi della nuova preview nei bundle JS/CSS di produzione; il PNG rimane una risorsa statica locale in `public/`. Nessuna nuova dipendenza, modifica GitHub o commit automatico. I server e i browser temporanei di verifica sono stati chiusi; nessun processo preesistente dell'utente è stato arrestato. Le verifiche emulate non equivalgono a prove su Safari iOS, Chrome Android o screen reader reali.
+
+## Ritorno alla tesi — STEP 10.5.3
+
+La vittoria logica del modello rimane `COMPLETED`. Dopo la sequenza approvata di **4000 ms**, `arcade-outcome` rende disponibile **CONTINUA** nell'area dei comandi della console. La figura con il tocco e il messaggio finale rimangono visibili fino a un'attivazione intenzionale; non c'è avanzamento automatico. Il pulsante occupa una posizione riservata, fuori dallo schermo, senza modificare la geometria della sequenza o coprire avatar e inventario.
+
+### Architettura e stati
+
+- `chapters/chapter-02/arcade-presentation.js`: stato narrativo indipendente dal DOM e dal modello arcade. Il predicato `isCompleted` impedisce avanzamenti prima della vittoria.
+- `components/arcade-outcome/`: coordina overlay esistente, Continua, ritorno alla tesi e callback; non aggiorna movimento, raccolte o persistenza.
+- `animations/arcade-return-animation.js`: unica timeline finita del ritorno; avviata soltanto dopo la conclusione della timeline di vittoria.
+- `chapters/chapter-02/chapter-02-results.js` e `.css`: componente accademico dedicato, costruito sul renderer `inside-page` già utilizzato dal verbale del Capitolo I. Diploma e alloro SVG originali sono soltanto un ornamento, senza grafica arcade.
+- `config/chapter-02.js`: `chapter02Results` centralizza i testi, le tre righe del riepilogo, le etichette delle azioni e il feedback esclusivo della preview.
+
+Flusso di presentazione: **GAMEPLAY → VICTORY_ANIMATION → VICTORY_READY → RETURN_TRANSITION → CHAPTER_RESULTS**. Le fasi interne DARKEN/ZOOM/CAP_START/... della vittoria restano invariate. Ogni transizione viene accettata soltanto dallo stato precedente; doppi click o callback tardive non possono saltare fasi o ripetere il completamento. `victory` resta l'evento unico del modello; la conclusione narrativa è distinta.
+
+### Timeline e verbale
+
+| Intervallo | Comportamento |
+| --- | --- |
+| 0–600 ms | Dissolvenza della console, subito esclusa dall'interazione con `inert` |
+| 600–1100 ms | Console nascosta; comparsa della carta avorio |
+| 1100–1600 ms | Reveal coordinato di intestazione, titolo, simbolo, esito, testo, riepilogo e azioni |
+
+I token `--duration-arcade-return-out`, `--duration-arcade-return-paper` e `--duration-arcade-return-reveal` in `variables.css` definiscono **600 + 500 + 500 ms**. Il reveal distribuisce 300 ms per elemento su un intervallo di stagger di 200 ms; la durata complessiva resta 1600 ms. Lo spostamento verticale è di 6 CSS px, configurato da `--arcade-results-reveal-distance`.
+
+La pagina presenta CAPITOLO II, Missione: Dottoressa, Seconda prova sperimentale, PROVA SUPERATA e i testi richiesti. Il riepilogo semantico `dl` mostra Oggetti recuperati — 4/4, Tocco universitario — Acquisito, Esito della prova — Superata. Non compaiono classifiche, tempi, anticipazioni o destinazioni future. Prosegui e il reset della preview sono accessibili al termine del reveal.
+
+### Callback e preview
+
+`createArcadeOutcome(..., { onChapterComplete })` emette `{ chapterId: 'chapter-02', status: 'completed' }` **una sola volta per partita**, soltanto dopo COMPLETED, ritorno concluso e pressione di PROSEGUI. Il callback non scrive nello storage e non sblocca capitoli. La preview accetta lo stesso hook tramite `mountArcadePreview(root, { onChapterComplete })`; mostra “Capitolo II completato.” e mantiene Ricomincia. Il collegamento alla navigazione principale resta riservato allo STEP 10.6.
+
+URL development: **http://localhost:5173/?arcade=1**, dopo `npm run dev`. Il percorso completo richiede le raccolte reali e non espone scorciatoie di vittoria. La preview e il verbale restano esclusi dai bundle dell'esperienza principale.
+
+### Accessibilità, reset e lifecycle
+
+Al termine della vittoria il focus passa a Continua; dopo il ritorno raggiunge il titolo del verbale. La console è `inert` e `aria-hidden` durante l'uscita e poi `hidden`; i suoi controlli non restano raggiungibili. Il nuovo verbale resta inerte fino al termine del reveal. Una live region nella pagina accademica comunica l'esito e, successivamente, il completamento narrativo: non duplica l'annuncio dell'evento victory.
+
+Con movimento ridotto Continua rimane un'azione esplicita, ma apre direttamente il verbale. Un cambio della preferenza durante il ritorno stabilizza il risultato. Non ci sono focus trap o animazioni perpetue. L'area usa viewport dinamica, safe area, massimo 480 px e target di almeno 44 px; lo scrolling necessario al testo ingrandito resta consentito.
+
+Il reset sposta il medesimo pulsante Ricomincia dalla pagina risultati alla console, invalida la generazione della transizione e ripristina la partita secondo il controller esistente. Funziona anche se invocato durante animazione o ritorno; i controlli visuali sono temporaneamente disabilitati durante le sequenze. Destroy interrompe timeline, listener e callback. HMR rimonta una nuova partita senza progressi arcade salvati. Visibility hidden/freeze/blur sospendono il ritorno e il rientro riprende soltanto la presentazione: il modello rimane COMPLETED e il movimento non viene riattivato. La transizione usa geometria fluida, quindi un resize non richiede coordinate di partenza nuove.
+
+### Verifiche e screenshot
+
+Test aggiunti: `tests/arcade-presentation.test.js`, `tests/browser/chapter-02-results.mjs`, `chapter-02-results-components.mjs`, `chapter-02-results-lifecycle.mjs`, `chapter-02-results-accessibility.mjs` e `chapter-02-results-hmr.mjs`. La suite principale raccoglie realmente tutti gli oggetti nelle sei viewport; le prove isolate del componente verificano reset nelle fasi OUT/PAPER/REVEAL, sospensione, resize, cambio del movimento ridotto e destroy. Il controllo aggiuntivo di accessibilità misura contrasto, layout shift, ordine di Tab, esclusione dei controlli nascosti e testo al 200%. Ricomincia entra nel verbale quando la carta è ancora invisibile, prima del reveal dei pulsanti. I controlli HMR vanno eseguiti isolati, dopo le altre suite development, e ripristinano esattamente il modulo originale.
+
+Screenshot a 390 × 844: [Continua](docs/screenshots/arcade-victory-continue.png), [ritorno](docs/screenshots/arcade-return-transition.png), [verbale](docs/screenshots/chapter-02-results-mobile.png), [completamento preview](docs/screenshots/chapter-02-completed-preview.png). Gli screenshot storici sono conservati.
+
+Limiti: verifiche browser emulate tramite Chrome/CDP, senza Safari iOS, Chrome Android e screen reader fisici. Il Capitolo II rimane indisponibile nella storia; non sono introdotti persistenza della partita, Capitolo III o altre funzionalità dello STEP 10.6.
+
+### Risultati STEP 10.5.3
+
+Verifiche concluse il **10 dicembre 2026**: **110/110 test unitari**, **288 controlli browser/CDP**, build di produzione, controllo sintattico di **113 file JavaScript** e `git diff --check` superati. I 270 controlli browser precedenti sono stati rieseguiti; l'asserzione del focus dopo la vittoria ora richiede Continua, che diventa l'azione primaria.
+
+I **18 controlli browser nuovi** comprendono 8 verifiche del percorso reale e dei contenuti nelle sei viewport, 5 prove isolate di lifecycle della presentazione, 2 verifiche di accessibilità/reset reale, un freeze sul fixture compilato senza client Vite e 2 HMR effettivi nei nuovi stati. Verificati: pulsante assente prima della vittoria, permanenza dell'avatar, attivazione tramite tastiera, callback unico, persistenza invariata, console nascosta non focalizzabile, reset nelle tre fasi di ritorno, movimento ridotto, resize, sospensione e destroy. La misura del ritorno a **390 × 844** rileva **CLS 0**; contrasto dei testi e del pulsante primario almeno **4,5:1**, ordine di Tab corretto e controlli raggiungibili anche con testo al 200%. Le sei viewport ordinarie non presentano scrolling né elementi richiesti fuori dalla viewport.
+
+Le regressioni comprendono copertina, matricola, firma, apertura 3D, navigazione, introduzione, quiz e sua persistenza in development/produzione, arcade, raccolta, console, pickup, avatar, sprite, vittoria, lifecycle e HMR. Alcune esecuzioni dell'introduzione e della persistenza development si sono interrotte per timeout dell'harness CDP; Chrome headless ha segnalato errori del display link/backend grafico. Le suite sono state ripetute con asserzioni invariate; introduzione e quiz hanno completato le prove con rendering software (`--disable-gpu --disable-gpu-vsync`), e la persistenza development è passata alla ripetizione. I log delle esecuzioni interrotte sono conservati separatamente dai risultati conclusivi. Non sono stati modificati il codice delle scene interessate o i loro criteri di verifica.
+
+Ripetute **1000 simulazioni dello spawn iniziale** e **1000 partite logiche complete**: tutte valide, nessun fallback, percorso ottimale iniziale medio 23,619 tile, distanza finale media 11,966 e percorso completo medio 36,499 tile. Gli hash confermano che modelli arcade, mappa/BFS, spawn, movimento, renderer, sprite, avatar, console e timeline/configurazione della vittoria da 4000 ms sono inalterati. I moduli temporaneamente modificati dalle prove HMR sono stati ripristinati esattamente.
+
+Revisionati i quattro screenshot nuovi a 390 × 844; i **62 screenshot storici** sono stati ripristinati e verificati byte per byte. Confermata l'esclusione del verbale e della nuova transizione dai bundle JS/CSS di produzione. Nessuna nuova dipendenza, modifica GitHub, persistenza arcade o commit automatico. I processi temporanei usati per le verifiche sono stati chiusi; nessun development server preesistente dell'utente è stato arrestato. Rimane il limite delle verifiche emulate, senza dispositivi o screen reader reali.

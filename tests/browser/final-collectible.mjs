@@ -21,7 +21,7 @@ try{
   assert.equal(await capState(),'COLLECTED');assert.equal(await evaluate(`document.querySelector('.inventory-counter').textContent`),'4/4');
   assert.equal(await evaluate(`document.querySelector('.pickup-overlay').hidden`),true);assert.equal(await evaluate(`document.querySelector('.victory-message h2').textContent`),'MISSION COMPLETE!');assert.equal(await evaluate(`document.querySelector('.victory-message p').textContent`),'Finalmente Dottoressa!');
   assert.equal(await evaluate(`[...document.querySelectorAll('[data-direction],[data-arcade-pause]')].every(e=>e.disabled)`),true);
-  assert.equal(await evaluate(`JSON.parse(document.querySelector('.arcade-board canvas').dataset.avatar).column`),1);assert.equal(await evaluate(`document.activeElement.matches('[data-arcade-reset]')`),true);
+  assert.equal(await evaluate(`JSON.parse(document.querySelector('.arcade-board canvas').dataset.avatar).column`),1);assert.equal(await evaluate(`document.activeElement.matches('[data-arcade-continue]')`),true);
   if(w===390)await picture('arcade-final-item-collected.png');
   await request('LEFT');await evaluate(`window.dispatchEvent(new Event('blur'));document.querySelector('[data-arcade-resume]').click()`);await delay(300);assert.deepEqual(await motion(),state);assert.equal(await evaluate(`document.querySelector('.console-pause').hidden`),true);
   await layout();assert.deepEqual(await evaluate(`['.console-actions','.console-inventory'].map(s=>document.querySelector(s).getBoundingClientRect().y)`),geometry);
