@@ -52,3 +52,21 @@ export const chapter02Results = Object.freeze({
   announcement: 'Capitolo II. Prova superata.',
   previewComplete: 'Capitolo II completato.',
 });
+
+export const chapter02Introduction = Object.freeze({
+  id: 'chapter-02-01', label: 'CAPITOLO II', section: 'Seconda prova sperimentale',
+  title: 'Missione: Dottoressa',
+  text: 'Superata brillantemente la prima prova, la candidata è ora chiamata a dimostrare le proprie capacità di orientamento, determinazione e perseveranza.\n\nAll\'interno del labirinto sono nascosti alcuni oggetti indispensabili per il raggiungimento del suo ultimo obiettivo.',
+  closing: 'Riuscirà la candidata a completare la missione?',
+  illustration: 'console', pageNumber: '', position: '1 / 2',
+  navigation: Object.freeze({ nextLabel: 'INIZIA LA PROVA', previous: true }),
+});
+
+export const chapterIndexContent = Object.freeze({
+  label: 'INDICE DELLA TESI', title: 'Il percorso svolto',
+  completed: 'Completato', available: 'Disponibile',
+  introductionCompleted: 'Completata',
+  next: 'Il prossimo capitolo non è ancora disponibile.',
+  back: 'Indietro', index: 'Indice',
+  titles: Object.freeze({ introduction: 'Introduzione', 'chapter-01': "Capitolo I — L’ultimo esame", 'chapter-02': 'Capitolo II — Missione: Dottoressa' }),
+});

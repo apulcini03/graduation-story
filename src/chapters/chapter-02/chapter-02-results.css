@@ -39,6 +39,7 @@
   padding: 0;
 }
 .chapter-02-results p { margin: 0; }
+.chapter-02-results button[hidden] { display: none; }
 .chapter-02-results .inside-page__label { font-size: var(--font-size-label); }
 .chapter-02-results .inside-page__title {
   max-width: none;

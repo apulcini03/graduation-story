@@ -4,6 +4,8 @@ Web application per celebrare una laurea, pensata principalmente per smartphone 
 
 ## Stato attuale
 
+Lo **STEP 10.6 completa lo STEP 10**: il Capitolo II è integrato nella storia dopo il quiz, con un’unica implementazione condivisa con la preview e checkpoint narrativi nel servizio di progressione esistente. Le sezioni dei sottostep riportate più avanti sono una cronologia: i precedenti vincoli di esclusione del gioco dalla produzione e di assenza di checkpoint sono superati da questa integrazione. Il Capitolo III rimane non disponibile.
+
 Gli STEP 01–06 hanno predisposto Design System, copertina, matricola, firma e apertura 3D. Lo STEP 07 integra il motore di navigazione e il salvataggio dei soli progressi. Lo STEP 08 sostituisce la pagina provvisoria con le quattro scene narrative definitive dell'introduzione. Lo STEP 09 attiva il Capitolo I: presentazione, quiz configurabile e verbale con timbro 30 e lode. Lo STEP 10.1 aggiunge la preview arcade isolata del Capitolo II; lo STEP 10.2 la estende con tre oggetti, spawn controllato, raccolta automatica e inventario; lo STEP 10.3 aggiunge console, movimento continuo e pausa; il 10.3.1 introduce il pickup overlay e il 10.4.2 integra l’avatar approvato con camminata direzionale e il 10.4.3 perfeziona la pixel art condivisa degli oggetti; il 10.5.1 introduce il tocco finale e la vittoria provvisoria; il 10.5.2 la sostituisce con la sequenza di laurea e l’avatar dettagliato; il 10.5.3 aggiunge il ritorno esplicito alla tesi e il verbale conclusivo del Capitolo II. Le preview di Design System, navigazione e arcade sono riservate al development; i capitoli futuri restano indisponibili e non sono elencati nell'interfaccia.
 
 ## Stack tecnologico
@@ -1191,3 +1193,165 @@ Le regressioni comprendono copertina, matricola, firma, apertura 3D, navigazione
 Ripetute **1000 simulazioni dello spawn iniziale** e **1000 partite logiche complete**: tutte valide, nessun fallback, percorso ottimale iniziale medio 23,619 tile, distanza finale media 11,966 e percorso completo medio 36,499 tile. Gli hash confermano che modelli arcade, mappa/BFS, spawn, movimento, renderer, sprite, avatar, console e timeline/configurazione della vittoria da 4000 ms sono inalterati. I moduli temporaneamente modificati dalle prove HMR sono stati ripristinati esattamente.
 
 Revisionati i quattro screenshot nuovi a 390 × 844; i **62 screenshot storici** sono stati ripristinati e verificati byte per byte. Confermata l'esclusione del verbale e della nuova transizione dai bundle JS/CSS di produzione. Nessuna nuova dipendenza, modifica GitHub, persistenza arcade o commit automatico. I processi temporanei usati per le verifiche sono stati chiusi; nessun development server preesistente dell'utente è stato arrestato. Rimane il limite delle verifiche emulate, senza dispositivi o screen reader reali.
+
+
+## STEP 10.6 — Capitolo II integrato, checkpoint e verifica finale
+
+### Architettura e accesso
+
+`chapter-02.js` espone la pagina introduttiva e l’adattatore tra il motore di navigazione e `createArcadeExperience()` (`arcade-experience.js`). Quest’ultimo contiene il montaggio condiviso di console, modello, controller, renderer, inventario, pickup, presentazione della vittoria e verbale. `arcade-preview.js` è ora un involucro development con Ricomincia e debug: non esiste una seconda implementazione del gioco. La storia non crea reset, output tecnici o scorciatoie di vittoria.
+
+Il registro conserva `chapter-02-01` come ID stabile dell’introduzione e aggiunge `chapter-02-game` per l’intero ciclo interattivo. La seconda prova è raggiungibile soltanto passando dal verbale del Capitolo I; il quiz deve risultare effettivamente confermato nel suo servizio di progressione. Un record del quiz mancante o corrotto revoca gli sblocchi successivi, preservando l’introduzione. Gli ID e i progressi validi degli STEP 07–09 restano compatibili.
+
+La pagina introduttiva riutilizza il componente narrativo, le animazioni SVG e i font delle pagine interne. I contenuti richiesti, l’illustrazione originale della console e l’azione INIZIA LA PROVA sono configurati in `src/config/chapter-02.js` e `src/chapters/introduction/illustrations.js`. Non viene rivelata la natura dell’obiettivo finale. La transizione usa il medesimo `page-transition.js`: **400 ms** per l’uscita accademica, **400 ms** di sfondo arcade e **400 ms** di reveal console. `arcade-entry-animation.js` aggiunge i tween alla timeline coordinata; il controller si attiva soltanto al termine. I tre token `--duration-arcade-entry-*` vengono letti in ms o s, anche dopo la minificazione CSS di produzione.
+
+Le sequenze approvate restano invariate: **250 ms/tile**, pickup **200 + 1000 + 200 ms**, vittoria **4000 ms**, ritorno al verbale **1600 ms**. Con movimento ridotto l’ingresso e il ritorno sono immediati e i checkpoint della vittoria mostrano direttamente il risultato definitivo.
+
+### Persistenza: checkpoint, non salvataggio della partita
+
+Si usa ancora **`graduation-story:progress:v1`**, schema generale versione 1, con un’estensione opzionale e autonomamente versionata:
+
+```json
+{
+  "version": 1,
+  "currentScene": "chapter-02-game",
+  "completed": ["cover", "introduction-01", "introduction-02", "introduction-03", "introduction-04", "chapter-01-01", "chapter-01-quiz", "chapter-01-result", "chapter-02-01"],
+  "unlocked": ["cover", "introduction-01", "introduction-02", "introduction-03", "introduction-04", "chapter-01-01", "chapter-01-quiz", "chapter-01-result", "chapter-02-01", "chapter-02-game"],
+  "status": "in-progress",
+  "chapterStates": { "chapter-02": { "version": 1, "checkpoint": "VICTORY_READY" } }
+}
+```
+
+| Checkpoint | Momento di registrazione | Ripristino |
+| --- | --- | --- |
+| INTRODUCTION | Accesso alla pagina introduttiva | Pagina accademica con Inizia la prova |
+| GAMEPLAY | Ingresso nel minigioco | Nuova partita valida, inventario 0/3 |
+| VICTORY_READY | Raccolta reale del tocco, prima della presentazione | Avatar dettagliato, tocco indossato, 4/4 e Continua; nessun nuovo evento victory |
+| CHAPTER_RESULTS | Ritorno accademico completato | Verbale direttamente disponibile |
+| COMPLETED | Pressione di Prosegui | Indice con Capitolo II completato |
+
+`chapter-02-checkpoint.js` valida e normalizza l’estensione; la navigazione ammette soltanto avanzamenti coerenti e riserva COMPLETED a `completeScene()`. Le estensioni assenti o incompatibili vengono ricostruite dai soli ID già validati; dati aggiuntivi non autorizzati sono eliminati dalla whitelist. Un checkpoint impossibile non apre un capitolo bloccato. Non vengono salvati nomi, matricola, risposte, coordinate, direzioni, spawn o stato per-frame. Il quiz mantiene la sua chiave versionata esistente; non esiste una chiave arcade separata.
+
+`model.restoreCompleted()` è un percorso esplicito, valido soltanto prima dell’avvio e per checkpoint conclusivi: ricostruisce inventario completo e stato logico COMPLETED senza movimenti, raccolte simulate o emissione di victory. `arcade-presentation.restore()` e `outcome.restore()` ripristinano separatamente la presentazione. Il caricamento tardivo dell’immagine dettagliata aggiorna anche la vittoria statica recuperata. Un refresh durante il ritorno non ancora concluso recupera l’ultimo checkpoint confermato, VICTORY_READY. Storage negato mantiene l’esperienza in memoria, senza impedire l’avanzamento. Il reset iniziale elimina soltanto le chiavi del progetto.
+
+### Completamento, consultazione e lifecycle
+
+L’evento `victory` mantiene il suo significato logico. Il callback `onChapterComplete({ chapterId: 'chapter-02', status: 'completed' })` completa invece la scena narrativa soltanto dopo Prosegui, una sola volta. Il motore conserva tutti i progressi precedenti e rende il Capitolo III idoneo ma **non disponibile**. Non viene renderizzata una pagina vuota né creata una destinazione fittizia.
+
+Poiché il progetto non aveva un indice, `chapter-index.js` fornisce una conclusione accademica minimale con i soli capitoli implementati e sbloccati. Le selezioni passano attraverso `navigation.goTo()`, che rifiuta scene indisponibili o non sbloccate. Il Capitolo II già completato si consulta dal verbale; Prosegui non emette nuovamente il callback e Indice consente di tornare alla situazione completata. Nessun nuovo motore di routing o archivio.
+
+Indietro permette di uscire dalla console senza salvare movimenti; al rientro una partita incompleta ricomincia, mentre una vittoria conserva il checkpoint. `scene-container` invalida il contesto uscente prima della transizione, per impedire scritture e callback obsolete; il controller viene sospeso all’uscita e distrutto al cambio scena. Anche il passaggio interno all’indice distrugge renderer, sottoscrizioni, timeline, listener e controlli arcade. Visibility/freeze conserva le regole già approvate: gameplay richiede ripresa intenzionale, presentazioni concluse logicamente riprendono soltanto la propria timeline. HMR usa lo stesso ripristino dei checkpoint dopo il reload, senza duplicare istanze.
+
+### Deployment e verifiche riproducibili
+
+Gli asset locali usano `import.meta.env.BASE_URL`, incluso l’avatar 32 px e lo stemma della copertina; avatar dettagliato e font restano locali. La stessa build funziona sotto `/graduation-story-test/`, senza URL specifici di localhost nel codice applicativo. È una verifica locale, non un deployment. In produzione viene incluso il gioco condiviso, mentre moduli e controlli delle tre preview rimangono esclusi tramite `import.meta.env.DEV`.
+
+URL dopo `npm run dev`: esperienza principale `http://localhost:5173/`, Design System `?design=1`, navigazione `?navigation=1`, arcade `?arcade=1` (debug opzionale `&debug=1`). La preview arcade non legge né scrive i progressi della storia. La preview navigazione mantiene la propria chiave isolata.
+
+Oltre ai comandi e alle regressioni dei sottostep precedenti, le nuove suite sono:
+
+```sh
+node --test
+node tests/browser/chapter-02-story.mjs
+node tests/browser/chapter-02-checkpoints.mjs
+node tests/browser/chapter-02-navigation-lifecycle.mjs
+node tests/browser/chapter-02-accessibility.mjs
+node tests/browser/chapter-02-storage-denied.mjs
+NATIVE_STORY=1 NATIVE_PORT=5176 node tests/browser/native-fixture.mjs
+node tests/browser/chapter-02-story-lifecycle.mjs
+node tests/browser/chapter-02-story-hmr.mjs
+npm run build -- --base=/graduation-story-test/ --outDir=/tmp/graduation-story-base
+```
+
+Le suite CDP richiedono Chrome isolato con porta 9223 (configurabile con `ARCADE_CDP`); la suite E2E accetta `STORY_URL` e `STORY_SCREENSHOTS=0`. Il fixture nativo evita i reload del client Vite durante freeze reali. Eseguire HMR isolatamente e soltanto dopo le altre suite development: modifica temporaneamente il modulo condiviso, poi ne ripristina esattamente il contenuto.
+
+Il percorso E2E non precarica progressi: compila realmente la copertina, attende matricola/firma/apertura, percorre l’introduzione, conferma tutti i quesiti e raccoglie realmente gli oggetti tramite il D-pad. I test checkpoint usano invece record coerenti del Capitolo I per isolare ripristino e sei viewport; non sono conteggiati come sostituti del percorso completo. Il driver osserva soltanto il rendering Canvas per pianificare i comandi e non chiama API di vittoria o raccolta artificiali. Sono misurati documento, bounding box, controlli, fasi intermedie e pixel della carta, non soltanto l’assenza di scrollbar.
+
+Screenshot integrati a 390 × 844: [introduzione](docs/screenshots/chapter-02-intro-mobile.png), [gameplay](docs/screenshots/chapter-02-integrated-gameplay.png), [vittoria](docs/screenshots/chapter-02-integrated-victory.png), [verbale](docs/screenshots/chapter-02-integrated-results.png), [indice completato](docs/screenshots/chapter-02-navigation-completed.png). Le immagini storiche sono conservate.
+
+Restano esclusi contenuti del Capitolo III, salvataggi delle singole partite, audio e deployment. Le verifiche Chrome/CDP emulate non certificano Safari iOS, Chrome Android o screen reader su dispositivi fisici.
+
+
+### Risultati delle verifiche STEP 10.6 — 11 dicembre 2026
+
+- **121/121 test unitari** superati, inclusi 11 nuovi test di integrazione, progressione, checkpoint, migrazione, storage negato, ripristino silenzioso e idempotenza.
+- **1000/1000 spawn iniziali validi**, nessun fallback: percorso ottimale di raccolta minimo 20, medio **23,619**, massimo 33 tile.
+- **1000/1000 partite logiche valide**, nessun fallback finale: distanza del tocco minima 10, media **11,966**, massima 16 tile. Strategia simulata: oggetto iniziale non raccolto più vicino, percorsi BFS stabili e raccolte automatiche, poi percorso minimo al tocco. Percorso totale minimo 30, medio **36,499**, massimo 52 tile; tempo di solo movimento a 250 ms/tile: 7,5 / **9,12475** / 13 secondi. Questi tempi escludono reveal, pause e decisioni e non stimano la durata reale di una partita umana.
+- E2E completo reale a **390 × 844**, sia development sia produzione sotto `/graduation-story-test/`: copertina, matricola, firma, apertura, quattro pagine introduttive, cinque quesiti, 30 e lode, Capitolo II, quattro raccolte, laurea, Continua, verbale, Prosegui, indice completato e refresh. Sei gruppi di asserzioni per esecuzione; il controllo del layout shift in development resta sotto 0,01.
+- **17 controlli checkpoint/layout**: percorso arcade reale nelle sei viewport, refresh prima/durante/dopo gameplay e vittoria, durante ritorno, nel verbale e dopo completamento; consultazione, movimento ridotto, quiz corrotto e reset selettivo.
+- **4 controlli lifecycle nativo della storia**, **4 controlli di navigazione/cleanup**, un controllo dedicato di focus/target/albero accessibile e un percorso completo con LocalStorage totalmente negato. Indice leggibile senza overflow orizzontale anche con testo al 200%; lo scrolling accessibile resta consentito.
+- Build root e build con base path completate. Verificati caricamento dei due avatar, stemma SVG, font WOFF2 e moduli dal prefisso corretto; gioco condiviso presente in produzione, controlli delle preview esclusi.
+
+Durante la verifica sono emersi e sono stati corretti due problemi dell’integrazione: interpretazione dei token minificati `.4s` nella nuova transizione e sovrapposizione dello sfondo arcade alla carta del verbale. La transizione corretta misura circa **1,23 s** sia in development sia in produzione; un controllo dei pixel dello screenshot ora verifica esplicitamente che la carta sia realmente visibile.
+
+Una prima esecuzione dell’apertura è terminata per timeout dell’harness di tracciatura (14 s); la ripetizione integrale isolata ha superato 22 controlli, senza modifiche alla copertina o alle asserzioni. Una prova HMR del verbale ha avuto un **timeout CDP `Page.captureScreenshot` (45 s)** ed è stata ripetuta su un browser separato. I risultati interrotti sono mantenuti separati da quelli conclusivi. Il driver dei nuovi E2E è stato corretto per separare i comandi del quiz su frame distinti e osservare correttamente il movimento ridotto discreto; non sono stati rimossi i blocchi anti doppio invio o alterate le regole del gioco.
+
+
+Conclusione: **333 controlli browser/CDP superati** (288 regressioni precedenti + 45 nuovi gruppi di verifica). I nuovi controlli includono 6 HMR reali nei checkpoint della storia; i 9 HMR delle preview sono stati rieseguiti. La ripetizione del verbale dopo il timeout CDP è passata con entrambe le asserzioni HMR. I tentativi interrotti non sono inclusi nel totale.
+
+Superati inoltre controllo sintattico di **131 file JavaScript/MJS**, `git diff --check` e verifica degli hash di 11 file protetti: mappa, spawn iniziale/finale, movimento/game loop, sprite, asset avatar, console CSS e timeline/configurazione di vittoria. I 5 moduli toccati temporaneamente dai test HMR sono stati ripristinati esattamente. Revisionati visivamente i 5 screenshot integrati; **66 immagini storiche** conservate byte per byte.
+
+Chiusi tutti i server e browser temporanei avviati per i test e verificate le porte libere; nessun server preesistente dell’utente arrestato. Nessuna nuova dipendenza, modifica GitHub, pubblicazione o commit. STEP 10 completato; nessun contenuto dello STEP 11 implementato.
+
+### File creati e modificati nello STEP 10.6
+
+Creati:
+
+```text
+docs/screenshots/chapter-02-integrated-gameplay.png
+docs/screenshots/chapter-02-integrated-results.png
+docs/screenshots/chapter-02-integrated-victory.png
+docs/screenshots/chapter-02-intro-mobile.png
+docs/screenshots/chapter-02-navigation-completed.png
+src/animations/arcade-entry-animation.js
+src/chapters/chapter-02/arcade-experience.js
+src/chapters/chapter-02/chapter-02-checkpoint.js
+src/chapters/chapter-02/chapter-02.css
+src/chapters/chapter-02/chapter-02.js
+src/chapters/chapter-02/chapter-index.js
+tests/browser/arcade-production-contract.mjs
+tests/browser/chapter-02-accessibility.mjs
+tests/browser/chapter-02-checkpoints.mjs
+tests/browser/chapter-02-fixture.mjs
+tests/browser/chapter-02-navigation-lifecycle.mjs
+tests/browser/chapter-02-storage-denied.mjs
+tests/browser/chapter-02-story-hmr.mjs
+tests/browser/chapter-02-story-lifecycle.mjs
+tests/browser/chapter-02-story.mjs
+tests/browser/story-arcade-journey.mjs
+tests/browser/story-first-chapter.mjs
+tests/chapter-02-integration.test.js
+tests/helpers/chapter-02-progress.js
+```
+
+Modificati:
+
+```text
+README.md
+src/animations/page-transition.js
+src/chapters/chapter-02/arcade-avatar.js
+src/chapters/chapter-02/arcade-collectibles.js
+src/chapters/chapter-02/arcade-controller.js
+src/chapters/chapter-02/arcade-model.js
+src/chapters/chapter-02/arcade-presentation.js
+src/chapters/chapter-02/chapter-02-results.css
+src/chapters/cover/cover-view.js
+src/chapters/introduction/illustrations.js
+src/components/arcade-outcome/arcade-outcome.js
+src/components/arcade-preview/arcade-preview.js
+src/components/inventory/inventory.js
+src/components/scene-container/scene-container.js
+src/components/victory-overlay/victory-overlay.js
+src/config/chapter-02.js
+src/config/chapters.js
+src/services/navigation.js
+src/services/progress.js
+src/services/story.js
+src/styles/variables.css
+tests/browser/arcade.mjs
+tests/browser/collectibles.mjs
+tests/browser/console.mjs
+tests/browser/native-fixture.mjs
+tests/browser/quiz.mjs
+tests/introduction.test.js
+```

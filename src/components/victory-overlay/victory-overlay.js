@@ -12,7 +12,7 @@ export function createVictoryOverlay(screen,{onBusy=()=>{},announce=()=>{}}={}) 
  const a=victoryConfig.anchor;hat.style.left=`${a.x*100}%`;hat.style.top=`${a.y*100}%`;hat.style.width=`${a.width*100}%`;hat.style.transform=`translate(-50%,-${a.capOriginY*100}%) rotate(${a.tilt}deg)`;
  drawCollectible(hat.querySelector('canvas').getContext('2d'),'cap',0,0,spriteColors(screen),32);
  const image=new Image(),fallback=new Image(),media=matchMedia('(prefers-reduced-motion: reduce)'),events=new AbortController();
- let dead=false,active=false,sequence,hiddenAvatar=false,status='LOADING',generation=0,finished=false,usingFallback=false,fallbackRequested=false;
+ let dead=false,active=false,sequence,hiddenAvatar=false,status='LOADING',generation=0,finished=false,usingFallback=false,fallbackRequested=false,restoring=false;
  function paint(force=false){
   if(dead||(active&&!force))return;const ctx=avatar.getContext('2d');
   const detailed=status==='READY'&&!usingFallback;
@@ -22,7 +22,7 @@ export function createVictoryOverlay(screen,{onBusy=()=>{},announce=()=>{}}={}) 
   element.dataset.asset=usingFallback?'FALLBACK':status;
  }
  function ensureFallback(){if(!fallbackRequested){fallbackRequested=true;fallback.src=assetURL(avatarConfig.src.replace(/^\//,''));}}
- image.onload=()=>{if(dead)return;status=validVictoryAsset(image)?'READY':'FALLBACK';if(status==='FALLBACK')ensureFallback();paint()};image.onerror=()=>{if(dead)return;status='FALLBACK';ensureFallback();paint()};
+ image.onload=()=>{if(dead)return;status=validVictoryAsset(image)?'READY':'FALLBACK';if(status==='FALLBACK')ensureFallback();if(restoring)usingFallback=status!=='READY';paint(restoring)};image.onerror=()=>{if(dead)return;status='FALLBACK';ensureFallback();paint()};
  fallback.onload=()=>paint(active&&usingFallback);fallback.onerror=()=>{if(!dead)element.dataset.fallback='unavailable'};
  image.src=assetURL(victoryConfig.asset);
  function suspend(){if(active&&!finished){sequence?.pause();element.dataset.suspended='true'}}
@@ -30,14 +30,14 @@ export function createVictoryOverlay(screen,{onBusy=()=>{},announce=()=>{}}={}) 
  document.addEventListener('visibilitychange',()=>document.hidden?suspend():resume(),{signal:events.signal});document.addEventListener('freeze',suspend,{signal:events.signal});document.addEventListener('resume',resume,{signal:events.signal});window.addEventListener('blur',suspend,{signal:events.signal});window.addEventListener('focus',resume,{signal:events.signal});window.addEventListener('pagehide',suspend,{signal:events.signal});window.addEventListener('pageshow',resume,{signal:events.signal});
  let previousSize='';const observer=new ResizeObserver(()=>{const size=screen.clientWidth+'x'+screen.clientHeight;if(previousSize&&previousSize!==size&&active){paint(true);if(!finished)sequence?.finish();}previousSize=size});observer.observe(screen);
  const reduced=()=>{if(active&&!finished&&media.matches)sequence?.finish()};media.addEventListener('change',reduced);
- function reset(){generation++;active=false;finished=false;usingFallback=false;element.dataset.suspended='false';sequence?.kill();sequence=null;element.hidden=true;for(const n of[figure,shade,hat.querySelector('canvas'),message,stars]){n.style.transform='';n.style.opacity='';}element.dataset.phase='IDLE';if(hiddenAvatar){screen.querySelector('.arcade-board canvas')?.classList.remove('victory-board-hidden');hiddenAvatar=false}onBusy(false)}
+ function reset(){generation++;active=false;finished=false;usingFallback=false;restoring=false;element.dataset.suspended='false';sequence?.kill();sequence=null;element.hidden=true;for(const n of[figure,shade,hat.querySelector('canvas'),message,stars]){n.style.transform='';n.style.opacity='';}element.dataset.phase='IDLE';if(hiddenAvatar){screen.querySelector('.arcade-board canvas')?.classList.remove('victory-board-hidden');hiddenAvatar=false}onBusy(false)}
  return {element,
-  show(snapshot){if(dead||active)return;active=true;finished=false;usingFallback=status!=='READY';if(usingFallback)ensureFallback();element.dataset.suspended='false';const token=++generation;element.hidden=false;paint(true);onBusy(true);element.dataset.phase='DARKEN';
+  show(snapshot,{instant=false}={}){if(dead||active)return;restoring=instant;active=true;finished=false;usingFallback=status!=='READY';if(usingFallback)ensureFallback();element.dataset.suspended='false';const token=++generation;element.hidden=false;paint(true);onBusy(true);element.dataset.phase='DARKEN';
    const board=screen.querySelector('.arcade-board canvas'),b=board.getBoundingClientRect(),r=figure.getBoundingClientRect();
    const origin={x:b.x+(snapshot.position.x+.5)*b.width/13-(r.x+r.width/2),y:b.y+(snapshot.position.y+.5)*b.height/11-(r.y+r.height/2),scale:(b.width/13)/r.height};
 
    const done=()=>{if(dead||token!==generation||finished)return;finished=true;element.dataset.phase='COMPLETE';board.classList.add('victory-board-hidden');hiddenAvatar=true;onBusy(false);announce(victoryConfig.title+' '+victoryConfig.text)};
-   try{sequence=createVictoryTimeline({shade,figure,cap:hat.querySelector('canvas'),stars,message,origin,onDone:done,phase:p=>{if(token===generation){element.dataset.phase=p;if(p==='ZOOM'||p==='COMPLETE'){board.classList.add('victory-board-hidden');hiddenAvatar=true;}}},reduced:media.matches});}catch{figure.style.transform='none';for(const n of[shade,figure,hat.querySelector('canvas'),message])n.style.opacity='1';done()}
+   try{sequence=createVictoryTimeline({shade,figure,cap:hat.querySelector('canvas'),stars,message,origin,onDone:done,phase:p=>{if(token===generation){element.dataset.phase=p;if(p==='ZOOM'||p==='COMPLETE'){board.classList.add('victory-board-hidden');hiddenAvatar=true;}}},reduced:instant||media.matches});}catch{figure.style.transform='none';for(const n of[shade,figure,hat.querySelector('canvas'),message])n.style.opacity='1';done()}
   },reset,destroy(){if(dead)return;reset();dead=true;events.abort();observer.disconnect();media.removeEventListener('change',reduced);image.onload=image.onerror=fallback.onload=fallback.onerror=null;element.remove()},
  };
 }

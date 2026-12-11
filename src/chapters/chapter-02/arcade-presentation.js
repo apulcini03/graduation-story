@@ -22,6 +22,11 @@ export function createArcadePresentation(isCompleted) {
     ready: () => advance(PRESENTATION.VICTORY_ANIMATION, PRESENTATION.VICTORY_READY),
     returnToThesis: () => advance(PRESENTATION.VICTORY_READY, PRESENTATION.RETURN_TRANSITION),
     results: () => advance(PRESENTATION.RETURN_TRANSITION, PRESENTATION.CHAPTER_RESULTS),
+    restore(checkpoint) {
+      if (disposed || !isCompleted() || state !== PRESENTATION.GAMEPLAY || !['VICTORY_READY','CHAPTER_RESULTS','COMPLETED'].includes(checkpoint)) return false;
+      state = checkpoint === 'VICTORY_READY' ? PRESENTATION.VICTORY_READY : PRESENTATION.CHAPTER_RESULTS;
+      emitted = checkpoint === 'COMPLETED'; return true;
+    },
     completeChapter() {
       if (disposed || !isCompleted() || state !== PRESENTATION.CHAPTER_RESULTS || emitted) return false;
       emitted = true;

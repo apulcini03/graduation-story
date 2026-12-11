@@ -1,27 +1,32 @@
 import { createInsidePage } from '../../chapters/inside-page/inside-page.js';
 import { createPageTransition } from '../../animations/page-transition.js';
+import { readMotionDuration } from '../../animations/motion.js';
 import './scene-container.css';
 
-export function createSceneContainer(root, { adopted, contentFor, onNext, onPrevious, onComplete, onReset, renderers = { 'inside-page': createInsidePage } }) {
+export function createSceneContainer(root, { adopted, contentFor, onNext, onPrevious, onComplete, onReset, onCheckpoint, onGoTo, getProgress, getChapters, renderers = { 'inside-page': createInsidePage } }) {
   const host = (adopted?.element || adopted)?.parentElement || document.createElement('div');
   if (!adopted) { root.className = 'cover-screen'; host.className = 'content-container'; root.replaceChildren(host); }
   host.classList.add('scene-host');
   const status = document.createElement('p'); status.className = 'visually-hidden'; status.setAttribute('role','status'); root.append(status);
   const transition = createPageTransition(host);
-  let page, controls, listeners, current;
-  function disposePage() { listeners?.abort(); controls?.remove(); page?.destroy(); }
-  function mount(scene) {
+  let page, controls, listeners, current, contextGeneration = 0, dead = false;
+  function disposePage() { contextGeneration++; listeners?.abort(); controls?.remove(); page?.destroy(); }
+  function mount(scene, options = {}) {
     disposePage(); current = scene;
+    root.classList.toggle('story-arcade', scene.component === 'arcade');
+    const token = contextGeneration;
+    const active = action => (...args) => !dead && token === contextGeneration ? action?.(...args) : false;
     if (adopted) { if (adopted.element) page=adopted; else { const element=adopted; page={element,destroy:()=>element.remove()}; } adopted=undefined; }
     else {
       const factory = renderers[scene.component];
       if (!factory) throw new Error('Componente non registrato');
-      page = factory(host, contentFor?.(scene), { scene, complete: () => onComplete(scene.id), next: onNext, previous: onPrevious }); page.show(true);
+      page = factory(host, contentFor?.(scene), { scene, options, complete: active(() => onComplete(scene.id)), next: active(onNext), previous: active(onPrevious), checkpoint: active(onCheckpoint), goTo: active(onGoTo), getProgress, getChapters }); page.show(true);
       Object.assign(page.content.style, { opacity: '1', visibility: 'visible' });
     }
     page.element.dataset.sceneId = scene.id;
     page.element.querySelector('footer')?.toggleAttribute('hidden', scene.controls?.pageNumber === false);
     listeners = new AbortController();
+    if (page.ownsControls) { controls = undefined; return; }
     controls = page.controls || document.createElement('div'); controls.classList.add('scene-controls'); if (!page.reveal) controls.replaceChildren();
     page.element.append(controls);
     if (scene.type === 'interactive' && scene.completionLabel) add(scene.completionLabel, () => onComplete(scene.id), 'complete');
@@ -41,11 +46,14 @@ export function createSceneContainer(root, { adopted, contentFor, onNext, onPrev
     },
     async render(scene, options = {}) {
       if (options.adopt) { mount(scene); return; }
-      const ok = await transition.play(() => mount(scene), {reveal:()=>page.reveal});
+      contextGeneration++; page?.deactivate?.();
+      const outDuration = scene.component === 'arcade' ? readMotionDuration(host, '--duration-arcade-entry-out') : undefined;
+      const ok = await transition.play(() => mount(scene, options), {reveal:()=>page.reveal, outDuration});
       if (!ok) throw new Error('Transizione annullata');
       focus();
     },
     update(navigation, scenes) {
+      if (page.ownsControls) { if (!navigation.isNavigating) page.activate?.(); return; }
       controls.querySelectorAll('button:not([data-navigation]),[data-navigation="next"],[data-navigation="previous"],.scene-position').forEach(n => n.remove());
       if (current.controls?.previous !== false && navigation.canNavigatePrevious()) add('Indietro', onPrevious, 'previous');
       if (current.controls?.next !== false && navigation.canNavigateNext()) add(current.navigation?.nextLabel || 'Continua', onNext, 'next');
@@ -57,6 +65,6 @@ export function createSceneContainer(root, { adopted, contentFor, onNext, onPrev
       const simulate = controls.querySelector('[data-navigation="complete"]');
       if (simulate) simulate.disabled = navigation.getSnapshot().completed.includes(current.id);
     },
-    destroy() { transition.destroy(); disposePage(); status.remove(); },
+    destroy() { dead = true; transition.destroy(); disposePage(); root.classList.remove('story-arcade'); status.remove(); },
   };
 }

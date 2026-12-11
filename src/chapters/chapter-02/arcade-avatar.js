@@ -53,7 +53,7 @@ export function loadAvatar(onReady, { imageFactory = () => new Image() } = {}) {
     if (dead) return;
     status = 'error'; onReady();
   };
-  image.src = avatarConfig.src;
+  image.src = (import.meta.env?.BASE_URL || '/') + avatarConfig.src.replace(/^\//, '');
   return {
     image,
     get status() { return status; },

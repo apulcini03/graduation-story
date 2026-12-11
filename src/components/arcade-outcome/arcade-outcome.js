@@ -2,11 +2,11 @@ import { createVictoryOverlay } from '../victory-overlay/victory-overlay.js';
 import { createChapter02Results } from '../../chapters/chapter-02/chapter-02-results.js';
 import { createArcadePresentation } from '../../chapters/chapter-02/arcade-presentation.js';
 import { createArcadeReturnAnimation } from '../../animations/arcade-return-animation.js';
-import { chapter02Results } from '../../config/chapter-02.js';
+import { chapter02Results, chapterIndexContent } from '../../config/chapter-02.js';
 import './arcade-outcome.css';
 
 export function createArcadeOutcome(screen, feedback, content, announce, onBusy, {
-  host, consoleElement, resetControl, isCompleted, onChapterComplete = () => {},
+  host, consoleElement, resetControl, isCompleted, onChapterComplete = () => {}, onCheckpoint = () => {}, onShowIndex,
 }) {
   const state = createArcadePresentation(isCompleted);
   const events = new AbortController();
@@ -27,6 +27,11 @@ export function createArcadeOutcome(screen, feedback, content, announce, onBusy,
   continueButton.hidden = true;
   actions.append(pause, continueButton);
   const results = createChapter02Results(host);
+  const indexControl = onShowIndex ? document.createElement('button') : null;
+  if (indexControl) {
+    indexControl.type = 'button'; indexControl.className = 'button button--secondary'; indexControl.textContent = chapterIndexContent.index; indexControl.hidden = true;
+    indexControl.addEventListener('click', () => { if (!indexControl.hidden && isCompleted()) onShowIndex(); }, { signal: events.signal }); results.controls.append(indexControl);
+  }
   const sync = () => { host.dataset.presentation = state.getState(); };
   function focus(node) {
     if (document.hasFocus() && !document.hidden) node.focus({ preventScroll: true });
@@ -59,6 +64,7 @@ export function createArcadeOutcome(screen, feedback, content, announce, onBusy,
       onDone() {
         if (dead || token !== generation || !state.results()) return;
         sync();
+        onCheckpoint('CHAPTER_RESULTS');
         results.show(true);
         results.proceed.disabled = false;
         resetControl.disabled = false;
@@ -82,6 +88,8 @@ export function createArcadeOutcome(screen, feedback, content, announce, onBusy,
     victory.reset();
     notice.textContent = '';
     results.reset();
+    results.proceed.hidden = false;
+    if (indexControl) indexControl.hidden = true;
     consoleElement.append(resetControl);
     consoleElement.hidden = false;
     consoleElement.removeAttribute('inert');
@@ -97,6 +105,23 @@ export function createArcadeOutcome(screen, feedback, content, announce, onBusy,
       sync();
       notice.textContent = '';
       victory.show(snapshot);
+    },
+    restore(snapshot, checkpoint) {
+      if (dead || !state.restore(checkpoint)) return false;
+      sync();
+      if (checkpoint === 'VICTORY_READY') {
+        victory.show(snapshot, { instant: true });
+        continueButton.hidden = false; continueButton.disabled = false; focus(continueButton);
+      } else {
+        consoleElement.hidden = true; consoleElement.setAttribute('inert', ''); consoleElement.setAttribute('aria-hidden', 'true');
+        results.show(true); results.controls.append(resetControl); resetControl.disabled = false;
+        results.proceed.disabled = checkpoint === 'COMPLETED';
+        results.proceed.hidden = checkpoint === 'COMPLETED';
+        if (indexControl) indexControl.hidden = checkpoint !== 'COMPLETED';
+        results.feedback.textContent = checkpoint === 'COMPLETED' ? chapter02Results.previewComplete : chapter02Results.announcement;
+        focus(results.title);
+      }
+      return true;
     },
     reset,
     destroy() {

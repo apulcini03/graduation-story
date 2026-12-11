@@ -34,7 +34,7 @@ export function createPageTransition(scope) {
         if(scope.contains(document.activeElement))document.activeElement.blur();
         if(media.matches)return finish();
         if(options.initial)return enter(true);
-        timeline=gsap.timeline({onComplete:()=>enter()}).to(scope,{autoAlpha:0,duration:readMotionDuration(scope,'--duration-page-out'),ease:'power1.in'});
+        timeline=gsap.timeline({onComplete:()=>enter()}).to(scope,{autoAlpha:0,duration:options.outDuration ?? readMotionDuration(scope,'--duration-page-out'),ease:'power1.in'});
       });
     },
     destroy(){disposed=true;stop();const done=resolve;resolve=undefined;replace=reveal=undefined;restore();done?.(false);media.removeEventListener('change',change)},

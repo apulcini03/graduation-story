@@ -12,17 +12,20 @@ import { createProgressService } from './progress.js';
 import { mountCover } from '../chapters/cover/cover.js';
 import { createSceneContainer } from '../components/scene-container/scene-container.js';
 import { createResumeScreen } from '../components/resume-screen.js';
+import { createArcadeIntroduction, createArcadeChapter } from '../chapters/chapter-02/chapter-02.js';
 
 export function mountStory(root, { registry = chapters, key, contentFor, preview = false, renderers } = {}) {
   const scenes = orderedScenes(registry);
   const quizProgress=createQuizProgress(quizConfig,(key || PROGRESS_KEY)+':quiz:v1');
   contentFor ??= scene => introduction.find(content => content.id === scene.id);
-  renderers ??= { 'inside-page':createInsidePage, introduction:createIntroductionPage, 'exam-introduction':createExamIntroduction,'exam-result':createExamResult, quiz:(host,content,context)=>createQuizPage(host,quizConfig,context,quizProgress) };
+  renderers ??= { 'inside-page':createInsidePage, introduction:createIntroductionPage, 'exam-introduction':createExamIntroduction,'exam-result':createExamResult, quiz:(host,content,context)=>createQuizPage(host,quizConfig,context,quizProgress), 'arcade-introduction':createArcadeIntroduction, arcade:createArcadeChapter };
   const progress = createProgressService({ key, scenes });
   let restored = progress.load();
   if(restored && restored.unlocked.includes('chapter-01-quiz') && !quizProgress.model().getSnapshot().completed){
     const index=restored.unlocked.indexOf('chapter-01-quiz');
-    restored={...restored,currentScene:restored.currentScene==='chapter-01-result'?'chapter-01-quiz':restored.currentScene,unlocked:restored.unlocked.slice(0,index+1),completed:restored.completed.filter(id=>id!=='chapter-01-quiz'&&id!=='chapter-01-result'),status:'in-progress'};progress.save(restored);
+    const allowed = restored.unlocked.slice(0,index+1);
+    restored={...restored,currentScene:allowed.includes(restored.currentScene)?restored.currentScene:'chapter-01-quiz',unlocked:allowed,completed:restored.completed.filter(id=>allowed.includes(id)&&id!=='chapter-01-quiz'),status:'in-progress'};
+    delete restored.chapterStates; progress.save(restored);
   }
   let navigation, container, coverCleanup, prompt, dead = false;
   function update() { if (container && !dead) container.update(navigation, scenes); }
@@ -34,6 +37,9 @@ export function mountStory(root, { registry = chapters, key, contentFor, preview
     container = createSceneContainer(root, { adopted, contentFor, renderers,
       onNext: () => run(() => navigation.next()), onPrevious: () => run(() => navigation.previous()),
       onComplete: id => { const result = navigation.completeScene(id); update(); return result; },
+      onCheckpoint: checkpoint => navigation.setChapterCheckpoint(checkpoint),
+      onGoTo: (id, options) => run(() => navigation.goTo(id, options)),
+      getProgress: () => navigation.getSnapshot(), getChapters: () => navigation.getChapterProgress(),
       onReset: preview ? restart : undefined,
     });
   }

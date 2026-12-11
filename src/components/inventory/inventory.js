@@ -2,7 +2,7 @@ import { gsap } from 'gsap';
 import { drawCollectible, spriteColors, collectibleSpriteSize } from '../../chapters/chapter-02/arcade-sprites.js';
 import { readMotionDuration } from '../../animations/motion.js';
 import './inventory.css';
-export function createInventory(host, definitions, feedback, {announce=true, completionMessage='Raccolta completata — Obiettivo finale disponibile nello STEP 10.5.'} = {}) {
+export function createInventory(host, definitions, feedback, {announce=true, completionMessage='Raccolta completata.'} = {}) {
   const element = document.createElement('div'); element.className = 'arcade-inventory';
   const list = document.createElement('ul'); list.setAttribute('aria-label','Inventario');
   const slots = new Map(), media = matchMedia('(prefers-reduced-motion: reduce)');

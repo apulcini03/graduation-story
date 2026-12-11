@@ -1,3 +1,4 @@
+import {assertArcadeProduction} from './arcade-production-contract.mjs';
 import assert from 'node:assert/strict';import {writeFile,readdir,readFile} from 'node:fs/promises';import {connect,navigate} from './cdp.mjs';import {arcadeConfig} from '../../src/config/chapter-02.js';import {neighbors,DIRECTIONS} from '../../src/chapters/chapter-02/arcade-map.js';
 delete process.env.COVER_FRAME_HEARTBEAT;
 const b=await connect(process.env.ARCADE_CDP||'http://127.0.0.1:9223'),{send,evaluate}=b;let count=0;
@@ -43,6 +44,6 @@ try{
  await evaluate(`Object.defineProperty(document,'hidden',{configurable:true,get:()=>true});document.dispatchEvent(new Event('visibilitychange'));delete document.hidden`);assert.equal((await motion()).paused,true);await evaluate(`document.querySelector('[data-arcade-reset]').click()`);assert.equal((await motion()).paused,false);assert.equal((await motion()).moving,false);pass('Visibility hidden sospende; reset azzera movimento e pausa');
  assert.equal(await evaluate(`JSON.stringify({...localStorage})`),storage);pass('Nessuna persistenza o modifica dei progressi');
  const clean=await evaluate(`(async()=>{const {mountArcadePreview}=await import('/src/components/arcade-preview/arcade-preview.js');const dispose=mountArcadePreview(document.querySelector('#app'));const page=document.querySelector('.virtual-console');page.querySelector('[data-direction=LEFT]').click();dispose();const text=page.querySelector('output').textContent;await new Promise(r=>setTimeout(r,400));page.querySelector('[data-direction=RIGHT]').click();return !page.isConnected&&page.querySelector('output').textContent===text})()`);assert.equal(clean,true);pass('Destroy in movimento: RAF e input eliminati');
- for(const file of await readdir(new URL('../../dist/assets/',import.meta.url)))if(/\.(js|css)$/.test(file))assert.doesNotMatch(await readFile(new URL('../../dist/assets/'+file,import.meta.url),'utf8'),/virtual-console|GRADUATION • ARCADE|PARTITA IN PAUSA/);
- await navigate(b,'http://127.0.0.1:4173/?arcade=1','.cover-sheet,.resume-page');assert.equal(await evaluate(`document.querySelector('.virtual-console')`),null);pass('Console esclusa dalla produzione');assert.deepEqual(b.errors,[]);pass('Console JavaScript senza errori');console.log('SUCCESS '+count+' controlli console');
+ await assertArcadeProduction();
+ await navigate(b,'http://127.0.0.1:4173/?arcade=1','.cover-sheet,.resume-page');assert.equal(await evaluate(`document.querySelector('.virtual-console')`),null);pass('Console condivisa inclusa; preview non attivabile in produzione');assert.deepEqual(b.errors,[]);pass('Console JavaScript senza errori');console.log('SUCCESS '+count+' controlli console');
 }finally{await b.close()}

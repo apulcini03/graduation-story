@@ -30,6 +30,7 @@ export function createContinuousArcadeController(root, { model, render, resize, 
   const refresh = (delta=0) => { if (!dead) render(model.getSnapshot(),movement.getSnapshot(media.matches),typeof delta==='number'?delta:0,media.matches); };
   const loop = createArcadeGameLoop({ movement, render: refresh, onSuspend: () => pause() });
   const input = createArcadeInput(root, direction => { if (movement.request(direction)) { refresh(); loop.wake(); } });
+  input.setBlocked(model.isCompleted());
   const pickup = pickupOverlay ? createPickupReveal({overlay:pickupOverlay,onState(state){const locked=state!=='IDLE';input.setBlocked(locked||model.isCompleted());onPickupLock(locked);},onFinish(item){movement.finishPickup();model.finishPickup(item.id);input.setBlocked(model.isCompleted());refresh();}}) : null;
   const unsubscribe = model.subscribe(event => {
     if (dead) return;

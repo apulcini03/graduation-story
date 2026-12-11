@@ -10,7 +10,7 @@ export function createCoverView(root, content) {
     node.textContent = content[node.dataset.thesis];
   });
   const crest = root.querySelector('[data-cover-crest]');
-  crest.src = content.crest.src;
+  crest.src = content.crest.src.startsWith('/assets/') ? (import.meta.env?.BASE_URL || '/') + content.crest.src.slice(1) : content.crest.src;
   crest.alt = content.crest.alt;
   const form = root.querySelector('[data-cover-form]');
   const fields = {

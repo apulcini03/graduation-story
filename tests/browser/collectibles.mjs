@@ -1,3 +1,4 @@
+import {assertArcadeProduction} from './arcade-production-contract.mjs';
 import assert from 'node:assert/strict';
 import {writeFile,readFile,readdir} from 'node:fs/promises';
 import {connect,navigate} from './cdp.mjs';
@@ -54,7 +55,7 @@ try{
  items=await findItems();current=await position();items.sort((a,b)=>path(current,a).length-path(current,b).length);await move(path(current,items[0]));
  const clean=await evaluate(`(async()=>{const page=document.querySelector('.arcade-preview'),feedback=page.querySelector('.arcade-feedback'),text=feedback.textContent,slots=[...page.querySelectorAll('li')];window.__disposeCollect();window.__disposeCollect();delete window.__disposeCollect;await new Promise(r=>setTimeout(r,1800));const {gsap}=await import('/node_modules/.vite/deps/gsap.js');return !!text&&!page.isConnected&&gsap.getTweensOf(slots).length===0&&feedback.textContent===text})()`);assert.equal(clean,true);pass('Cleanup durante feedback: nessun tween o callback tardivo');
 
- for(const file of await readdir(new URL('../../dist/assets/',import.meta.url)))if(/\.(js|css)$/.test(file))assert.doesNotMatch(await readFile(new URL('../../dist/assets/'+file,import.meta.url),'utf8'),/Terea Azure|Lady Dior|arcade-inventory|Obiettivo finale disponibile/);
- await navigate(b,'http://127.0.0.1:4173/?arcade=1','.cover-sheet,.resume-page');assert.equal(await evaluate(`document.querySelector('.arcade-inventory')`),null);pass('Inventario, sprite e contenuti demo esclusi dalla produzione');
+ await assertArcadeProduction();
+ await navigate(b,'http://127.0.0.1:4173/?arcade=1','.cover-sheet,.resume-page');assert.equal(await evaluate(`document.querySelector('.arcade-inventory')`),null);pass('Inventario condiviso incluso; diagnostica demo esclusa');
  assert.deepEqual(b.errors,[]);pass('Console senza errori');console.log(`SUCCESS ${count} controlli collectibles`);
 }finally{await b.close()}

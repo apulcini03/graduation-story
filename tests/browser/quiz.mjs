@@ -23,7 +23,7 @@ try{
    if(i<4)await wait(`document.querySelector('.quiz-counter').textContent==='Quesito ${i+2} di 5'&&!document.querySelector('.quiz-answer input').disabled`);
   }
   await wait(`document.querySelector('.exam-result')`);await layout();assert.ok(Number(await evaluate(`getComputedStyle(document.querySelector('.exam-stamp')).opacity`))<1);
-  await wait(`document.querySelector('.exam-result')?.dataset.stampState==='complete'&&!document.querySelector('.scene-host').hasAttribute('aria-busy')`);await layout();assert.equal(await evaluate(`document.querySelector('[data-navigation="next"]')`),null);assert.ok(await evaluate(`document.querySelector('.exam-result').textContent.includes('30 e lode')`));if(w===390)await shot('quiz-mobile-result.png');
+  await wait(`document.querySelector('.exam-result')?.dataset.stampState==='complete'&&!document.querySelector('.scene-host').hasAttribute('aria-busy')`);await layout();assert.ok(await evaluate(`document.querySelector('[data-navigation="next"]')`));assert.ok(await evaluate(`document.querySelector('.exam-result').textContent.includes('30 e lode')`));if(w===390)await shot('quiz-mobile-result.png');
   pass('Quiz completo, feedback, gate, timbro e no-scroll '+w+'x'+h);
  }
  assert.deepEqual(b.errors,[]);pass('Nessun errore JavaScript/console');console.log('SUCCESS '+count+' controlli quiz');

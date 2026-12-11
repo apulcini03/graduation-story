@@ -36,6 +36,10 @@ export function createCollection(definitions, positions) {
       final.position = { ...position }; finalState = FINAL_ITEM_STATES.AVAILABLE; return true;
     },
     getFinalCollectible: () => ({ ...copy(final), state: finalState }),
+    restoreCompleted() {
+      for (const item of items) { item.collected = true; item.position = null; }
+      initialComplete = true; finalState = FINAL_ITEM_STATES.COLLECTED;
+    },
     getCollectibles: () => items.filter(item => item.position && !item.collected && (item.initial || finalState === FINAL_ITEM_STATES.AVAILABLE)).map(copy),
     getInventory: () => items.map(item => ({ ...copy(item), state: !item.initial ? finalState : item.collected ? 'COLLECTED' : 'EMPTY' })),
     getCollectedCount: () => items.filter(item => item.collected).length,

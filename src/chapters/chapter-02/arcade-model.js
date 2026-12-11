@@ -3,6 +3,7 @@ import { createSpawner } from './arcade-spawn.js';
 import { createFinalSpawner } from './arcade-final-spawn.js';
 import { validateCollectibles, createCollection } from './arcade-collectibles.js';
 import { DIRECTIONS, isWalkable, validateMap } from './arcade-map.js';
+import { isCompletedArcadeCheckpoint } from './chapter-02-checkpoint.js';
 export const GAME_STATES = Object.freeze({ READY: 'READY', PLAYING: 'PLAYING', COMPLETED: 'COMPLETED' });
 export function createArcadeModel(input, { definitions = collectibleDefinitions, rules = spawnRules, finalRules = finalSpawnRules, random = Math.random } = {}) {
   const map = [...input], { start } = validateMap(map);
@@ -65,6 +66,12 @@ export function createArcadeModel(input, { definitions = collectibleDefinitions,
     areInitialCollectiblesCollected: () => collection.areInitialCollectiblesCollected(),
     subscribe(listener) { listeners.add(listener); return () => listeners.delete(listener); },
     isCompleted: () => status === GAME_STATES.COMPLETED,
+    // Explicit checkpoint hydration: no moves, spawn replay or collection/victory events.
+    restoreCompleted(checkpoint) {
+      if (status !== GAME_STATES.READY || moves !== 0 || !isCompletedArcadeCheckpoint(checkpoint)) return false;
+      collection.restoreCompleted(); pendingPickups.clear(); finalSpawn = null;
+      status = GAME_STATES.COMPLETED; direction = null; return true;
+    },
     reset,
   };
 }

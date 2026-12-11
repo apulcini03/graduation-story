@@ -1,4 +1,7 @@
 :root {
+  --duration-arcade-entry-out: 400ms;
+  --duration-arcade-entry-background: 400ms;
+  --duration-arcade-entry-console: 400ms;
   --duration-arcade-return-out: 600ms;
   --duration-arcade-return-paper: 500ms;
   --duration-arcade-return-reveal: 500ms;

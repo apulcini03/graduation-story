@@ -1,3 +1,4 @@
+import {assertArcadeProduction} from './arcade-production-contract.mjs';
 import assert from 'node:assert/strict';
 import { writeFile, readdir, readFile } from 'node:fs/promises';
 import { connect, navigate } from './cdp.mjs';
@@ -43,7 +44,7 @@ try {
   await evaluate(`document.documentElement.style.fontSize='200%'`);await evaluate(settled);assert.equal(await evaluate(`document.documentElement.scrollWidth<=innerWidth`),true);await evaluate(`document.documentElement.style.removeProperty('font-size')`);
   await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});await evaluate(settled);await layout();pass('Movimento ridotto e testo ingrandito');
   const cleanup=await evaluate(`(async()=>{const {mountArcadePreview}=await import('/src/components/arcade-preview/arcade-preview.js');const root=document.querySelector('#app');const firstDispose=mountArcadePreview(root);const firstPage=root.querySelector('.arcade-preview');const dispose=mountArcadePreview(root);firstPage.querySelector('[data-direction=LEFT]').click();const staleUnchanged=firstPage.querySelector('output').textContent.includes('Mosse 0');firstDispose();const page=document.querySelector('.arcade-preview'),button=page.querySelector('[data-direction="LEFT"]');dispose();button.click();window.dispatchEvent(new Event('resize'));await new Promise(r=>setTimeout(r,20));return staleUnchanged&&!firstPage.isConnected&&!page.isConnected&&page.querySelector('output').textContent.includes('Mosse 0')})()`);assert.equal(cleanup,true);pass('Montaggio unico e destroy idempotente: listener e observer rimossi');
-  for(const file of await readdir(new URL('../../dist/assets/',import.meta.url)))if(/\.(js|css)$/.test(file)){const source=await readFile(new URL('../../dist/assets/'+file,import.meta.url),'utf8');assert.doesNotMatch(source,/arcade-preview|Mappa arcade|Missione: Dottoressa/)}
-  await navigate(b,'http://127.0.0.1:4173/?arcade=1','.cover-sheet,.resume-page');assert.equal(await evaluate(`document.querySelector('.arcade-preview')`),null);assert.ok(await evaluate(`document.querySelector('.cover-sheet,.resume-page')`));pass('Preview e contenuti arcade esclusi dalla produzione');
+ await assertArcadeProduction();
+  await navigate(b,'http://127.0.0.1:4173/?arcade=1','.cover-sheet,.resume-page');assert.equal(await evaluate(`document.querySelector('.arcade-preview')`),null);assert.ok(await evaluate(`document.querySelector('.cover-sheet,.resume-page')`));pass('Preview isolata dalla produzione; gioco condiviso incluso');
   assert.deepEqual(b.errors,[]);pass('Nessun errore JavaScript/console');console.log('SUCCESS '+count+' controlli arcade');
 } finally { await b.close(); }
