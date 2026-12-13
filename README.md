@@ -4,6 +4,8 @@ Web application per celebrare una laurea, pensata principalmente per smartphone 
 
 ## Stato attuale
 
+Lo STEP 11.3 aggiunge l’ottava scena celebrativa e il callback narrativo del Capitolo III esclusivamente in `?results=1`. Il Capitolo III rimane indisponibile nella storia fino allo STEP 11.4.
+
 Lo STEP 11.2 estende `?results=1` con cinque ricordi fotografici configurabili e placeholder neutri. Le due scene dello STEP 11.1 restano invariate; il Capitolo III non è ancora attivo nella storia.
 
 Lo STEP 11.1 aggiunge le prime due pagine dei risultati sperimentali esclusivamente nella preview `?results=1`; il Capitolo III resta indisponibile nella storia fino allo STEP 11.4.
@@ -1444,3 +1446,64 @@ La prima regressione dei risultati è scaduta perché il driver attendeva soltan
 Predisposte cinque voci esplicite nella configurazione per consentire di personalizzare indipendentemente tutti i campi. Evitato `Array.at()` nel componente, coerentemente con il target Safari 14 del progetto. Le fotografie definitive non sono ancora presenti; la qualità delle future immagini e la scelta dell’inquadratura vanno verificate quando disponibili.
 
 Prima delle regressioni sono state salvate copie esatte di tutti gli screenshot esistenti. È stato ripristinato **un solo screenshot storico** rigenerato incidentalmente (`chapter-03-experimental-results-mobile.png`), verificando che la copia precedente ai test coincidesse con `HEAD`. Nessuna immagine storica rimane nel diff e nessuna modifica intenzionale dell’utente è stata rimossa. Conservati i cinque nuovi screenshot; nessun asset fotografico di test è entrato in `public/`. Chiusura limitata ai server e browser temporanei avviati per questo step, con conservazione dei log fuori dal repository. Nessuna modifica alle meccaniche di quiz/arcade, alla persistenza, alla configurazione GitHub, nessun deployment o commit.
+
+## STEP 11.3 — Celebrazione finale (solo preview)
+
+L’ottava scena, **Valutazione complessiva**, segue la quinta fotografia nella preview `http://localhost:5173/?results=1`. Mantiene invariati i contenuti delle sette pagine precedenti e presenta soltanto CAPITOLO III, il titolo, l’emblema, **DOTTORESSA**, il testo celebrativo e la frase conclusiva configurati. Non vengono aggiunti voti ufficiali, fotografie, didascalie, Conclusioni o altre destinazioni.
+
+### Architettura e contenuti
+
+- `celebrationScene` in `src/config/chapter-03.js`: ID stabile `chapter-03-celebration`, contenuti esatti e tipo della scena. `chapter03Sequence()` aggiunge la celebrazione dopo i ricordi configurati, mantenendo dinamico il loro numero.
+- `src/chapters/chapter-03/celebration-scene.js` / `.css`: renderer dedicato basato su `createInsidePage`, tipografia Cinzel/Cormorant, carta avorio, due divisori e composizione verticale entro 480 px. La scritta celebrativa è dorata con contrasto da testo; l’oro attenuato rimane per le decorazioni. Padding ed emblema si comprimono prima di sacrificare la leggibilità; il testo ingrandito conserva lo scorrimento accessibile.
+- `academic-emblem.js`: SVG originale trasparente, corona simmetrica con rami speculari, tocco centrale, due anelli sottili e piccoli ornamenti. Gruppi `laurel`, `ornaments` e `cap` separati per la timeline. SVG decorativo con `aria-hidden` e non focalizzabile, senza loghi o asset esterni.
+- `src/animations/celebration-reveal.js`: aggiunge il reveal alla timeline già posseduta da `page-transition`, senza avviare un clock indipendente. Le dimensioni del contenuto sono riservate prima della comparsa; il pulsante Indietro ha un posto riservato durante il reveal, evitando spostamenti quando diventa attivo.
+- `chapter-completion.js`: guardia narrativa in memoria, separata da SVG e GSAP, senza scritture nello storage.
+
+Testi: “Alla luce dei risultati ottenuti, del percorso affrontato e della determinazione dimostrata, non resta che celebrare il traguardo raggiunto.” e “Eppure, le conclusioni di questa tesi devono ancora essere scritte.” Nessun ulteriore paragrafo narrativo è introdotto.
+
+### Timeline e lifecycle
+
+| Fase | Intervallo | Effetto |
+| --- | --- | --- |
+| Intestazione e titolo | 0–400 ms | Dissolvenza |
+| Alloro e anelli | 400–1200 ms | Disegno progressivo dei tratti SVG |
+| Tocco | 1200–1600 ms | Dissolvenza |
+| DOTTORESSA | 1600–2300 ms | Reveal con maschera CSS inset e opacità |
+| Testi e divisore | 2300–2800 ms | Dissolvenza |
+| Controlli | 2800–3200 ms | Dissolvenza |
+
+I sei token `--celebration-heading`, `--celebration-laurel`, `--celebration-cap`, `--celebration-distinction`, `--celebration-text`, `--celebration-controls` sono centralizzati in `variables.css`. La durata di ingresso è **3200 ms**, preceduta dall’uscita esistente di **300 ms**. I tratti tornano normali e la maschera viene rimossa al termine; tutti gli elementi rimangono visibili senza autoplay o animazioni perpetue.
+
+La preferenza di movimento ridotto è gestita dal coordinatore esistente: composizione completa direttamente visibile, senza disegno progressivo o maschera animata. Visibility/freeze sospendono la timeline; il ritorno riprende la sola presentazione. Destroy rimuove listener, tween e riferimenti alla timeline; il coordinatore invalida le transizioni obsolete. Non sono introdotti musica, suoni, flash, coriandoli o particelle.
+
+### Navigazione e callback
+
+Dalla quinta fotografia Prosegui entra nella celebrazione; Indietro torna alla stessa fotografia. Ripeti animazione rimonta il reveal senza emettere un completamento aggiuntivo; Ricomincia azzera l’intera preview e apre un nuovo ciclo. I controlli restano inerti durante la transizione e le richieste concorrenti vengono ignorate.
+
+`mountResultsPreview(root, { onChapterComplete })` accetta il callback:
+
+```js
+onChapterComplete({ chapterId: 'chapter-03', status: 'completed' })
+```
+
+Il callback viene chiamato **soltanto dopo Prosegui nella celebrazione completamente rivelata**, una volta per ciclo. La conclusione della timeline non lo emette. Tornare indietro e rientrare oppure ripetere l’animazione non riemette l’evento; Ricomincia consente un nuovo completamento. Il feedback resta esclusivo della preview. Il callback non scrive localStorage, non modifica la progressione principale e non sblocca le Conclusioni: l’integrazione appartiene allo STEP 11.4.
+
+Test dedicati: `tests/celebration.test.js`, `tests/browser/celebration.mjs`, `tests/browser/celebration-lifecycle.mjs`. Le regressioni delle memorie sono aggiornate per verificare il passaggio dalla quinta fotografia alla nuova ottava scena, mantenendo le asserzioni su titoli, placeholder, immagini e assenza di didascalie.
+
+Screenshot 390 × 844: [emblema durante il reveal](docs/screenshots/chapter-03-celebration-emblem.png), [composizione finale](docs/screenshots/chapter-03-celebration-mobile.png), [completamento preview](docs/screenshots/chapter-03-completed-preview.png). Le immagini storiche sono conservate prima delle regressioni; vengono ripristinate soltanto quelle rigenerate incidentalmente.
+
+### Risultati effettivi STEP 11.3 — 13 dicembre 2026
+
+- **130/130 test unitari** superati: tutti i precedenti e tre nuovi gruppi per contenuti esatti/ordine delle otto scene, guardia del callback e navigazione dall’ultima foto, ritorno e limiti. Capitolo III confermato indisponibile nel registro principale.
+- **61 controlli browser/CDP pertinenti** superati: 16 navigazione principale, 12 risultati, 13 ricordi, 6 lifecycle delle memorie, 10 celebrazione e 4 lifecycle celebrativo. Le sei viewport richieste sono verificate con transizione reale, fasi intermedie di tocco/scritta/controlli, scena finale permanente, callback assente prima di Prosegui, evento unico anche dopo ritorno/ripetizione e nuovo evento dopo Ricomincia. Verificati tastiera Tab/Invio/Spazio, focus, movimento ridotto, rimontaggio/destroy durante reveal, invii multipli, resize, testo al 200%, sospensione simulata, HMR reale durante la celebrazione e storage invariato. La sospensione simulata tramite evento di visibilità non sostituisce una prova su dispositivo fisico.
+- Nessuno scrolling ordinario o contenuto necessario fuori dalla viewport nelle misure effettuate. Layout shift durante il reveal **inferiore a 0,01** in tutte le sei viewport; emblema e testi rimangono nella loro posizione finale. I controlli hanno spazio riservato prima dell’attivazione.
+- **1000/1000 spawn** e **1000/1000 partite logiche** validi nella suite unitaria, nessun fallback. Percorso iniziale medio 23,619 tile, distanza finale media 11,966 e percorso completo medio 36,499 tile. Le regressioni browser si concentrano sui moduli interessati del Capitolo III e sulla navigazione, senza riportare come rieseguite suite arcade non interessate.
+- Build root e sotto `/graduation-story-test/` completate, controllo sintattico dei **150 file JS/MJS** e `git diff --check` superati. Preview non attivabile in produzione e contenuti celebrativi esclusi dai bundle; nessun errore JavaScript/console nelle esecuzioni conclusive.
+
+La prima esecuzione celebrativa ha rilevato **6 pixel di overflow a 1440 × 900**: il padding della sola nuova pagina è stato ridotto usando i token esistenti, e la suite completa è stata ripetuta con successo. È stato inoltre riservato il posto di Indietro prima del reveal per evitare lo spostamento dei controlli quando diventano attivi. I cinque gruppi completati prima dell’asserzione iniziale non sono conteggiati due volte nei 61 successi. Non sono state rimosse asserzioni per nascondere regressioni.
+
+Revisionati visivamente i tre screenshot nuovi, tutti **390 × 844**. Dalle copie precedenti alle regressioni sono stati ripristinati selettivamente **2 screenshot storici** rigenerati incidentalmente, dopo confronto byte per byte con `HEAD`; tutti i **78 screenshot preesistenti** sono identici alle copie iniziali. Nessuna modifica intenzionale dell’utente rimossa. I moduli modificati temporaneamente da HMR sono ripristinati esattamente; server e browser di test sono chiusi al termine, conservando i log fuori dal repository.
+
+Limiti: verifiche emulate Chrome/CDP, senza Safari iOS, Chrome Android o screen reader su dispositivi fisici. Le fotografie rimangono placeholder configurabili. L’ottava scena e il callback esistono soltanto nella preview; l’integrazione nella storia è riservata allo STEP 11.4. Nessuna nuova dipendenza, modifica a quiz/arcade o persistenza principale, nessuna implementazione delle Conclusioni, nessun deployment o commit.
+
+File creati: `src/chapters/chapter-03/academic-emblem.js`, `chapter-completion.js`, `celebration-scene.js`, `celebration-scene.css`; `src/animations/celebration-reveal.js`; `tests/celebration.test.js`, `tests/browser/celebration.mjs`, `tests/browser/celebration-lifecycle.mjs`; i tre screenshot celebrativi. File modificati: `src/config/chapter-03.js`, `src/components/results-preview.js`, `src/styles/variables.css`, `tests/memories.test.js`, `tests/browser/memories.mjs` e `README.md`. Working tree dello step: **6 file modificati e 11 nuovi**, senza commit.

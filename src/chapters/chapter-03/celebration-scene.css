@@ -1,0 +1,18 @@
+.celebration-page { --color-focus:var(--color-background); padding:clamp(var(--space-4),3vmin,var(--space-5)); }
+.celebration-page .inside-page__content { opacity:1; visibility:visible; padding-block:var(--space-2); }
+.celebration-page .inside-page__title { font-family:var(--font-family-heading); font-size:var(--font-size-placeholder); max-width:none; }
+.academic-emblem { display:block; width:var(--space-9); width:clamp(var(--space-9),22dvh,12rem); max-width:65%; height:auto; margin:var(--space-3) auto; color:var(--color-gold-muted); }
+.celebration-distinction { font-family:var(--font-family-heading); font-size:var(--font-size-placeholder); color:var(--color-gold-ink); margin:var(--space-3) 0; overflow-wrap:anywhere; }
+.celebration-page .celebration-text,.celebration-closing { font-family:var(--font-family-narrative); font-size:var(--font-size-subtitle); line-height:var(--line-height-title); color:var(--color-background); margin:var(--space-3) 0; overflow-wrap:anywhere; }
+.celebration-divider { width:60%; margin:var(--space-4) auto; }
+.celebration-page .experimental-feedback { margin-block:var(--space-1); }
+@media (max-height:740px) {
+ .celebration-page { padding:var(--space-4); }
+ .celebration-page .inside-page__divider { margin-block:var(--space-2); }
+ .celebration-page .inside-page__title { font-size:var(--font-size-subtitle); }
+ .academic-emblem { width:var(--space-9); margin:var(--space-1) auto; }
+ .celebration-distinction { margin:var(--space-1) 0; }
+ .celebration-page .celebration-text,.celebration-closing { font-size:var(--font-size-subtitle); margin:var(--space-2) 0; }
+ .celebration-divider { margin:var(--space-2) auto; }
+ .celebration-page .scene-controls { gap:0; }
+}

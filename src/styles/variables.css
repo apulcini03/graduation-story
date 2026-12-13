@@ -1,4 +1,10 @@
 :root {
+  --celebration-heading: 400ms;
+  --celebration-laurel: 800ms;
+  --celebration-cap: 400ms;
+  --celebration-distinction: 700ms;
+  --celebration-text: 500ms;
+  --celebration-controls: 400ms;
   --memory-frame-shadow: 0 .25rem .75rem rgb(11 11 13 / 8%);
   --memory-dot-radius: 50%;
   --duration-memory-reveal: 1400ms;

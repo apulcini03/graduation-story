@@ -17,7 +17,7 @@ export const photographicMemories = Object.freeze([
 ].map(memory => Object.freeze(memory)));
 
 export function validateMemories(memories) {
-  const ids = new Set(resultsScenes.map(scene => scene.id));
+  const ids = new Set([...resultsScenes.map(scene => scene.id), celebrationScene.id]);
   for (const memory of memories) {
     if (typeof memory.id !== 'string' || !memory.id || ids.has(memory.id) || typeof memory.title !== 'string' || !memory.title.trim()
       || !(memory.image === null || typeof memory.image === 'string') || typeof memory.alt !== 'string'
@@ -29,5 +29,12 @@ export function validateMemories(memories) {
 }
 
 export function chapter03Sequence(memories = photographicMemories) {
-  return [...resultsScenes, ...validateMemories(memories).map(memory => ({ ...memory, kind: 'photograph', label: 'CAPITOLO III', text: '', pageNumber: '' }))];
+  return [...resultsScenes, ...validateMemories(memories).map(memory => ({ ...memory, kind: 'photograph', label: 'CAPITOLO III', text: '', pageNumber: '' })), celebrationScene];
 }
+
+export const celebrationScene = Object.freeze({
+  id: 'chapter-03-celebration', kind: 'celebration', label: 'CAPITOLO III',
+  title: 'Valutazione complessiva', distinction: 'DOTTORESSA',
+  text: 'Alla luce dei risultati ottenuti, del percorso affrontato e della determinazione dimostrata, non resta che celebrare il traguardo raggiunto.',
+  closing: 'Eppure, le conclusioni di questa tesi devono ancora essere scritte.', pageNumber: '',
+});

@@ -23,7 +23,7 @@ try{
    if(w===390){const shot=await b.send('Page.captureScreenshot',{format:'png'});await writeFile(new URL(`../../docs/screenshots/chapter-03-memory-0${i+1}-mobile.png`,import.meta.url),Buffer.from(shot.data,'base64'))}
    await click('PROSEGUI');
   }
-  assert.equal(await b.evaluate(`document.querySelector('[role=status].experimental-feedback').textContent`),'Anteprima dei risultati completata.');await layout();for(let i=0;i<5;i++)await click('Indietro');assert.equal(await b.evaluate(`document.querySelector('h1').textContent`),'Esito delle prove');pass('Sette scene, placeholder, focus, limiti e no-scroll '+w+'x'+h);
+  assert.equal(await b.evaluate(`document.querySelector('h1').textContent`),'Valutazione complessiva');await click('PROSEGUI');assert.equal(await b.evaluate(`document.querySelector('[role=status].experimental-feedback').textContent`),'Anteprima dei risultati completata.');await layout();for(let i=0;i<6;i++)await click('Indietro');assert.equal(await b.evaluate(`document.querySelector('h1').textContent`),'Esito delle prove');pass('Otto scene, placeholder, focus, limiti e no-scroll '+w+'x'+h);
  }
  assert.equal(await b.evaluate('JSON.stringify({...localStorage})'),storage);pass('Nessuna scrittura dei progressi');
  await b.send('Emulation.setDeviceMetricsOverride',{width:390,height:844,mobile:true,deviceScaleFactor:1});
