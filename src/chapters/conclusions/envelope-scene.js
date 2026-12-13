@@ -1,6 +1,7 @@
 import { createConclusionsPage } from './conclusions-page.js';
 import { createEnvelope } from './envelope.js';
 import { createEnvelopeOpening } from '../../animations/envelope-opening.js';
+import { letterControls } from '../../config/conclusions.js';
 
 export function createEnvelopeScene(host, content, { model, previous, reset, development, copy, updateState, onLetterReady }) {
   const page = createConclusionsPage(host, content);
@@ -8,7 +9,8 @@ export function createEnvelopeScene(host, content, { model, previous, reset, dev
   const text = document.createElement('p'); text.className = 'conclusions-envelope-note narrative-text'; text.textContent = content.text; text.dataset.conclusionsReveal = ''; page.content.append(text);
   const graphic = createEnvelope(page.content, content);
   const motion = createEnvelopeOpening(graphic);
-  let dead = false, generation = 0;
+  let dead = false, generation = 0, letter;
+  const disposeLetter = () => { if(typeof letter==='function')letter();else letter?.destroy?.();letter=undefined; };
   const slot = document.createElement('div'); slot.className = 'envelope-action-slot'; page.controls.append(slot);
   const open = page.button(copy.open, start, 'open', true, slot);
   const repeat = development ? page.button(copy.repeat, replay, 'repeat', true, slot) : null;
@@ -16,6 +18,7 @@ export function createEnvelopeScene(host, content, { model, previous, reset, dev
   if (development) page.button(copy.reset, reset, 'reset').classList.add('conclusions-primary');
   function update() {
     const state = model.getSnapshot().state;
+    back.textContent = state === 'LETTER_READY' ? letterControls.introduction : copy.previous;
     open.hidden = state === 'LETTER_READY'; open.disabled = state !== 'ENVELOPE_CLOSED';
     if (repeat) repeat.hidden = state !== 'LETTER_READY';
     page.element.toggleAttribute('aria-busy', state === 'ENVELOPE_OPENING');
@@ -31,13 +34,14 @@ export function createEnvelopeScene(host, content, { model, previous, reset, dev
     motion.play(() => {
       if (dead || token !== generation || !model.ready()) return;
       update();
-      if (document.hasFocus() && [open, page.element, document.body].includes(document.activeElement)) graphic.sheet.focus({ preventScroll: true });
-      onLetterReady?.({ host: graphic.letterHost });
+      letter=onLetterReady?.({ host: graphic.letterHost, returnToEnvelope: closeLetter });
+      if (!letter?.handlesFocus && document.hasFocus() && [open, page.element, document.body].includes(document.activeElement)) graphic.sheet.focus({ preventScroll: true });
     });
     return true;
   }
-  function replay() { if (dead) return; generation++; motion.cancel(); model.close(); update(); start(); }
-  function deactivate() { generation++; motion.cancel({ restore: false }); model.close(); updateState(); }
+  function closeLetter() { if(dead)return;generation++;disposeLetter();graphic.resize();motion.cancel();model.close();update();if(document.hasFocus())open.focus({preventScroll:true}); }
+  function replay() { if (dead) return; closeLetter(); start(); }
+  function deactivate() { generation++;letter?.deactivate?.();motion.cancel({ restore: false }); model.close(); updateState(); }
   let lastSize;
   const observer = new ResizeObserver(() => {
     if (dead) return;
@@ -53,6 +57,6 @@ export function createEnvelopeScene(host, content, { model, previous, reset, dev
   observer.observe(graphic.stage); update();
   const destroy = page.destroy;
   return { ...page, reveal: page.prepareReveal(), deactivate,
-    destroy() { dead = true; generation++; observer.disconnect(); motion.destroy(); destroy(); },
+    destroy() { dead = true; generation++; observer.disconnect();disposeLetter();motion.destroy(); destroy(); },
   };
 }

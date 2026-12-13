@@ -63,5 +63,5 @@ test('Preview esclusivamente DEV, sigillo geometrico e punto futuro senza firma'
   readFile(new URL('../src/main.js',import.meta.url),'utf8'),readFile(new URL('../src/chapters/conclusions/wax-seal.js',import.meta.url),'utf8'),
   readFile(new URL('../src/chapters/conclusions/envelope.js',import.meta.url),'utf8'),readFile(new URL('../src/chapters/conclusions/conclusions.js',import.meta.url),'utf8')]);
  assert.match(main,/import\.meta\.env\.DEV.*get\('conclusions'\)/);assert.match(seal,/<circle/);assert.doesNotMatch(seal,/<text|♥|❤|<image/);
- assert.match(envelope,/data-letter-content/);assert.doesNotMatch(experience,/localStorage|onChapterComplete/);
+ assert.match(envelope,/data-letter-content/);assert.doesNotMatch(experience,/localStorage|completeScene\(/);assert.match(experience,/createLetterModel\(onChapterComplete\)/);
 });

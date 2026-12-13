@@ -4,7 +4,7 @@ Web application per celebrare una laurea, pensata principalmente per smartphone 
 
 ## Stato attuale
 
-Lo **STEP 12.1** aggiunge introduzione delle Conclusioni e apertura interattiva di una busta, esclusivamente nella preview development `?conclusions=1`. Il foglio aperto è ancora vuoto: lettera personale e integrazione nella storia restano agli STEP 12.2 e 12.3. Le Conclusioni rimangono indisponibili nella navigazione principale.
+Lo **STEP 12.2** aggiunge al foglio estratto una lettera dimostrativa con paginazione misurata, navigazione manuale e adattamento della posizione di lettura. Introduzione, busta e apertura dello STEP 12.1 restano nella preview development `?conclusions=1`. Il testo definitivo è ancora da configurare; integrazione e persistenza appartengono allo STEP 12.3. Le Conclusioni rimangono indisponibili nella navigazione principale.
 
 Lo **STEP 11.4 completa tecnicamente lo STEP 11**: il Capitolo III è integrato nella storia dopo il completamento narrativo del Capitolo II. Le otto scene condividono rendering e animazioni con `?results=1`; checkpoint basati su ID consentono la ripresa delle fotografie e della celebrazione. Le fotografie definitive restano da inserire. Le Conclusioni rimangono indisponibili.
 
@@ -1672,3 +1672,84 @@ Tutti gli **86 screenshot storici** corrispondono byte per byte alle copie prece
 Limiti: verifiche emulate su Chrome/CDP, senza prova su Safari iOS, Chrome Android o screen reader fisici. La sospensione simulata non sostituisce una verifica di sistema su dispositivo mobile. Il foglio rimane intenzionalmente vuoto; lettera, paginazione e integrazione principale non sono implementate. Nessuna firma nelle Conclusioni, scena finale separata, appendice, audio, nuova dipendenza, pubblicazione o commit.
 
 Cleanup conclusivo: chiusi esclusivamente il server development, le due preview di produzione e il browser isolato avviati per lo STEP 12.1, con verifica delle porte libere. Rimossi profilo browser, build sotto base path, screenshot di debug e copie temporanee dopo la verifica delle immagini originali. Log, manifest degli hash storici ed esito del working tree restano fuori dal repository in `/private/tmp/step121/`. Stato finale: **3 file modificati e 21 nuovi**, tutti pertinenti allo step, senza commit o deployment.
+
+## STEP 12.2 — Lettera personale e impaginazione automatica
+
+La preview `?conclusions=1` estende la sequenza dello STEP 12.1 con la lettura della lettera. Le Conclusioni restano indisponibili nella storia principale; non cambiano registro, progressione o persistenza. Il testo è dimostrativo: non contiene ricordi inventati né una lettera definitiva, firma, scena conclusiva separata o collegamento all’Appendice.
+
+### Configurazione e sostituzione del testo
+
+In `src/config/conclusions.js`, `personalLetter` contiene `greeting` (opzionale, inizialmente `Amore mio,`), un array `paragraphs` di stringhe e `typography`. Per inserire il contenuto definitivo basta sostituire queste stringhe; non occorre stabilire pagine o modificare componenti. I ritorni a capo interni sono preservati. La configurazione non ammette HTML: il renderer utilizza `textContent`, conservando accenti, apostrofi, punteggiatura e spazi senza interpretare markup.
+
+I token globali definiscono corpo Cormorant Garamond da almeno **18 px**, interlinea **1,38**, spaziatura dei paragrafi **0,65 em**, margini e colore marrone scuro. Il saluto è in corsivo, leggermente più grande. `typography.fontSize`, `lineHeight` e `paragraphGap` consentono variazioni validate; il componente non riduce il carattere per far entrare il testo. Nessun font calligrafico nel corpo e nessuna giustificazione.
+
+### Moduli e impaginazione
+
+- `letter-content.js`: blocchi testuali e rendering sicuro dei frammenti.
+- `letter-pagination.js`: generatore puro con misurazione iniettata; produce intervalli `{block, start, end}` riferiti al contenuto originale.
+- `letter-measurement.js`: misuratore DOM per istanza, nascosto, inerte ed escluso dall’albero accessibile.
+- `letter-model.js`: pagine, estremi di navigazione, blocco delle richieste concorrenti, riferimento di lettura e completamento idempotente.
+- `personal-letter.js` e `personal-letter.css`: montaggio nell’host esistente, geometria di lettura, font, osservazione delle dimensioni, focus e cleanup.
+- `letter-animation.js`: reveal, cambio pagina e feedback temporaneo della sola preview.
+
+Il componente attende `document.fonts.ready` e il caricamento locale delle varianti normale/corsiva prima della misura definitiva. L’altezza utile esclude margini, controlli, numero di pagina e area di stato. I paragrafi rimangono interi quando possono entrare in una pagina; un paragrafo troppo lungo viene suddiviso con ricerca binaria dei prefissi misurati. I tagli privilegiano gli spazi, rispettano i grafemi Unicode e tentano di evitare una coda di una sola riga. Anche parole lunghe senza spazi possono essere ripartite senza perdita di caratteri. Non esiste un limite arbitrario al numero di caratteri o pagine; la regola contro le righe isolate è una preferenza subordinata alla leggibilità.
+
+Le misure sono memorizzate durante ciascun calcolo. Ogni otto pagine il lavoro cede al browser tramite RAF cancellabile; ogni iterazione deve avanzare nel testo. In caso di spazio insufficiente persino per un carattere, si conserva tutto il contenuto e si abilita lo scorrimento accessibile. I soli strumenti di misura sono confinati: il testo leggibile non viene tagliato per nascondere overflow.
+
+### Continuità, navigazione e animazioni
+
+`onLetterReady({host})` monta la lettera nel medesimo `[data-letter-content]`: non viene creato un secondo foglio. Busta, sigillo e timeline di apertura da **3000 ms** sono preservati. Il contenuto compare soltanto dopo `LETTER_READY`. Un reveal da **600 ms** accompagna l’adattamento dello stesso foglio all’area di lettura; le trasformazioni coordinano il passaggio senza riscrivere l’estrazione.
+
+Indietro/Avanti navigano manualmente; l’indicatore mostra **Pagina X di N** e l’ultima azione diventa **PROSEGUI**. La transizione tra pagine dura **450 ms**, con dissolvenza e spostamento orizzontale minimo; il foglio resta stabile. Non c’è avanzamento automatico né tempo minimo di lettura. Dalla prima pagina Indietro richiude la busta; riaprendo si conserva il modello di lettura. Inizio torna alla scena iniziale, Ripeti apertura riesegue intenzionalmente l’apertura, Ricomincia azzera l’intero ciclo. I controlli di sviluppo restano nella preview.
+
+Solo PROSEGUI nell’ultima pagina emette `onChapterComplete({chapterId: 'conclusions', status: 'completed'})`, una sola volta per ciclo, anche dopo consultazione o reimpaginazione. L’apertura e la fine delle timeline non completano la lettera. Il callback non scrive storage e non sblocca contenuti; la preview mostra uno stato temporaneo nello stesso foglio, senza aggiungere una scena narrativa. Un reset completo consente un nuovo ciclo.
+
+### Responsive, accessibilità e lifecycle
+
+L’area rispetta safe area, viewport dinamica e larghezza massima di **480 px**. Il foglio si adatta all’altezza disponibile, mantenendo controlli da **44 × 44 px**. ResizeObserver, resize della viewport e caricamento dei font richiedono un ricalcolo raggruppato in un solo RAF; una firma delle dimensioni evita ricalcoli inutili. Il riferimento `{block, offset}` preserva il punto di lettura dopo la nuova suddivisione, invece di mantenere il semplice numero di pagina. Questi ricalcoli non ripetono il reveal decorativo.
+
+Con testo oltre 24 px si usa un budget di lettura contenuto e si permette al foglio di espandersi e alla pagina di scorrere: l’accessibilità ha precedenza sul requisito ordinario senza scroll. I controlli non si sovrappongono ai paragrafi. Il focus raggiunge la regione della lettera dopo il paint effettivo e durante il cambio pagina, senza annunciare continuamente l’intero testo. Gli indicatori e la descrizione della regione identificano la pagina corrente; solo il feedback conclusivo usa una regione di stato.
+
+Con movimento ridotto reveal e cambi pagina sono diretti. Visibility hidden/freeze sospendono le animazioni; il ritorno riprende la sola presentazione. Reset, uscita, destroy e HMR invalidano le operazioni precedenti, disconnettono gli observer e rimuovono listener, timeline, misuratori e RAF. Le risoluzioni tardive dei font e dei calcoli non modificano istanze distrutte.
+
+### Verifiche e screenshot — STEP 12.2
+
+Comandi delle suite dedicate (Chrome isolato su porta 9223, development 5173 e preview di produzione 4173/4175):
+
+```sh
+npm test
+node tests/browser/letter.mjs
+node tests/browser/letter-lifecycle.mjs
+node tests/browser/letter-accessibility.mjs
+node tests/browser/conclusions.mjs
+node tests/browser/conclusions-lifecycle.mjs
+CDP_ENDPOINT=http://127.0.0.1:9223 COVER_FRAME_HEARTBEAT=1 node tests/browser/navigation.mjs
+node tests/browser/chapter-03-integration.mjs
+COVER_CDP_URL=http://127.0.0.1:9223 COVER_FRAME_HEARTBEAT=1 node tests/browser/opening.mjs
+npm run build
+npm run build -- --base=/graduation-story-test/ --outDir=/private/tmp/step122/base-dist
+```
+
+La variante `LETTER_LIFECYCLE_TAIL=1` riprende soltanto HMR e isolamento dello storage dopo un’interruzione del harness; la suite completa mantiene tutte le asserzioni. Le fixture lunghe, le stringhe con markup e il caricamento dei font controllato esistono soltanto nei test. Il test HMR ripristina esattamente il modulo temporaneamente modificato.
+
+Screenshot nuovi a **390 × 844**: [prima pagina](docs/screenshots/conclusions-letter-first-page.png), [pagina intermedia](docs/screenshots/conclusions-letter-intermediate-page.png), [ultima pagina](docs/screenshots/conclusions-letter-last-page.png), [completamento preview](docs/screenshots/conclusions-letter-completed-preview.png). Il testo corrente produce quattro pagine alla viewport di riferimento; il numero è misurato e può variare con font e dimensioni, senza influire sull’integrità del contenuto.
+
+Limiti: testo ancora provvisorio; nessuna integrazione nella storia o persistenza della lettera prima dello STEP 12.3. Verifiche emulate Chrome/CDP, senza prova su Safari iOS, Chrome Android fisici o screen reader. La gestione delle righe isolate è una preferenza tipografica compatibile con lo spazio disponibile, non una garanzia per qualsiasi testo e impostazione. Nessuna nuova dipendenza, firma, scena finale, Appendice, audio, commit o deployment.
+
+Esiti effettivi dello STEP 12.2:
+
+- **160/160 test unitari**, inclusi tutti i 147 precedenti e 13 gruppi nuovi: configurazione, lettera breve/vuota, paragrafi lunghi, parole senza spazi, grafemi Unicode, integrità e ordine, righe isolate, misurazioni impossibili, estremi di navigazione, concorrenza, riferimenti di lettura, idempotenza e reset.
+- **1000/1000 spawn** e **1000/1000 partite logiche arcade** validi, zero fallback; percorso iniziale medio 23,619 tile, distanza finale media 11,966, percorso simulato completo medio 36,499. Le simulazioni sono comprese nella suite unitaria e non vengono conteggiate come ulteriori test unitari.
+- Le sei viewport richieste verificano ogni pagina della lettera con font caricati, ricostruzione esatta dei blocchi, misure reali del documento e dei contenuti, target da 44 px e un solo foglio. A 390 × 844 sono verificate anche l’assenza di testo durante l’estrazione, la durata invariata dell’apertura, il reveal successivo, il blocco degli invii multipli, stabilità del foglio e layout shift inferiore a 0,01. Il contrasto del testo `#382b24` sulla carta `#fffaf0` è **13,11:1**.
+- Verificati resize con riferimento al contenuto, ritorno alla busta/riapertura, lettera breve e molto lunga, HTML letterale sicuro, testo al 200% senza overflow orizzontale, caricamento dei font interrotto dal reset, sospensione/ripresa della transizione, reset/destroy durante lettura e HMR reale. Il percorso fino al completamento con getter LocalStorage sorvegliato registra **zero accessi**. Invio, Tab e Spazio sono provati con eventi CDP reali sui controlli della lettera a 320 × 568 e 390 × 844, con focus visibile.
+- Build finali root e sotto `/graduation-story-test/` completate. La preview non è attivabile nelle due produzioni; sorgenti, testo dimostrativo e CSS del componente sono esclusi da entrambi i bundle, mentre i nuovi token rimangono nel foglio globale. Sintassi di **182 file JS/MJS**, controllo whitespace degli 11 nuovi file testuali e `git diff --check` superati.
+
+Durante lo sviluppo le verifiche hanno rilevato e guidato la correzione di una variabile viewport non risolta, del focus anticipato rispetto al paint, di 9 px di overflow desktop e dello spostamento dei contenitori nel reveal. Il misuratore usa la larghezza CSS frazionaria, evitando differenze di ritorno a capo dovute all’arrotondamento dei pixel. Il controllo sulle righe isolate ha portato ad arretrare abbastanza parole da ottenere una coda di almeno due righe quando possibile.
+
+I tentativi non conclusi non sono conteggiati come successi: una cattura CDP durante HMR è andata in timeout; un’esecuzione con heartbeat aggiuntivo è stata interrotta e ripetuta con paint espliciti. HMR usa ora un’attesa senza cattura durante il reload. Il primo avvio della navigazione puntava alla porta predefinita 9222, priva di browser: la suite è stata avviata correttamente su 9223 tramite `CDP_ENDPOINT`. Una regressione della copertina è stata interrotta dal reload causato dall’ultima modifica dell’etichetta di sviluppo; è stata poi completata senza modifiche ai sorgenti concorrenti. Le asserzioni dello STEP 12.1 sul precedente host vuoto e sul focus del foglio sono aggiornate rispettivamente al contenuto dimostrativo e alla regione di lettura; i controlli sui livelli 3D e sulle durate rimangono. Solo gli elementi inerti di misurazione sono esclusi dai bounds dei contenuti leggibili.
+
+Il totale conclusivo è **92 gruppi browser/CDP**: 9 della lettera, 9 del relativo lifecycle, 3 di tastiera/produzione, 9 della preview Conclusioni, 9 del lifecycle della busta, 16 della navigazione, 15 dell’integrazione del Capitolo III e 22 della copertina 3D. Le ripetizioni diagnostiche non sono sommate. Tutte le esecuzioni conclusive terminano senza errori JavaScript o console. Le regressioni mantengono le sei viewport, i casi accessibili, i fallback e i controlli di cleanup previsti.
+
+Confermati byte per byte **131 sorgenti e asset protetti** rispetto a `HEAD`, esclusi i quattro punti autorizzati di estensione delle Conclusioni e dei token. Tutti i **91 screenshot storici** sono preservati: **3 ripristinati selettivamente** dal backup iniziale, verificato a sua volta rispetto a `HEAD`; i quattro nuovi PNG restano separati. Nessun ripristino Git generalizzato.
+
+Cleanup: chiusi i tre server Vite e il Chrome isolato avviati per lo step; nessun server dell’utente arrestato. Rimossi profilo browser, build temporanea sotto base path, screenshot di debug e copie di sicurezza dopo verifica degli hash. Log, manifest e riepilogo delle verifiche rimangono in `/private/tmp/step122/`, fuori dal repository. Working tree iniziale pulito; finale con **8 file modificati e 15 nuovi**, tutti pertinenti allo STEP 12.2. Nessun commit o deployment.

@@ -1,4 +1,15 @@
 :root {
+  --duration-letter-reveal: 600ms;
+  --duration-letter-page: 450ms;
+  --duration-letter-feedback: 2000ms;
+  --letter-font-size: clamp(1.125rem, 4.7vw, 1.25rem);
+  --letter-line-height: 1.38;
+  --letter-paragraph-gap: .65em;
+  --letter-inset: clamp(1rem, 3vmin, 1.25rem);
+  --letter-ink: #382b24;
+  --letter-reading-min: 220px;
+  --letter-reading-reserve: 286px;
+  --letter-reading-max: 640px;
   --duration-conclusions-reveal: 1500ms;
   --duration-envelope-seal: 400ms;
   --duration-envelope-flap: 700ms;

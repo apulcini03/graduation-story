@@ -5,6 +5,7 @@ const b=await connect('http://127.0.0.1:9223'),dev='http://127.0.0.1:5173/?concl
 const delay=ms=>new Promise(r=>setTimeout(r,ms)),pass=s=>{count++;console.log('PASS '+s)};
 async function wait(test){const end=Date.now()+14000;while(!await test()){if(Date.now()>end)throw Error('Timeout lifecycle Conclusioni');await b.send('Page.captureScreenshot',{format:'jpeg',quality:1,clip:{x:0,y:0,width:1,height:1,scale:1}});await delay(20)}}
 const ready=()=>wait(()=>b.evaluate(`!!document.querySelector('[data-scene-id]')&&!document.querySelector('.scene-host').hasAttribute('inert')`));
+const letterReady=()=>wait(()=>b.evaluate(`document.querySelector('.personal-letter')?.dataset.letterReady==='true'&&!document.querySelector('.personal-letter').inert`));
 const state=()=>b.evaluate(`document.querySelector('#app').dataset.conclusionsState`);
 const media=reduce=>b.send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:reduce?'reduce':'no-preference'}]});
 const click=id=>b.evaluate(`document.querySelector('[data-conclusions-action="${id}"]').click()`);
@@ -44,7 +45,7 @@ try{
  await phase('extract');await b.evaluate(`Object.defineProperty(document,'hidden',{configurable:true,value:true});document.dispatchEvent(new Event('visibilitychange'))`);
  const matrix=await b.evaluate(`document.querySelector('.letter-sheet').style.transform`);await delay(350);assert.equal(await b.evaluate(`document.querySelector('.letter-sheet').style.transform`),matrix);
  await b.evaluate(`delete document.hidden;document.dispatchEvent(new Event('visibilitychange'))`);await wait(async()=>await state()==='LETTER_READY');pass('Sospensione/ripresa della sola timeline, senza duplicare eventi');
- await phase('flap');await b.send('Emulation.setDeviceMetricsOverride',{width:320,height:568,mobile:true,deviceScaleFactor:1});await wait(async()=>await state()==='LETTER_READY');
+ await phase('flap');await b.send('Emulation.setDeviceMetricsOverride',{width:320,height:568,mobile:true,deviceScaleFactor:1});await wait(async()=>await state()==='LETTER_READY');await letterReady();
  assert.equal(await b.evaluate(`document.documentElement.scrollWidth<=innerWidth&&document.documentElement.scrollHeight<=innerHeight+1&&(()=>{const r=document.querySelector('.letter-sheet').getBoundingClientRect();return r.top>=0&&r.left>=0&&r.right<=innerWidth&&r.bottom<=innerHeight})()`),true);
  await click('reset');await ready();await b.evaluate(`document.documentElement.style.fontSize='200%'`);assert.equal(await b.evaluate(`document.documentElement.scrollWidth<=innerWidth&&[...document.querySelectorAll('button')].every(e=>e.getBoundingClientRect().height>=44)`),true);await b.evaluate(`document.documentElement.style.removeProperty('font-size')`);pass('Resize durante rotazione: finale stabile; testo 200% con eccezione di scorrimento');
  }
@@ -63,9 +64,9 @@ try{
  try{
   await media(true);await navigate(b,dev,'main');await ready();await click('next');await ready();await click('open');await wait(async()=>await state()==='LETTER_READY');
   assert.equal(await b.evaluate('__conclusionsStorageReads'),0);
-  assert.equal(await b.evaluate(`document.querySelector('[data-letter-content]').textContent`),'');
+  await letterReady();assert.equal(await b.evaluate(`document.querySelector('.letter-greeting').textContent`),'Amore mio,');
   assert.equal(await b.evaluate(`document.querySelectorAll('.signature-text,[data-signature]').length`),0);
-  pass('Preview senza letture storage, foglio neutro e nessuna firma');
+  pass('Preview senza letture storage, lettera dimostrativa e nessuna firma');
  }finally{await b.send('Page.removeScriptToEvaluateOnNewDocument',{identifier:guard.identifier})}
  assert.deepEqual(b.errors,[]);console.log('SUCCESS '+count+' controlli lifecycle Conclusioni');
 }finally{await b.close()}
