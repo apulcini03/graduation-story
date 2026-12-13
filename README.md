@@ -4,13 +4,11 @@ Web application per celebrare una laurea, pensata principalmente per smartphone 
 
 ## Stato attuale
 
-Lo STEP 11.3 aggiunge l’ottava scena celebrativa e il callback narrativo del Capitolo III esclusivamente in `?results=1`. Il Capitolo III rimane indisponibile nella storia fino allo STEP 11.4.
+Lo **STEP 11.4 completa tecnicamente lo STEP 11**: il Capitolo III è integrato nella storia dopo il completamento narrativo del Capitolo II. Le otto scene condividono rendering e animazioni con `?results=1`; checkpoint basati su ID consentono la ripresa delle fotografie e della celebrazione. Le fotografie definitive restano da inserire. Le Conclusioni rimangono indisponibili.
 
-Lo STEP 11.2 estende `?results=1` con cinque ricordi fotografici configurabili e placeholder neutri. Le due scene dello STEP 11.1 restano invariate; il Capitolo III non è ancora attivo nella storia.
+Le sezioni degli step precedenti sono una cronologia: i precedenti vincoli di esclusione del Capitolo III dalla produzione sono superati dall’integrazione dello STEP 11.4. Contenuti, placeholder, titoli e durate approvati negli STEP 11.1–11.3 rimangono invariati.
 
-Lo STEP 11.1 aggiunge le prime due pagine dei risultati sperimentali esclusivamente nella preview `?results=1`; il Capitolo III resta indisponibile nella storia fino allo STEP 11.4.
-
-Lo **STEP 10.6 completa lo STEP 10**: il Capitolo II è integrato nella storia dopo il quiz, con un’unica implementazione condivisa con la preview e checkpoint narrativi nel servizio di progressione esistente. Le sezioni dei sottostep riportate più avanti sono una cronologia: i precedenti vincoli di esclusione del gioco dalla produzione e di assenza di checkpoint sono superati da questa integrazione. Il Capitolo III rimane non disponibile.
+Lo **STEP 10.6 completa lo STEP 10**: il Capitolo II è integrato nella storia dopo il quiz, con un’unica implementazione condivisa con la preview e checkpoint narrativi nel servizio di progressione esistente. I precedenti vincoli di esclusione del gioco dalla produzione e di assenza di checkpoint sono superati da questa integrazione.
 
 Gli STEP 01–06 hanno predisposto Design System, copertina, matricola, firma e apertura 3D. Lo STEP 07 integra il motore di navigazione e il salvataggio dei soli progressi. Lo STEP 08 sostituisce la pagina provvisoria con le quattro scene narrative definitive dell'introduzione. Lo STEP 09 attiva il Capitolo I: presentazione, quiz configurabile e verbale con timbro 30 e lode. Lo STEP 10.1 aggiunge la preview arcade isolata del Capitolo II; lo STEP 10.2 la estende con tre oggetti, spawn controllato, raccolta automatica e inventario; lo STEP 10.3 aggiunge console, movimento continuo e pausa; il 10.3.1 introduce il pickup overlay e il 10.4.2 integra l’avatar approvato con camminata direzionale e il 10.4.3 perfeziona la pixel art condivisa degli oggetti; il 10.5.1 introduce il tocco finale e la vittoria provvisoria; il 10.5.2 la sostituisce con la sequenza di laurea e l’avatar dettagliato; il 10.5.3 aggiunge il ritorno esplicito alla tesi e il verbale conclusivo del Capitolo II. Le preview di Design System, navigazione e arcade sono riservate al development; i capitoli futuri restano indisponibili e non sono elencati nell'interfaccia.
 
@@ -1507,3 +1505,84 @@ Revisionati visivamente i tre screenshot nuovi, tutti **390 × 844**. Dalle copi
 Limiti: verifiche emulate Chrome/CDP, senza Safari iOS, Chrome Android o screen reader su dispositivi fisici. Le fotografie rimangono placeholder configurabili. L’ottava scena e il callback esistono soltanto nella preview; l’integrazione nella storia è riservata allo STEP 11.4. Nessuna nuova dipendenza, modifica a quiz/arcade o persistenza principale, nessuna implementazione delle Conclusioni, nessun deployment o commit.
 
 File creati: `src/chapters/chapter-03/academic-emblem.js`, `chapter-completion.js`, `celebration-scene.js`, `celebration-scene.css`; `src/animations/celebration-reveal.js`; `tests/celebration.test.js`, `tests/browser/celebration.mjs`, `tests/browser/celebration-lifecycle.mjs`; i tre screenshot celebrativi. File modificati: `src/config/chapter-03.js`, `src/components/results-preview.js`, `src/styles/variables.css`, `tests/memories.test.js`, `tests/browser/memories.mjs` e `README.md`. Working tree dello step: **6 file modificati e 11 nuovi**, senza commit.
+
+## STEP 11.4 — Integrazione e checkpoint del Capitolo III
+
+Il Capitolo III è ora parte della storia e della build di produzione. `chapter-03-experience.js` seleziona gli stessi renderer dei risultati, delle fotografie e della celebrazione utilizzati dalla preview. `chapter-03-story.js` adatta questi componenti al motore principale; `results-preview.js` aggiunge esclusivamente evidenze dimostrative, ripetizione, reset e feedback di sviluppo. Non esiste un secondo motore per la storia: tutte le otto scene sono registrate in `config/chapters.js` e usano `navigation.next()`, `previous()` e `goTo()`.
+
+### Progressione ed evidenze
+
+Il completamento narrativo del Capitolo II, registrato soltanto dopo **Prosegui nel verbale**, sblocca la prima scena del Capitolo III e avvia la normale transizione accademica. La sola vittoria arcade o il checkpoint `CHAPTER_RESULTS` non autorizzano l’accesso. L’indice mostra soltanto capitoli disponibili e sbloccati, con il rispettivo stato; comprende ora il Capitolo III.
+
+`chapter-03-evidence.js` legge gli ID completati `chapter-01-quiz` e `chapter-02-game`. Da queste evidenze derivano gli esiti deterministici previsti dalle regole: **30 E LODE** per il quiz, **SUPERATA** e **4/4** per la prova arcade. Non sono salvati nuovi punteggi, tempi o statistiche personali e il voto del quiz non è un voto ufficiale di laurea. La riconciliazione preesistente del quiz impedisce di utilizzare progressi narrativi successivi senza il relativo completamento funzionale.
+
+### Persistenza e ripristino
+
+Si mantiene la chiave e lo schema principale **`graduation-story:progress:v1`**, con una estensione opzionale versione 1 in `chapterStates`. Il checkpoint confermato è sempre `currentScene`, con ID stabili:
+
+- `chapter-03-01`, `chapter-03-02`;
+- `chapter-03-memory-01` … `chapter-03-memory-05`;
+- `chapter-03-celebration`.
+
+Il motore aggiorna scena corrente, completamenti e sblocchi soltanto dopo la conclusione effettiva del rendering/transizione. Durante l’ingresso nella celebrazione può salvare separatamente `chapterStates['chapter-03'] = { version: 1, presentation: 'CELEBRATION' }`: indica una presentazione interrotta, senza anticipare l’ID confermato né segnare il capitolo completato. Alla ripresa, questo intento validato porta alla composizione finale della celebrazione, senza riprodurne i 3200 ms; il nuovo ID viene confermato soltanto dopo il rendering riuscito. L’intento viene consumato al checkpoint effettivo: tornando indietro alla quinta fotografia, il refresh conserva la fotografia.
+
+Non si memorizzano immagini, dati personali, posizioni, indici numerici delle fotografie o stato delle timeline. Le scritture avvengono per eventi narrativi, mai per frame. Il caricamento dei vecchi progressi STEP 10 con Capitolo II completato aggiunge lo sblocco della prima scena III senza cancellare i capitoli precedenti. Un ID rimosso/sconosciuto nel suffisso III, con prefisso precedente valido, riparte deterministicamente dalla prima scena III, conservando il completamento delle prove; se tutte le scene note risultano già completate, conserva il completamento del capitolo. La normalizzazione è inizialmente in memoria e viene persistita al successivo avanzamento valido. Record incoerenti nel prefisso, JSON corrotto o versioni incompatibili sono ignorati secondo il comportamento già esistente. Storage negato consente di continuare in memoria.
+
+La prima visita mostra la scena introduttiva; le visite in corso ripristinano l’ultima scena valida. Il ripristino della celebrazione mostra direttamente la composizione definitiva e rende utilizzabile Prosegui. Un capitolo già completato apre l’indice; la consultazione delle sue scene conserva i completamenti e consente di tornare all’indice dalla celebrazione.
+
+### Completamento, transizioni e lifecycle
+
+Il gate condiviso `createChapterCompletion` emette `onChapterComplete({ chapterId: 'chapter-03', status: 'completed' })` soltanto dopo Prosegui nella celebrazione pronta. L’adattatore principale usa `completeScene()` e torna all’indice, con guardie contro richieste duplicate e istanze obsolete. Il termine della timeline non completa il capitolo. Le Conclusioni risultano narrativamente idonee ma restano **non disponibili**: nessun componente, pagina vuota o collegamento fittizio viene creato.
+
+Rimangono invariati i reveal approvati: risultati **1500 ms**, fotografie **1400 ms**, celebrazione **3200 ms**, uscita accademica **300 ms**. Un’unica timeline del coordinatore contiene il reveal della scena; il ripristino statico termina direttamente senza avviare una timeline vuota. Movimento ridotto mostra subito i contenuti. Focus e annunci passano alla pagina attiva; i controlli restano inerti durante la transizione. Le guardie di generazione impediscono salvataggi da pagine distrutte. La cache immagini appartiene all’istanza del capitolo e viene distrutta all’uscita, al reset o al destroy. Visibility/freeze sospendono i reveal, senza completamenti automatici. HMR usa il cleanup principale e ripristina i checkpoint.
+
+### Fotografie, preview e deployment
+
+I cinque titoli, placeholder, ID, cornici e contenuti approvati rimangono invariati, senza didascalie. Per inserire le fotografie basta aggiungere `memory-01.webp` … `memory-05.webp` in `public/assets/images/chapter-03/` e modificare `image`, `alt`, `fit` e `focalPosition` in `src/config/chapter-03.js`. `contain` resta il valore predefinito; `cover` è configurabile. Il loader mantiene cache per istanza, preload della fotografia successiva, fallback non bloccanti e protezione dai caricamenti tardivi. I percorsi locali sono risolti con `import.meta.env.BASE_URL`.
+
+URL di sviluppo: `/` per la storia, `?results=1`, `?design=1`, `?navigation=1`, `?arcade=1` per le preview. Il ramo DEV esclude dalla produzione gli adattatori e i controlli dimostrativi; i contenuti e i renderer del Capitolo III sono ora inclusi per l’esperienza principale. La preview risultati non legge né scrive i progressi principali. Le build root e `/graduation-story-test/` non richiedono modifiche alla configurazione GitHub né deployment.
+
+### File e comandi di verifica dell’integrazione
+
+Creati: `src/chapters/chapter-03/chapter-03-experience.js`, `chapter-03-evidence.js`, `chapter-03-story.js`; `tests/chapter-03-integration.test.js`; `tests/browser/chapter-03-integration.mjs`, `chapter-03-contract.mjs`, `chapter-03-story.mjs`; cinque screenshot integrati elencati sotto.
+
+Modificati: `src/services/story.js`, `navigation.js`, `progress.js`; `src/config/chapters.js`, `chapter-02.js`, `chapter-03.js`; `src/components/scene-container/scene-container.js`, `results-preview.js`; `src/animations/page-transition.js`; `src/chapters/chapter-02/chapter-02.js`, `chapter-index.js`, `chapter-02.css`; `tests/results.test.js`, `celebration.test.js`, `introduction.test.js`, `chapter-02-integration.test.js`; `tests/browser/cdp.mjs`, `navigation.mjs`; `README.md`. I test precedenti sull’indisponibilità del Capitolo III sono aggiornati al nuovo contratto di disponibilità; restano le asserzioni sui blocchi dei capitoli futuri e si aggiungono quelle sull’accesso anticipato. Il parametro `CDP_ENDPOINT` consente di utilizzare un browser di test isolato anche per le suite con endpoint predefinito.
+
+Con server development e browser CDP isolato su porta 9223, le nuove suite si eseguono con:
+
+```sh
+npm test
+node tests/browser/chapter-03-integration.mjs
+node tests/browser/chapter-03-contract.mjs
+node tests/browser/chapter-03-story.mjs
+```
+
+Il controllo del contratto usa anche le preview locali di produzione su 4173 e 4175 (base `/graduation-story-test/`). Per verificare entrambi i bundle e creare/rimuovere le immagini geometriche temporanee del test, impostare `STORY_BASE_DIST` alla directory della seconda build. `STORY_URL` seleziona l’URL della storia nelle suite di integrazione/E2E e `STORY_SCREENSHOTS=0` evita la rigenerazione dei nuovi screenshot nel secondo percorso. Queste variabili riguardano soltanto i test, senza parametri o scorciatoie aggiunte all’applicazione.
+
+Screenshot nuovi, tutti a **390 × 844**:
+
+- [Introduzione integrata](docs/screenshots/chapter-03-integrated-introduction.png).
+- [Evidenze effettive](docs/screenshots/chapter-03-integrated-results.png).
+- [Ricordo con placeholder](docs/screenshots/chapter-03-integrated-memory.png).
+- [Celebrazione integrata](docs/screenshots/chapter-03-integrated-celebration.png).
+- [Indice con Capitolo III completato](docs/screenshots/chapter-03-navigation-completed.png).
+
+### Risultati effettivi STEP 11.4 — 13 dicembre 2026
+
+- **139/139 test unitari** superati: tutti i precedenti e nove nuovi gruppi dedicati a gate narrativo, evidenze, ID/checkpoint, migrazione, guardie delle istanze, intento celebrativo e completamento idempotente.
+- **103 gruppi di controlli browser/CDP pertinenti** superati, senza contare due volte le ripetizioni: 16 navigazione, 12 risultati, 13 fotografie, 6 lifecycle delle fotografie, 10 celebrazione, 4 lifecycle celebrativo, 15 integrazione principale, 12 integrazione nella produzione sotto base path, 7 contratto/preview/deployment e 8 gruppi dei due percorsi E2E completi.
+- I due E2E a **390 × 844**, in development e in produzione sotto `/graduation-story-test/`, percorrono realmente copertina, matricola/firma, apertura, introduzione, cinque conferme del quiz, 30 e lode, raccolte arcade dei tre oggetti e del tocco tramite D-pad, laurea, Continua, verbale II, Prosegui, tutte le otto scene III, completamento manuale, indice e refresh. Nessuna scorciatoia di vittoria o modifica diretta dei modelli nei percorsi E2E.
+- Verificate tutte le otto scene e l’indice nelle sei viewport **320 × 568, 375 × 667, 390 × 844, 430 × 932, 768 × 1024, 1440 × 900**: scroll misurato assente, contenuti entro viewport, larghezza entro 480 px e target almeno 44 px. Layout shift osservato nelle scene integrate e nell’indice **inferiore a 0,01**. Le regressioni dei reveal verificano anche le fasi intermedie, non soltanto la composizione definitiva.
+- Confermati refresh di ogni ID fotografico, celebrazione interrotta ripristinata statica, ritorno alla fotografia, consultazione di capitoli completati, vecchio indice dopo migrazione, blocco prima di Prosegui II, focus/tastiera, movimento ridotto, sospensione simulata, resize, destroy durante transizione e HMR reale. Le suite immagini usano geometrie SVG temporanee per contain/cover, alt/focal position, errori, callback tardivi e preload; un controllo aggiuntivo serve immagini verticali/orizzontali dalla build sotto base path. Le risorse temporanee sono rimosse, senza aggiungere fotografie agli asset.
+- **1000/1000 spawn iniziali** e **1000/1000 partite logiche complete** validi nei test unitari, zero configurazioni invalide e zero fallback. Percorso iniziale medio **23,619** tile; distanza finale media **11,966**; percorso completo simulato medio **36,499** tile. Sono invariati mappa, spawn, movimento, collisioni, sprite, avatar e durate approvate; confronto byte per byte effettuato sui sorgenti e asset protetti.
+- Build root e sotto base path completate. Sintassi dei **157 file JS/MJS** e `git diff --check` superati. Tutte le preview restano disponibili solo in development; controlli e fixture dimostrative sono assenti dai bundle di produzione. Nessun errore JavaScript/console nelle esecuzioni conclusive.
+
+Durante lo sviluppo sono stati corretti l’overflow di 16 px del nuovo indice nella radice accademica, il blocco del ripristino statico causato da una timeline vuota e la conservazione nei bundle di due costanti preview inutilizzate (ora eliminabili dal bundler tramite annotazione PURE). L’intento celebrativo viene consumato per evitare che un refresh dopo Indietro salti dalla quinta fotografia alla celebrazione. Le asserzioni di layout, checkpoint e isolamento rimangono attive.
+
+Le prime esecuzioni hanno inoltre richiesto correzioni dei soli selettori/attese del harness: montaggio della Navigation Preview, attesa dei font/primo paint nell’indice e polling HMR senza screenshot durante il reload. Un timeout CDP di `Page.captureScreenshot` durante HMR è documentato e il controllo ripetuto è superato. Un E2E eseguito mentre veniva corretta la configurazione del bundle è stato invalidato da HMR; i due percorsi finali, eseguiti a sorgenti stabili, sono entrambi superati. Le suite già concluse e non interessate da correzioni funzionali non sono state ripetute indiscriminatamente.
+
+Prima delle regressioni sono stati copiati **81 screenshot storici**, verificati rispetto a `HEAD`. Ripristinati selettivamente **3 file** rigenerati incidentalmente (`chapter-03-celebration-emblem.png`, `chapter-03-experimental-results-mobile.png`, `chapter-03-memory-05-mobile.png`); tutti gli 81 rimangono identici byte per byte alle copie iniziali. I cinque screenshot integrati sono nuovi e sono stati revisionati visivamente. Nessuna modifica preesistente dell’utente era presente nel working tree iniziale.
+
+Limiti: verifiche emulate su Chrome/CDP, senza prova su Safari iOS, Chrome Android o screen reader fisici; la sospensione tramite eventi simulati non equivale a un test di sistema operativo mobile. Le fotografie definitive restano da configurare. Le Conclusioni sono idonee ma non disponibili: nessun contenuto dello STEP 12 è implementato. Nessuna nuova dipendenza, modifica al quiz o alle meccaniche arcade, nessun deployment o commit.
+
+Cleanup conclusivo: chiusi esclusivamente il server development, le due preview di produzione e il browser del profilo temporaneo avviati per queste verifiche; rimossi build sotto base path e profilo browser temporanei. Log e copie degli screenshot sono conservati fuori dal repository in `/private/tmp/step114/`. Working tree finale dello step: **19 file modificati e 12 nuovi** (3 moduli applicativi, 4 file di test e 5 screenshot), senza commit; tutti gli screenshot storici sono inalterati.

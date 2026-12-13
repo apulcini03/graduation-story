@@ -3,7 +3,7 @@ import { createPageTransition } from '../../animations/page-transition.js';
 import { readMotionDuration } from '../../animations/motion.js';
 import './scene-container.css';
 
-export function createSceneContainer(root, { adopted, contentFor, onNext, onPrevious, onComplete, onReset, onCheckpoint, onGoTo, getProgress, getChapters, renderers = { 'inside-page': createInsidePage } }) {
+export function createSceneContainer(root, { adopted, contentFor, onNext, onPrevious, onComplete, onReset, onCheckpoint, onPresentation, onGoTo, getProgress, getChapters, renderers = { 'inside-page': createInsidePage } }) {
   const host = (adopted?.element || adopted)?.parentElement || document.createElement('div');
   if (!adopted) { root.className = 'cover-screen'; host.className = 'content-container'; root.replaceChildren(host); }
   host.classList.add('scene-host');
@@ -14,13 +14,14 @@ export function createSceneContainer(root, { adopted, contentFor, onNext, onPrev
   function mount(scene, options = {}) {
     disposePage(); current = scene;
     root.classList.toggle('story-arcade', scene.component === 'arcade');
+    root.classList.toggle('results-preview',scene.chapterId==='chapter-03');
     const token = contextGeneration;
     const active = action => (...args) => !dead && token === contextGeneration ? action?.(...args) : false;
     if (adopted) { if (adopted.element) page=adopted; else { const element=adopted; page={element,destroy:()=>element.remove()}; } adopted=undefined; }
     else {
       const factory = renderers[scene.component];
       if (!factory) throw new Error('Componente non registrato');
-      page = factory(host, contentFor?.(scene), { scene, options, complete: active(() => onComplete(scene.id)), next: active(onNext), previous: active(onPrevious), checkpoint: active(onCheckpoint), goTo: active(onGoTo), getProgress, getChapters }); page.show(true);
+      page = factory(host, contentFor?.(scene), { scene, options, complete: active(() => onComplete(scene.id)), next: active(onNext), previous: active(onPrevious), checkpoint: active(onCheckpoint), presentation: active(onPresentation), goTo: active(onGoTo), getProgress, getChapters }); page.show(true);
       Object.assign(page.content.style, { opacity: '1', visibility: 'visible' });
     }
     page.element.dataset.sceneId = scene.id;
@@ -42,13 +43,13 @@ export function createSceneContainer(root, { adopted, contentFor, onNext, onPrev
   }
   return {
     async mount(scene) {
-      const ok = await transition.play(() => mount(scene), {initial:true, reveal:()=>page.reveal}); if (ok) focus();
+      const ok = await transition.play(() => mount(scene,{restored:true}), {initial:true, reveal:()=>page.reveal}); if (ok) focus();
     },
     async render(scene, options = {}) {
       if (options.adopt) { mount(scene); return; }
       contextGeneration++; page?.deactivate?.();
       const outDuration = scene.component === 'arcade' ? readMotionDuration(host, '--duration-arcade-entry-out') : undefined;
-      const ok = await transition.play(() => mount(scene, options), {reveal:()=>page.reveal, outDuration});
+      const ok = await transition.play(() => mount(scene, options), {reveal:()=>page.reveal, outDuration, initial:options.initial});
       if (!ok) throw new Error('Transizione annullata');
       focus();
     },
@@ -65,6 +66,6 @@ export function createSceneContainer(root, { adopted, contentFor, onNext, onPrev
       const simulate = controls.querySelector('[data-navigation="complete"]');
       if (simulate) simulate.disabled = navigation.getSnapshot().completed.includes(current.id);
     },
-    destroy() { dead = true; transition.destroy(); disposePage(); root.classList.remove('story-arcade'); status.remove(); },
+    destroy() { dead = true; transition.destroy(); disposePage(); root.classList.remove('story-arcade','results-preview'); status.remove(); },
   };
 }

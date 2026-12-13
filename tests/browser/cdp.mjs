@@ -41,7 +41,7 @@ export async function navigate(browser, url, selector = '.cover-sheet') {
   throw new Error(`Documento non disponibile: ${url}`);
 }
 
-export async function connect(endpoint = 'http://127.0.0.1:9222') {
+export async function connect(endpoint = process.env.CDP_ENDPOINT || 'http://127.0.0.1:9222') {
   const response = await fetch(`${endpoint}/json/new?about:blank`, { method: 'PUT' });
   if (!response.ok) throw new Error('Impossibile creare la scheda Chrome di test');
   const target = await response.json();

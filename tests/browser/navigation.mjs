@@ -5,7 +5,7 @@ const b=await connect(),{send,evaluate}=b;let checks=0;
 const dev='http://127.0.0.1:5173/';
 const pass=s=>{checks++;console.log('PASS '+s)};
 async function wait(c){await evaluate(`(async()=>{let end=performance.now()+12000;while(!(${c})){if(performance.now()>end)throw Error('timeout');await new Promise(r=>requestAnimationFrame(r))}})()`)}
-async function load(url=dev+'?navigation=1'){await navigate(b,url,url.includes('navigation')?'main':'.cover-sheet');await evaluate(`(async()=>{await document.fonts.ready;await ${settled}})()`)}
+async function load(url=dev+'?navigation=1'){await navigate(b,url,url.includes('navigation')?'main':'.cover-sheet');await evaluate(`(async()=>{await document.fonts.ready;await ${settled}})()`);if(url.includes('navigation'))await wait(`document.querySelector('[data-scene-id],.resume-page')`)}
 async function clear(){await evaluate(`localStorage.removeItem('graduation-story:navigation-preview:v1');localStorage.removeItem('graduation-story:progress:v1')`)}
 async function click(id){await evaluate(`document.querySelector('[data-navigation="${id}"]').click()`);await wait(`!document.querySelector('.scene-host')?.hasAttribute('aria-busy')`);await evaluate(settled)}
 async function assertScene(id){assert.equal(await evaluate(`document.querySelector('[data-scene-id]')?.dataset.sceneId`),id)}

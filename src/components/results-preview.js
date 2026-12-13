@@ -1,10 +1,8 @@
-import { createCelebrationScene } from '../chapters/chapter-03/celebration-scene.js';
+import { createChapter03Page } from '../chapters/chapter-03/chapter-03-experience.js';
 import { createChapterCompletion } from '../chapters/chapter-03/chapter-completion.js';
 import { createMemoryImages } from '../chapters/chapter-03/memory-images.js';
-import { createMemoryScene } from '../chapters/chapter-03/memory-scene.js';
 import { createNavigation } from '../services/navigation.js';
 import { createSceneContainer } from './scene-container/scene-container.js';
-import { createResultsScene } from '../chapters/chapter-03/chapter-03.js';
 import { chapter03Sequence, photographicMemories, resultsPreviewEvidence, resultsPreviewCopy as copy } from '../config/chapter-03.js';
 const mounted = new WeakMap();
 export function mountResultsPreview(root, { memories = photographicMemories, imageOptions, onChapterComplete } = {}) {
@@ -17,7 +15,7 @@ export function mountResultsPreview(root, { memories = photographicMemories, ima
   const run=async action=>{if(dead||navigation.isNavigating)return;await action();update()};
   const navigation=createNavigation({registry,render:(scene,options)=>container.render(scene,options)});
   const renderer=(host,content,context)=>{
-    const page=content.kind === 'celebration' ? createCelebrationScene(host,content) : content.kind === 'photograph' ? createMemoryScene(host,content,{index:memories.findIndex(m=>m.id===content.id),memories,images}) : createResultsScene(host,content,resultsPreviewEvidence);
+    const page=createChapter03Page(host,content,{images,memories,evidence:resultsPreviewEvidence});
     const events=new AbortController();
     const status=document.createElement('p');status.className='experimental-feedback';status.setAttribute('role','status');page.element.append(status);
     const add=(text,action)=>{const b=document.createElement('button');b.type='button';b.className='button button--text';b.textContent=text;b.dataset.navigation='preview';b.addEventListener('click',action,{signal:events.signal});page.controls.append(b)};

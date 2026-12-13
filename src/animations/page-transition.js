@@ -17,6 +17,7 @@ export function createPageTransition(scope) {
     stop();
     try{
       swap();const motion=reveal?.();
+      if(motion?.static){finish();return}
       if(initial && !motion){finish();return}
       timeline=gsap.timeline({paused:true,onComplete:finish});
       if(motion){gsap.set(scope,{autoAlpha:1,y:0});motion.appendTo(timeline,0)}

@@ -16,7 +16,7 @@ export function createChapterIndex(host, chapters, onSelect) {
     const title = document.createElement('span'), status = document.createElement('span');
     title.textContent = copy.titles[chapter.id]; status.textContent = chapter.completed ? (chapter.id === 'introduction' ? copy.introductionCompleted : copy.completed) : copy.available;
     button.append(title, status); row.append(button); list.append(row);
-    button.addEventListener('click', () => onSelect(chapter.id === 'introduction' ? 'introduction-01' : chapter.id === 'chapter-01' ? 'chapter-01-01' : 'chapter-02-game', { consult: true }), { signal: events.signal });
+    button.addEventListener('click', () => onSelect(chapter.id === 'introduction' ? 'introduction-01' : chapter.id === 'chapter-01' ? 'chapter-01-01' : chapter.id === 'chapter-03' ? 'chapter-03-01' : 'chapter-02-game', { consult: true }), { signal: events.signal });
   }
   page.element.querySelector('h1').after(list);
   page.content.style.opacity = '1'; page.content.style.visibility = 'visible'; page.show(true);

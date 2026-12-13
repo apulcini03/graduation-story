@@ -68,5 +68,5 @@ export const chapterIndexContent = Object.freeze({
   introductionCompleted: 'Completata',
   next: 'Il prossimo capitolo non è ancora disponibile.',
   back: 'Indietro', index: 'Indice',
-  titles: Object.freeze({ introduction: 'Introduzione', 'chapter-01': "Capitolo I — L’ultimo esame", 'chapter-02': 'Capitolo II — Missione: Dottoressa' }),
+  titles: Object.freeze({ introduction: 'Introduzione', 'chapter-01': "Capitolo I — L’ultimo esame", 'chapter-02': 'Capitolo II — Missione: Dottoressa', 'chapter-03': 'Capitolo III — Risultati sperimentali' }),
 });

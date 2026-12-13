@@ -22,8 +22,8 @@ test('Checkpoint ordinati, completamento soltanto dopo il verbale e callback ide
  const n=createNavigation({registry:chapters,restored:saved(ARCADE_SCENE)});
  assert.equal(n.completeScene(),false);assert.equal(n.setChapterCheckpoint('CHAPTER_RESULTS'),false);assert.equal(n.setChapterCheckpoint('VICTORY_READY'),true);assert.equal(n.setChapterCheckpoint('VICTORY_READY'),false);
  assert.equal(n.completeScene(),false);assert.equal(n.setChapterCheckpoint('CHAPTER_RESULTS'),true);assert.equal(n.completeScene(),true);assert.equal(n.completeScene(),false);
- assert.equal(n.getSnapshot().chapterStates['chapter-02'].checkpoint,'COMPLETED');assert.equal(n.canNavigateNext(),false);
- const ii=n.getChapterProgress().find(c=>c.id==='chapter-02'),iii=n.getChapterProgress().find(c=>c.id==='chapter-03');assert.equal(ii.completed,true);assert.equal(iii.eligible,true);assert.equal(iii.available,false);assert.equal(iii.unlocked,false);
+ assert.equal(n.getSnapshot().chapterStates['chapter-02'].checkpoint,'COMPLETED');assert.equal(n.canNavigateNext(),true);
+ const ii=n.getChapterProgress().find(c=>c.id==='chapter-02'),iii=n.getChapterProgress().find(c=>c.id==='chapter-03');assert.equal(ii.completed,true);assert.equal(iii.eligible,true);assert.equal(iii.available,true);assert.equal(iii.unlocked,true);
 });
 test('Ripresa v1 precedenti conserva Introduzione e Capitolo I',()=>{
  for(const id of ['introduction-01','introduction-04','chapter-01-result']){const old=saved(id);assert.deepEqual(validateProgress(old,scenes),old)}
@@ -70,7 +70,7 @@ test('Snapshot e checkpoint non permettono mutazioni esterne',()=>{
 });
 test('Consultazione tramite stesso motore conserva completamenti e blocca destinazioni indisponibili',async()=>{
  const data=saved(ARCADE_SCENE,'CHAPTER_RESULTS');data.completed.push(ARCADE_SCENE);const n=createNavigation({registry:chapters,restored:data});
- assert.equal(await n.goTo('chapter-02-01'),true);assert.ok(n.getSnapshot().completed.includes(ARCADE_SCENE));assert.equal(await n.next(),true);assert.equal(n.getSnapshot().chapterStates['chapter-02'].checkpoint,'COMPLETED');assert.equal(await n.goTo('chapter-03-01'),false);
+ assert.equal(await n.goTo('chapter-02-01'),true);assert.ok(n.getSnapshot().completed.includes(ARCADE_SCENE));assert.equal(await n.next(),true);assert.equal(n.getSnapshot().chapterStates['chapter-02'].checkpoint,'COMPLETED');assert.equal(await n.goTo('conclusions-01'),false);
 });
 test('Navigazioni concorrenti, checkpoint obsoleti e destroy non scrivono progressi',async()=>{
  let resolve,writes=0;const n=createNavigation({registry:chapters,restored:saved(ARCADE_SCENE),render:()=>new Promise(r=>resolve=r),progress:{save(){writes++}}});

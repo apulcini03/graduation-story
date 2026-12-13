@@ -1,3 +1,6 @@
+import {createChapter03Story} from '../chapters/chapter-03/chapter-03-story.js';
+import {chapter03Contents} from '../chapters/chapter-03/chapter-03-experience.js';
+import {createMemoryImages} from '../chapters/chapter-03/memory-images.js';
 import {quizConfig} from '../config/chapter-01.js';
 import {createQuizProgress} from '../chapters/chapter-01/quiz-progress.js';
 import {createQuizPage} from '../chapters/chapter-01/quiz.js';
@@ -16,9 +19,11 @@ import { createArcadeIntroduction, createArcadeChapter } from '../chapters/chapt
 
 export function mountStory(root, { registry = chapters, key, contentFor, preview = false, renderers } = {}) {
   const scenes = orderedScenes(registry);
+  let memoryImages;
+  const chapterThree=(host,content,context)=>{memoryImages ||= createMemoryImages();return createChapter03Story(host,content,context,memoryImages)};
   const quizProgress=createQuizProgress(quizConfig,(key || PROGRESS_KEY)+':quiz:v1');
-  contentFor ??= scene => introduction.find(content => content.id === scene.id);
-  renderers ??= { 'inside-page':createInsidePage, introduction:createIntroductionPage, 'exam-introduction':createExamIntroduction,'exam-result':createExamResult, quiz:(host,content,context)=>createQuizPage(host,quizConfig,context,quizProgress), 'arcade-introduction':createArcadeIntroduction, arcade:createArcadeChapter };
+  contentFor ??= scene => introduction.find(content => content.id === scene.id)||chapter03Contents.find(content=>content.id===scene.id);
+  renderers ??= { 'inside-page':createInsidePage, introduction:createIntroductionPage, 'exam-introduction':createExamIntroduction,'exam-result':createExamResult, quiz:(host,content,context)=>createQuizPage(host,quizConfig,context,quizProgress), 'arcade-introduction':createArcadeIntroduction, arcade:createArcadeChapter, 'chapter-three':chapterThree };
   const progress = createProgressService({ key, scenes });
   let restored = progress.load();
   if(restored && restored.unlocked.includes('chapter-01-quiz') && !quizProgress.model().getSnapshot().completed){
@@ -38,6 +43,7 @@ export function mountStory(root, { registry = chapters, key, contentFor, preview
       onNext: () => run(() => navigation.next()), onPrevious: () => run(() => navigation.previous()),
       onComplete: id => { const result = navigation.completeScene(id); update(); return result; },
       onCheckpoint: checkpoint => navigation.setChapterCheckpoint(checkpoint),
+      onPresentation:()=>navigation.rememberCelebration(),
       onGoTo: (id, options) => run(() => navigation.goTo(id, options)),
       getProgress: () => navigation.getSnapshot(), getChapters: () => navigation.getChapterProgress(),
       onReset: preview ? restart : undefined,
@@ -45,7 +51,7 @@ export function mountStory(root, { registry = chapters, key, contentFor, preview
   }
   function engine(saved) {
     navigation = createNavigation({ registry, progress, restored: saved,
-      render: (scene, options) => container.render(scene, options),
+      render: (scene, options) => {if(scene.chapterId!=='chapter-03'){memoryImages?.destroy();memoryImages=undefined}return container.render(scene, options)},
     });
   }
   function start(saved) {
@@ -60,15 +66,15 @@ export function mountStory(root, { registry = chapters, key, contentFor, preview
         run(() => navigation.next({ adopt: true }));
       } });
     } else {
-      setup(); engine(saved); run(() => container.mount(navigation.getCurrentScene()));
+      setup(); engine(saved); if(saved?.chapterStates?.['chapter-03']?.presentation==='CELEBRATION'&&saved.currentScene!=='chapter-03-celebration')run(()=>navigation.next({restored:true,initial:true}));else run(() => container.mount(navigation.getCurrentScene()));
     }
   }
   function restart() {
-    navigation?.destroy(); container?.destroy(); coverCleanup?.();
+    memoryImages?.destroy();memoryImages=undefined;navigation?.destroy(); container?.destroy(); coverCleanup?.();
     container = undefined; coverCleanup = undefined; progress.reset(); quizProgress.reset(); start();
   }
   if (restored && (preview || restored.currentScene !== 'cover')) {
     prompt = createResumeScreen(root, { onResume: () => start(restored), onRestart: restart });
   } else start();
-  return () => { dead = true; navigation?.destroy(); container?.destroy(); coverCleanup?.(); prompt?.destroy(); };
+  return () => { dead = true; memoryImages?.destroy();memoryImages=undefined;navigation?.destroy(); container?.destroy(); coverCleanup?.(); prompt?.destroy(); };
 }

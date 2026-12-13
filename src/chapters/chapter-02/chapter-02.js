@@ -17,6 +17,6 @@ export function createArcadeChapter(host, content, context) {
     onBack: context.previous,
     getChapters: context.getChapters,
     onSelectChapter: (id, options) => context.goTo(id, options),
-    onChapterComplete: () => context.complete(),
+    onChapterComplete: () => {if(context.complete())context.next();return false;},
   });
 }

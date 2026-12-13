@@ -27,7 +27,7 @@ export function createNavigation({ registry, progress, render = async () => {}, 
     && state.unlocked.includes(scenes[index()-1]?.id);
   const publish = () => {
     const checkpoint = normalizeArcadeCheckpoint(state.chapterStates?.['chapter-02'], state);
-    if (checkpoint) state.chapterStates = { 'chapter-02': checkpoint };
+    if (checkpoint) state.chapterStates = { ...state.chapterStates, 'chapter-02': checkpoint };
     progress?.save(state); onChange(snapshot());
   };
   async function move(direction, options) {
@@ -43,6 +43,8 @@ export function createNavigation({ registry, progress, render = async () => {}, 
         if (!state.unlocked.includes(target.id)) state.unlocked.push(target.id);
       }
       state.currentScene = target.id;
+      // The confirmed scene now replaces any interrupted presentation intent.
+      if (state.chapterStates) delete state.chapterStates['chapter-03'];
       state.status = 'in-progress';
       publish();
       return true;
@@ -64,7 +66,9 @@ export function createNavigation({ registry, progress, render = async () => {}, 
       try {
         await render(target, options);
         if (disposed || generation !== token) return false;
-        state.currentScene = id; publish(); return true;
+        state.currentScene = id;
+        if (state.chapterStates) delete state.chapterStates['chapter-03'];
+        publish(); return true;
       } catch { return false; } finally { if (token === generation) busy = false; }
     },
     setChapterCheckpoint(checkpoint) {
@@ -73,14 +77,20 @@ export function createNavigation({ registry, progress, render = async () => {}, 
       if (!previous || !canAdvanceArcadeCheckpoint(previous.checkpoint, checkpoint)) return false;
       state.chapterStates = { 'chapter-02': { version: 1, checkpoint } }; publish(); return true;
     },
+    rememberCelebration() {
+      if(disposed||!busy||current().chapterId!=='chapter-03'||scenes[index()+1]?.id!=='chapter-03-celebration')return false;
+      state.chapterStates={...state.chapterStates,'chapter-03':{version:1,presentation:'CELEBRATION'}};progress?.save(state);return true;
+    },
     completeScene(id = state.currentScene) {
       if (disposed || busy || id !== state.currentScene) return false;
+      if(current().chapterId==='chapter-03' && (current().advance!=='complete'||state.completed.includes(id)))return false;
       if (id === ARCADE_SCENE) {
         if (state.completed.includes(id) || state.chapterStates?.['chapter-02']?.checkpoint !== 'CHAPTER_RESULTS') return false;
         state.chapterStates = { 'chapter-02': { version: 1, checkpoint: 'COMPLETED' } };
       }
       if (!state.completed.includes(id)) state.completed.push(id);
       state.status = index() === scenes.length-1 ? 'complete' : 'in-progress';
+      const following=scenes[index()+1];if(current().chapterId==='chapter-02'&&following?.available&&!state.unlocked.includes(following.id))state.unlocked.push(following.id);
       publish(); return true;
     },
     reset() {

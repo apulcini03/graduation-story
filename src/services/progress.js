@@ -13,6 +13,17 @@ export function validateProgress(data, scenes) {
     || !Array.isArray(data.completed) || !Array.isArray(data.unlocked)) return null;
   const available = scenes.filter(s => s.available);
   const ids = available.map(s => s.id);
+  // Reconcile only the new chapter suffix; older chapter records remain strictly validated.
+  const firstThree=available.find(s=>s.chapterId==='chapter-03');
+  if(firstThree && scenes.some(s=>s.id==='chapter-02-game') && data.completed.includes('chapter-02-game')){
+    const prefix=ids.slice(0,ids.indexOf(firstThree.id));
+    const validPrefix=prefix.every(id=>data.completed.includes(id)&&data.unlocked.includes(id));
+    const unknown=[data.currentScene,...data.completed,...data.unlocked].some(id=>!ids.includes(id));
+    if(validPrefix&&unknown){
+      const finished=ids.slice(ids.indexOf(firstThree.id)).every(id=>data.completed.includes(id)&&data.unlocked.includes(id));
+      data={...data,currentScene:finished?'chapter-03-celebration':firstThree.id,completed:finished?[...ids]:prefix,unlocked:finished?[...ids]:[...prefix,firstThree.id],status:'in-progress'};
+    }else if(validPrefix&&!data.unlocked.includes(firstThree.id))data={...data,unlocked:[...data.unlocked,firstThree.id]};
+  }
   const unique = values => values.every(id => typeof id === 'string' && ids.includes(id)) && new Set(values).size === values.length;
   if (!unique(data.completed) || !unique(data.unlocked) || !data.unlocked.includes(data.currentScene)) return null;
   const count = data.unlocked.length;
@@ -26,6 +37,9 @@ export function validateProgress(data, scenes) {
   const clean = { version: PROGRESS_VERSION, currentScene: data.currentScene, completed: [...data.completed], unlocked: [...data.unlocked], status: data.status };
   const checkpoint = normalizeArcadeCheckpoint(data.chapterStates?.['chapter-02'], clean);
   if (checkpoint) clean.chapterStates = { 'chapter-02': checkpoint };
+  const presentation=data.chapterStates?.['chapter-03'];
+  const three=scenes.filter(s=>s.chapterId==='chapter-03');
+  if(presentation?.version===1&&presentation.presentation==='CELEBRATION'&&three.slice(-2).some(s=>s.id===clean.currentScene)&&clean.completed.includes('chapter-02-game'))clean.chapterStates={...clean.chapterStates,'chapter-03':{version:1,presentation:'CELEBRATION'}};
   return clean;
 }
 
