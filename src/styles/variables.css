@@ -1,4 +1,5 @@
 :root {
+  --duration-results-reveal: 1500ms;
   --duration-arcade-entry-out: 400ms;
   --duration-arcade-entry-background: 400ms;
   --duration-arcade-entry-console: 400ms;

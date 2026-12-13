@@ -1,0 +1,36 @@
+.experimental-page { --color-focus: var(--color-background); }
+.experimental-page .inside-page__content { padding-block: var(--space-2); }
+.experimental-page .inside-page__title { font-size: var(--font-size-placeholder); max-width: none; }
+.experimental-page .inside-page__text,.experimental-closing { font-size: var(--font-size-narrative); line-height: var(--line-height-title); margin-top: var(--space-4); }
+.experimental-subtitle { font-family: var(--font-family-narrative); font-size: var(--font-size-subtitle); margin-top: var(--space-3); }
+.experimental-symbol { width: var(--space-9); height: var(--space-8); color: var(--color-gold-muted); margin: var(--space-4) auto; }
+.experimental-proof { padding-block: var(--space-4); border-bottom: var(--border-decorative); font-family: var(--font-family-narrative); }
+.experimental-proof h2 { font-size: var(--font-size-subtitle); font-weight: var(--font-weight-regular); }
+.experimental-value { font-family: var(--font-family-heading); font-size: var(--font-size-subtitle); margin-block: var(--space-2); }
+.experimental-proof > p:not(.experimental-value) { font-size: var(--font-size-body); }
+.experimental-feedback { font-size: var(--font-size-label); font-family: var(--font-family-ui); min-height: 1.4em; }
+@media (max-height:740px) {
+ .experimental-page .inside-page__title { font-size: var(--font-size-subtitle); }
+ .experimental-page .inside-page__text,.experimental-closing { font-size: var(--font-size-subtitle); margin-top: var(--space-2); }
+ .experimental-symbol { width: var(--space-7); height: var(--space-6); margin: var(--space-2) auto; }
+ .experimental-page .inside-page__divider { margin-block: var(--space-2); }
+ .experimental-proof { padding-block: var(--space-2); }
+}
+.results-preview {
+ --cover-viewport: 100vh;
+ --cover-top: max(var(--space-2), env(safe-area-inset-top));
+ --cover-bottom: max(var(--space-2), env(safe-area-inset-bottom));
+ min-height: 100vh; min-height: 100dvh; display: grid; place-items: center;
+ padding: var(--cover-top) max(var(--space-2), env(safe-area-inset-right)) var(--cover-bottom) max(var(--space-2), env(safe-area-inset-left));
+}
+@supports (height:100dvh) { .results-preview { --cover-viewport:100dvh; } }
+.experimental-page .experimental-feedback { margin-block:var(--space-1); }
+@media (max-height:740px) {
+ .experimental-page .scene-controls { gap:0; }
+ .experimental-page .scene-position { margin:0; }
+ .experimental-page .experimental-feedback { min-height:1.4em; }
+}
+.experimental-proof h2 { margin:0; }
+.experimental-proof p { margin-block:var(--space-2); }
+.experimental-closing { margin-bottom:var(--space-2); }
+.experimental-closing { color:inherit; }

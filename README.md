@@ -4,6 +4,8 @@ Web application per celebrare una laurea, pensata principalmente per smartphone 
 
 ## Stato attuale
 
+Lo STEP 11.1 aggiunge le prime due pagine dei risultati sperimentali esclusivamente nella preview `?results=1`; il Capitolo III resta indisponibile nella storia fino allo STEP 11.4.
+
 Lo **STEP 10.6 completa lo STEP 10**: il Capitolo II è integrato nella storia dopo il quiz, con un’unica implementazione condivisa con la preview e checkpoint narrativi nel servizio di progressione esistente. Le sezioni dei sottostep riportate più avanti sono una cronologia: i precedenti vincoli di esclusione del gioco dalla produzione e di assenza di checkpoint sono superati da questa integrazione. Il Capitolo III rimane non disponibile.
 
 Gli STEP 01–06 hanno predisposto Design System, copertina, matricola, firma e apertura 3D. Lo STEP 07 integra il motore di navigazione e il salvataggio dei soli progressi. Lo STEP 08 sostituisce la pagina provvisoria con le quattro scene narrative definitive dell'introduzione. Lo STEP 09 attiva il Capitolo I: presentazione, quiz configurabile e verbale con timbro 30 e lode. Lo STEP 10.1 aggiunge la preview arcade isolata del Capitolo II; lo STEP 10.2 la estende con tre oggetti, spawn controllato, raccolta automatica e inventario; lo STEP 10.3 aggiunge console, movimento continuo e pausa; il 10.3.1 introduce il pickup overlay e il 10.4.2 integra l’avatar approvato con camminata direzionale e il 10.4.3 perfeziona la pixel art condivisa degli oggetti; il 10.5.1 introduce il tocco finale e la vittoria provvisoria; il 10.5.2 la sostituisce con la sequenza di laurea e l’avatar dettagliato; il 10.5.3 aggiunge il ritorno esplicito alla tesi e il verbale conclusivo del Capitolo II. Le preview di Design System, navigazione e arcade sono riservate al development; i capitoli futuri restano indisponibili e non sono elencati nell'interfaccia.
@@ -1355,3 +1357,34 @@ tests/browser/native-fixture.mjs
 tests/browser/quiz.mjs
 tests/introduction.test.js
 ```
+
+## STEP 11.1 — Risultati sperimentali (preview isolata)
+
+Le prime due scene del Capitolo III sono disponibili soltanto in development a **http://localhost:5173/?results=1** (`npm run dev`). Il Capitolo III resta indisponibile nel registro principale fino allo STEP 11.4; nessuna modifica ai progressi della storia, al quiz o all’arcade.
+
+- `src/config/chapter-03.js`: contenuti delle scene `chapter-03-01` e `chapter-03-02`, risultati delle singole prove, testi dei controlli ed evidenze dimostrative della preview.
+- `src/chapters/chapter-03/chapter-03.js` e `.css`: factory condivisa delle pagine, basata su `createInsidePage`, simbolo SVG originale, introduzione e due sezioni accademiche dei risultati. Nessuna fotografia o scena futura.
+- `src/animations/results-reveal.js`: reveal aggiunto alla timeline di `page-transition`, senza clock concorrente. Token `--duration-results-reveal: 1500ms`; i gruppi compaiono progressivamente per 1500 ms (500 ms per gruppo, stagger distribuito su 1000 ms). Al cambio pagina si aggiungono i 300 ms di uscita già esistenti. Con movimento ridotto i contenuti appaiono direttamente. Visibility/freeze sospendono il reveal; destroy elimina listener e tween.
+- `src/components/results-preview.js`: usa `createNavigation` e `createSceneContainer` esistenti con registro locale e senza servizio di persistenza. PROSEGUI avanza manualmente, Indietro torna alla prima scena, Ripeti animazione rimonta la scena corrente e Ricomincia azzera la preview. Il secondo PROSEGUI comunica soltanto “Anteprima dei risultati completata.”; non esiste una destinazione fotografica fittizia.
+
+Il rendering richiede `quizCompleted` e `arcadeCompleted` entrambi veri; per questo step la preview fornisce esplicitamente evidenze dimostrative. La futura integrazione dovrà fornire le condizioni effettive della progressione principale. **30 E LODE indica esclusivamente il risultato della prima prova sperimentale**, mai il voto ufficiale di laurea; non viene calcolato un voto complessivo.
+
+La pagina mantiene carta avorio, font locali, ornamenti e massimo 480 px. La preview definisce autonomamente viewport dinamica e safe area, senza dipendere dagli stili caricati dalla copertina. Le altezze compatte riducono margini e decorazioni, conservando target di 44 px e consentendo lo scrolling per testo ingrandito.
+
+Test dedicati: `node --test tests/results.test.js` e `node tests/browser/results.mjs` (Chrome isolato su porta 9223). La suite browser misura documento e bounding box sulle sei viewport, verifica navigazione/focus, feedback, storage invariato, movimento ridotto, reset, destroy e HMR con ripristino esatto del modulo. I tentativi iniziali hanno rilevato overflow a 320/375 px, corretti prima della ripetizione completa; una prima regressione copertina è stata interrotta da un reload Vite mentre la nuova preview veniva modificata ed è stata riavviata separatamente.
+
+Screenshot a 390 × 844: [introduzione](docs/screenshots/chapter-03-introduction-mobile.png), [esito delle prove](docs/screenshots/chapter-03-experimental-results-mobile.png). Sono preservate tutte le immagini storiche. Verifiche emulate Chrome/CDP: Safari iOS, Android e screen reader fisici richiedono verifica su dispositivi reali. Nessuna nuova dipendenza, pubblicazione, modifica GitHub o commit automatico.
+
+### Verifiche conclusive e recupero dopo interruzione
+
+Evidenze recuperate e verificate nei log dello STEP 11.1: **123/123 test unitari**, **333 controlli browser/CDP preesistenti** e **13 nuovi controlli dei risultati**, tutti superati (**346 controlli browser complessivi**). Le ultime suite lifecycle e HMR erano terminate durante l’interruzione: sono stati verificati i rispettivi log e gli exit code, senza ripeterle inutilmente. Superati raccolta, console, pickup, avatar/sprite, tocco e vittoria, fallback/reset, navigazione, introduzione, quiz e persistenza development/produzione, firma, apertura 3D, 17 checkpoint del Capitolo II, E2E della storia e del base path, sospensione e HMR delle preview e della storia.
+
+La suite nuova verifica le due scene nelle sei viewport, layout e target tattili, navigazione/focus, feedback, storage invariato, movimento ridotto/reset, destroy, sospensione simulata mediante evento di visibilità, testo al 200%, HMR reale e impossibilità di attivare `?results=1` in produzione. La sospensione simulata della nuova preview non equivale a una prova su dispositivo fisico; le regressioni precedenti comprendono anche freeze CDP su fixture compilati. Il Capitolo III è confermato indisponibile nel registro principale; nessuna scena fotografica è implementata.
+
+Ripetute nello sviluppo **1000 simulazioni dello spawn e 1000 partite logiche**, tutte valide, senza fallback: percorso iniziale medio 23,619 tile, distanza finale media 11,966 e percorso completo medio 36,499 tile. Le evidenze già concluse non sono state rieseguite dopo il recupero.
+
+Dopo il recupero sono stati completati l’audit dei log, una build finale di produzione, il controllo sintattico dei **137 file JS/MJS**, `git diff --check`, la revisione degli screenshot e il cleanup. La build sotto `/graduation-story-test/` e il relativo E2E erano già superati. La preview è esclusa dalla produzione, sia nei contenuti univoci del bundle sia nel controllo browser. Nessun errore JavaScript/console nelle suite conclusive. I tentativi iniziali interrotti o con overflow non sono conteggiati come successi; la riesecuzione integrale finale è passata. È stato inoltre corretto il contrasto del testo conclusivo, ereditato inizialmente dal tema scuro, aggiungendo un’asserzione dedicata.
+
+**34 screenshot storici** rigenerati incidentalmente sono stati ripristinati selettivamente: ciascuna copia precedente ai test è stata confrontata byte per byte con `HEAD` prima della scrittura. Nessuna modifica intenzionale dell’utente è stata rimossa. Conservati i due nuovi PNG a 390 × 844; nessuno screenshot storico rimane nel diff. Tutti i server/browser temporanei dello step sono stati chiusi; nessun processo preesistente dell’utente è stato arrestato. I log di verifica restano fuori dal repository, separati dai profili e dalle build temporanee eliminabili.
+
+Working tree finale: **12 file pertinenti allo STEP 11.1**, non committati. Modificati `README.md`, `src/main.js`, `src/styles/variables.css`; creati `src/config/chapter-03.js`, `src/chapters/chapter-03/chapter-03.js`, `src/chapters/chapter-03/chapter-03.css`, `src/animations/results-reveal.js`, `src/components/results-preview.js`, `tests/results.test.js`, `tests/browser/results.mjs` e i due screenshot del Capitolo III. Nessuna nuova dipendenza o funzionalità dello STEP 11.2.
