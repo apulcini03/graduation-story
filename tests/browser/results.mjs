@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {writeFile,readFile} from 'node:fs/promises';
 import {connect,navigate} from './cdp.mjs';
 const b=await connect('http://127.0.0.1:9223');let count=0;
-const wait=async()=>{for(let i=0;i<200;i++){if(await b.evaluate(`!!document.querySelector('.experimental-page')&&!document.querySelector('.scene-host').hasAttribute('inert')`))return;await b.send('Page.captureScreenshot',{format:'jpeg',quality:1});await new Promise(r=>setTimeout(r,20))}throw Error('Timeout risultati')};
+const wait=async()=>{for(let i=0;i<200;i++){if(await b.evaluate(`!!document.querySelector('.experimental-page,.memory-page')&&!document.querySelector('.scene-host').hasAttribute('inert')`))return;await b.send('Page.captureScreenshot',{format:'jpeg',quality:1});await new Promise(r=>setTimeout(r,20))}throw Error('Timeout risultati')};
 const click=async text=>{await b.evaluate(`[...document.querySelectorAll('button')].find(b=>b.textContent===${JSON.stringify(text)}).click()`);await wait()};
 try{
  await navigate(b,'http://127.0.0.1:5173/?results=1','main');await b.evaluate(`localStorage.setItem('results-test-sentinel','keep');window.__storageBefore=JSON.stringify({...localStorage})`);const before=await b.evaluate('JSON.stringify({...localStorage})');
@@ -15,7 +15,7 @@ try{
    if(w===390){const shot=await b.send('Page.captureScreenshot',{format:'png'});await writeFile(new URL('../../docs/screenshots/'+(scene?'chapter-03-experimental-results-mobile.png':'chapter-03-introduction-mobile.png'),import.meta.url),Buffer.from(shot.data,'base64'))}
    await click('PROSEGUI');
   }
-  assert.equal(await b.evaluate(`document.querySelector('[role=status].experimental-feedback').textContent`),'Anteprima dei risultati completata.');await click('Indietro');await click('Ripeti animazione');assert.equal(await b.evaluate(`document.activeElement.matches('.experimental-page')`),true);count++;console.log('PASS scene, layout, navigazione '+w+'x'+h);
+  assert.equal(await b.evaluate(`document.querySelector('h1').textContent`),'Inizio del percorso');await click('Indietro');assert.equal(await b.evaluate(`document.querySelector('h1').textContent`),'Esito delle prove');await click('Indietro');await click('Ripeti animazione');assert.equal(await b.evaluate(`document.activeElement.matches('.experimental-page')`),true);count++;console.log('PASS scene, layout, navigazione '+w+'x'+h);
  }
  assert.equal(await b.evaluate('JSON.stringify({...localStorage})'),before);count++;console.log('PASS storage invariato');
  await b.send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});await click('PROSEGUI');assert.equal(await b.evaluate(`document.querySelector('.experimental-page').dataset.revealState`),'complete');await click('Ricomincia');count++;console.log('PASS movimento ridotto e reset');

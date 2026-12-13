@@ -4,6 +4,8 @@ Web application per celebrare una laurea, pensata principalmente per smartphone 
 
 ## Stato attuale
 
+Lo STEP 11.2 estende `?results=1` con cinque ricordi fotografici configurabili e placeholder neutri. Le due scene dello STEP 11.1 restano invariate; il Capitolo III non è ancora attivo nella storia.
+
 Lo STEP 11.1 aggiunge le prime due pagine dei risultati sperimentali esclusivamente nella preview `?results=1`; il Capitolo III resta indisponibile nella storia fino allo STEP 11.4.
 
 Lo **STEP 10.6 completa lo STEP 10**: il Capitolo II è integrato nella storia dopo il quiz, con un’unica implementazione condivisa con la preview e checkpoint narrativi nel servizio di progressione esistente. Le sezioni dei sottostep riportate più avanti sono una cronologia: i precedenti vincoli di esclusione del gioco dalla produzione e di assenza di checkpoint sono superati da questa integrazione. Il Capitolo III rimane non disponibile.
@@ -1388,3 +1390,57 @@ Dopo il recupero sono stati completati l’audit dei log, una build finale di pr
 **34 screenshot storici** rigenerati incidentalmente sono stati ripristinati selettivamente: ciascuna copia precedente ai test è stata confrontata byte per byte con `HEAD` prima della scrittura. Nessuna modifica intenzionale dell’utente è stata rimossa. Conservati i due nuovi PNG a 390 × 844; nessuno screenshot storico rimane nel diff. Tutti i server/browser temporanei dello step sono stati chiusi; nessun processo preesistente dell’utente è stato arrestato. I log di verifica restano fuori dal repository, separati dai profili e dalle build temporanee eliminabili.
 
 Working tree finale: **12 file pertinenti allo STEP 11.1**, non committati. Modificati `README.md`, `src/main.js`, `src/styles/variables.css`; creati `src/config/chapter-03.js`, `src/chapters/chapter-03/chapter-03.js`, `src/chapters/chapter-03/chapter-03.css`, `src/animations/results-reveal.js`, `src/components/results-preview.js`, `tests/results.test.js`, `tests/browser/results.mjs` e i due screenshot del Capitolo III. Nessuna nuova dipendenza o funzionalità dello STEP 11.2.
+
+## STEP 11.2 — Ricordi fotografici (preview development)
+
+La preview `http://localhost:5173/?results=1` comprende ora le due scene approvate dei risultati e cinque ricordi: **Inizio del percorso**, **Impegno e studio**, **Voi due dentro il percorso**, **Crescita personale**, **Verso il traguardo**. Il Capitolo III rimane indisponibile nell’esperienza principale. Nessuna scena celebrativa, fotografia artificiale, didascalia o descrizione individuale è stata aggiunta.
+
+### Configurazione e inserimento delle fotografie
+
+`photographicMemories` in `src/config/chapter-03.js` contiene oggetti con ID stabili, titolo, `image: null`, `alt`, `fit: 'contain'` e `focalPosition: '50% 50%'`. `chapter03Sequence()` combina la configurazione con le prime due pagine senza alterarne i contenuti. Il numero dei ricordi e degli indicatori è dinamico.
+
+La directory `public/assets/images/chapter-03/` contiene soltanto `.gitkeep`. Nomi suggeriti per le fotografie definitive: `memory-01.webp`, `memory-02.webp`, `memory-03.webp`, `memory-04.webp`, `memory-05.webp`; questi file non sono creati come falsi asset. Per inserire una fotografia basta aggiungere il file e aggiornare il relativo oggetto nella configurazione, per esempio:
+
+```js
+{
+  id: 'chapter-03-memory-01',
+  title: 'Inizio del percorso',
+  image: 'assets/images/chapter-03/memory-01.webp',
+  alt: 'Descrizione fedele della fotografia da inserire quando disponibile',
+  fit: 'contain',
+  focalPosition: '50% 50%',
+}
+```
+
+Sostituire il testo alternativo con una descrizione reale, senza inventare contenuti. Se l’alt è vuoto, il titolo fornisce un fallback accessibile. `contain` conserva l’intera fotografia, anche orizzontale, senza deformazioni; `cover` è opzionale e può ritagliare l’immagine, usando `focalPosition` per scegliere l’inquadratura. Percorsi locali risolti tramite `import.meta.env.BASE_URL`, compatibili con un prefisso GitHub Pages; risorse esterne e traversal non sono accettati.
+
+### Architettura, rendering e lifecycle
+
+- `memory-images.js`: caricatore indipendente dalla scena, cache per istanza, una richiesta per percorso, gestione di errori/dimensioni invalide, preload della sola fotografia successiva disponibile. Destroy rimuove i callback pendenti e svuota la cache.
+- `memory-scene.js` / `.css`: un unico renderer riutilizzabile basato su `createInsidePage`, titolo Cinzel, cornice avorio 3:4 con ombra discreta, placeholder CSS con simbolo fotografico SVG originale, contatore e indicatori non interattivi. La fotografia non ha didascalie. Un ResizeObserver dimensiona la cornice sullo spazio realmente disponibile e viene disconnesso al destroy; il caricamento delle immagini non modifica lo spazio riservato. Le risoluzioni tardive controllano che la scena sia ancora attiva.
+- `memory-reveal.js`: tween aggiunti alla timeline esistente di `page-transition`, senza clock concorrente. Token `--duration-memory-reveal: 1400ms` e `--memory-reveal-scale: 1.025`; intestazione/titolo, cornice, zoom minimo e controlli appaiono in sequenza. Uscita riutilizzata da 300 ms, per 1700 ms complessivi tra fotografie. Visibility/freeze sospendono il reveal; destroy elimina listener e tween. Movimento ridotto: contenuti direttamente visibili, senza zoom.
+- `results-preview.js`: stesso motore di navigazione in memoria, nessuna persistenza. Il secondo Prosegui entra nel primo ricordo; Indietro dalla prima fotografia torna a Esito delle prove. Dopo l’ultimo ricordo Prosegui mostra soltanto il feedback di completamento della preview. Ripeti animazione e Ricomincia rimangono controlli development. Nessun autoplay o percorso verso scene future.
+
+Gli spazi decorativi e la cornice si adattano all’altezza dinamica, alla larghezza massima di 480 px e alle safe area. Target di almeno 44 px e focus sul nuovo articolo; con testo ingrandito resta consentito lo scorrimento accessibile. Gli indicatori visuali non sono pulsanti e lo stato non dipende dal solo colore.
+
+### Verifiche e screenshot
+
+Test: `tests/memories.test.js`, `tests/browser/memories.mjs`, `tests/browser/memories-lifecycle.mjs`; aggiornata la regressione `results.mjs` esclusivamente per il nuovo passaggio dalla seconda pagina al primo ricordo. Le immagini geometriche verticali/orizzontali dei test sono servite da un server HTTP temporaneo creato dalla suite, non salvate negli asset applicativi. I controlli comprendono tutte le sei viewport, caricamento reale, errori, preload, alt, cover/contain, posizione focale, frame stabile, reset, movimento ridotto, navigazione, focus, isolamento dello storage e produzione. Le suite HMR si eseguono isolate dopo le altre prove development.
+
+Screenshot 390 × 844: [1](docs/screenshots/chapter-03-memory-01-mobile.png), [2](docs/screenshots/chapter-03-memory-02-mobile.png), [3](docs/screenshots/chapter-03-memory-03-mobile.png), [4](docs/screenshots/chapter-03-memory-04-mobile.png), [5](docs/screenshots/chapter-03-memory-05-mobile.png). Gli screenshot preesistenti vengono conservati prima dei test e ripristinati dalle copie esatte solo se rigenerati incidentalmente.
+
+Le verifiche CDP sono emulate: non sostituiscono Safari iOS, Chrome Android e tecnologie assistive su dispositivi fisici. Le fotografie definitive non sono ancora disponibili; il comportamento fotografico è verificato con fixture geometriche temporanee. L’integrazione nella storia e la celebrazione restano agli step dedicati. Nessun deployment o commit automatico.
+
+### Risultati effettivi STEP 11.2 — 13 dicembre 2026
+
+- **127/127 test unitari** superati: tutti i precedenti e quattro nuovi gruppi per configurazione/ordine/titoli, numero dinamico delle scene, URL/base path, cache/fallback/destroy e navigazione ai limiti.
+- **47 controlli browser/CDP** superati su questa versione di sviluppo: 16 della navigazione principale, 12 delle scene approvate e della loro integrazione, 13 fotografici e 6 di lifecycle/HMR. Verificate tutte le sei viewport richieste, con cinque screenshot a 390 × 844. La regressione fotografica esercita fotografie geometriche reali temporanee verticali e orizzontali, preload senza richieste duplicate, fitting, alt, punto focale e invarianza della geometria della cornice durante il caricamento. Il test aggiuntivo controllato verifica la risoluzione di un caricamento dopo destroy senza mutazioni della vecchia o nuova scena.
+- Movimento ridotto, resize, testo al 200%, focus, pulsanti da 44 px, avanzamento manuale e invii multipli, reset, destroy durante reveal, sospensione simulata mediante evento di visibilità e HMR reale superati. La sospensione simulata non equivale a una verifica su dispositivo fisico.
+- **1000/1000 spawn** e **1000/1000 partite logiche** validi nella suite unitaria, nessun fallback: percorso iniziale medio 23,619 tile, distanza finale media 11,966, percorso completo medio 36,499 tile. Le regressioni browser si concentrano sui moduli interessati del Capitolo III e sulla navigazione; non è riportata come rieseguita l’intera serie storica di 346 controlli.
+- Build root e build sotto `/graduation-story-test/` completate; risoluzione dei percorsi fotografici sotto base path verificata unitariamente. Il Capitolo III resta non disponibile nella storia, la preview non è attivabile in produzione e i suoi contenuti sono assenti dai bundle di produzione. Non sono presenti errori JavaScript/console nelle esecuzioni conclusive. Controllo sintattico dei **143 file JS/MJS** e `git diff --check` superati.
+
+La prima regressione dei risultati è scaduta perché il driver attendeva soltanto `.experimental-page`, mentre il nuovo terzo passaggio è una `.memory-page`: è stata aggiornata l’attesa e la suite completa è passata con le verifiche di contenuto approvato preservate. Due tentativi HMR hanno avuto un timeout CDP `Page.captureScreenshot` di 45 secondi durante il reload Vite. La cattura non viene più richiesta nella fase di reload; la ripetizione integrale finale ha superato tutti e sei i controlli, mantenendo le asserzioni di cleanup, stato e istanza unica. I tentativi interrotti non sono inclusi nei 47 successi. Il primo controllo amministrativo delle porte ha inoltre esaurito il tempo dell’autorevisione, senza un giudizio di pericolosità; l’avvio locale autorizzato è poi riuscito. L’accesso di rete locale non consentito nella sandbox è stato eseguito con il permesso necessario per i soli test.
+
+Predisposte cinque voci esplicite nella configurazione per consentire di personalizzare indipendentemente tutti i campi. Evitato `Array.at()` nel componente, coerentemente con il target Safari 14 del progetto. Le fotografie definitive non sono ancora presenti; la qualità delle future immagini e la scelta dell’inquadratura vanno verificate quando disponibili.
+
+Prima delle regressioni sono state salvate copie esatte di tutti gli screenshot esistenti. È stato ripristinato **un solo screenshot storico** rigenerato incidentalmente (`chapter-03-experimental-results-mobile.png`), verificando che la copia precedente ai test coincidesse con `HEAD`. Nessuna immagine storica rimane nel diff e nessuna modifica intenzionale dell’utente è stata rimossa. Conservati i cinque nuovi screenshot; nessun asset fotografico di test è entrato in `public/`. Chiusura limitata ai server e browser temporanei avviati per questo step, con conservazione dei log fuori dal repository. Nessuna modifica alle meccaniche di quiz/arcade, alla persistenza, alla configurazione GitHub, nessun deployment o commit.

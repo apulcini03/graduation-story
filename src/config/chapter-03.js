@@ -7,3 +7,27 @@ export const resultsScenes = Object.freeze([
 export const resultsPreviewEvidence = Object.freeze({ quizCompleted: true, arcadeCompleted: true });
 export function hasExperimentalEvidence(evidence) { return evidence?.quizCompleted === true && evidence?.arcadeCompleted === true; }
 export const resultsPreviewCopy = Object.freeze({ next: 'PROSEGUI', previous: 'Indietro', replay: 'Ripeti animazione', reset: 'Ricomincia', completed: 'Anteprima dei risultati completata.' });
+
+export const photographicMemories = Object.freeze([
+  { id: 'chapter-03-memory-01', title: 'Inizio del percorso', image: null, alt: '', fit: 'contain', focalPosition: '50% 50%' },
+  { id: 'chapter-03-memory-02', title: 'Impegno e studio', image: null, alt: '', fit: 'contain', focalPosition: '50% 50%' },
+  { id: 'chapter-03-memory-03', title: 'Voi due dentro il percorso', image: null, alt: '', fit: 'contain', focalPosition: '50% 50%' },
+  { id: 'chapter-03-memory-04', title: 'Crescita personale', image: null, alt: '', fit: 'contain', focalPosition: '50% 50%' },
+  { id: 'chapter-03-memory-05', title: 'Verso il traguardo', image: null, alt: '', fit: 'contain', focalPosition: '50% 50%' },
+].map(memory => Object.freeze(memory)));
+
+export function validateMemories(memories) {
+  const ids = new Set(resultsScenes.map(scene => scene.id));
+  for (const memory of memories) {
+    if (typeof memory.id !== 'string' || !memory.id || ids.has(memory.id) || typeof memory.title !== 'string' || !memory.title.trim()
+      || !(memory.image === null || typeof memory.image === 'string') || typeof memory.alt !== 'string'
+      || !['contain', 'cover'].includes(memory.fit) || typeof memory.focalPosition !== 'string'
+      || 'caption' in memory || 'subtitle' in memory || 'description' in memory) throw new Error('Ricordo fotografico non valido');
+    ids.add(memory.id);
+  }
+  return memories;
+}
+
+export function chapter03Sequence(memories = photographicMemories) {
+  return [...resultsScenes, ...validateMemories(memories).map(memory => ({ ...memory, kind: 'photograph', label: 'CAPITOLO III', text: '', pageNumber: '' }))];
+}

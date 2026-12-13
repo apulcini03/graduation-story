@@ -1,4 +1,9 @@
 :root {
+  --memory-frame-shadow: 0 .25rem .75rem rgb(11 11 13 / 8%);
+  --memory-dot-radius: 50%;
+  --duration-memory-reveal: 1400ms;
+  --memory-reveal-scale: 1.025;
+  --memory-placeholder-background: #E5DED0;
   --duration-results-reveal: 1500ms;
   --duration-arcade-entry-out: 400ms;
   --duration-arcade-entry-background: 400ms;
