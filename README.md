@@ -4,6 +4,8 @@ Web application per celebrare una laurea, pensata principalmente per smartphone 
 
 ## Stato attuale
 
+Lo **STEP 12.1** aggiunge introduzione delle Conclusioni e apertura interattiva di una busta, esclusivamente nella preview development `?conclusions=1`. Il foglio aperto è ancora vuoto: lettera personale e integrazione nella storia restano agli STEP 12.2 e 12.3. Le Conclusioni rimangono indisponibili nella navigazione principale.
+
 Lo **STEP 11.4 completa tecnicamente lo STEP 11**: il Capitolo III è integrato nella storia dopo il completamento narrativo del Capitolo II. Le otto scene condividono rendering e animazioni con `?results=1`; checkpoint basati su ID consentono la ripresa delle fotografie e della celebrazione. Le fotografie definitive restano da inserire. Le Conclusioni rimangono indisponibili.
 
 Le sezioni degli step precedenti sono una cronologia: i precedenti vincoli di esclusione del Capitolo III dalla produzione sono superati dall’integrazione dello STEP 11.4. Contenuti, placeholder, titoli e durate approvati negli STEP 11.1–11.3 rimangono invariati.
@@ -1586,3 +1588,87 @@ Prima delle regressioni sono stati copiati **81 screenshot storici**, verificati
 Limiti: verifiche emulate su Chrome/CDP, senza prova su Safari iOS, Chrome Android o screen reader fisici; la sospensione tramite eventi simulati non equivale a un test di sistema operativo mobile. Le fotografie definitive restano da configurare. Le Conclusioni sono idonee ma non disponibili: nessun contenuto dello STEP 12 è implementato. Nessuna nuova dipendenza, modifica al quiz o alle meccaniche arcade, nessun deployment o commit.
 
 Cleanup conclusivo: chiusi esclusivamente il server development, le due preview di produzione e il browser del profilo temporaneo avviati per queste verifiche; rimossi build sotto base path e profilo browser temporanei. Log e copie degli screenshot sono conservati fuori dal repository in `/private/tmp/step114/`. Working tree finale dello step: **19 file modificati e 12 nuovi** (3 moduli applicativi, 4 file di test e 5 screenshot), senza commit; tutti gli screenshot storici sono inalterati.
+
+## STEP 12.1 — Introduzione e apertura della lettera
+
+Preview di sviluppo: **http://localhost:5173/?conclusions=1**, dopo `npm run dev`. Il ramo `import.meta.env.DEV` in `main.js` importa il solo adattatore `components/conclusions-preview.js`; in produzione il parametro non attiva la preview. Il registro principale, la progressione e la persistenza restano invariati. Non sono presenti firma, scena conclusiva separata, lettera definitiva o paginazione.
+
+### Architettura e contenuti
+
+- `config/conclusions.js` centralizza i testi provvisori approvati, le etichette, i due ID locali (`conclusions-introduction`, `conclusions-envelope`) e i rapporti geometrici. L’introduzione presenta CONCLUSIONI, **Al termine di questo percorso**, i tre paragrafi richiesti e PROSEGUI; la seconda scena mostra **Una lettera per te**, **Da aprire con il cuore.** e APRI LA LETTERA.
+- `chapters/conclusions/conclusions.js` coordina il componente condiviso attraverso `createNavigation` e `createSceneContainer` già disponibili, con un registro locale e senza servizio di persistenza. `conclusions-model.js` contiene soltanto lo stato della presentazione, indipendente da DOM e GSAP.
+- `conclusions-page.js` riutilizza `createInsidePage`, i font locali e i controlli del Design System; `conclusions-introduction.js` aggiunge il libro aperto SVG originale e i paragrafi. `conclusions-reveal.js` aggiunge il reveal alla timeline del coordinatore, senza una seconda dissolvenza globale.
+- `envelope.js` rende i livelli grafici; `envelope-layout.js` calcola la geometria a partire dalle dimensioni effettive dello spazio scenico. `envelope-scene.js` coordina stato, controlli, focus, observer e callback; `envelope-opening.js` possiede l’unica timeline di apertura.
+
+### Busta, sigillo e livelli tridimensionali
+
+La busta orizzontale mantiene il rapporto **1,6:1**. Corpo posteriore, ombra, pieghe anteriori, lembo triangolare, sigillo e foglio sono elementi indipendenti. La carta utilizza avorio, varianti chiare e bordi sottili; le pieghe SVG e le ombre suggeriscono lo spessore senza immagini esterne. Il lembo è un contenitore HTML con SVG interno: ruota tramite `rotateX` di **−180°**, con origine sul bordo superiore e prospettiva proporzionale alla larghezza della busta. La superficie senza testo resta visibile anche sul retro; il foglio usa backface nascosta. I livelli vengono riordinati nei punti di estrazione e ingrandimento.
+
+`wax-seal.js` disegna un sigillo SVG borgogna con bordo leggermente irregolare, luce/ombra, due anelli impressi e un piccolo motivo geometrico a losanghe. Non contiene cuori, nomi, iniziali, loghi o simboli romantici espliciti. Il sigillo è indipendente dal lembo e può staccarsi senza frammenti o particelle.
+
+Il medesimo foglio, inizialmente contenuto e coperto dalle pieghe, viene estratto, ingrandito e centrato. Il rapporto del foglio è **3:4** e la scala resta uniforme: nessuna deformazione. L’area `[data-letter-content]` rimane vuota. `mountConclusions(root, { onLetterReady })` espone `onLetterReady({ host })` quando il foglio è pronto: è un punto di inserimento futuro del componente della lettera, distinto da qualsiasi completamento narrativo e privo di scritture nello storage.
+
+### Timeline e stati
+
+Il reveal dell’introduzione dura **1500 ms**. Il passaggio alla busta riutilizza l’uscita accademica da **300 ms**, seguita dal reveal della nuova pagina. Nessun avanzamento è automatico.
+
+| Apertura | Fase | Token |
+| --- | --- | --- |
+| 0–400 ms | Distacco lieve e dissolvenza del sigillo | `--duration-envelope-seal` |
+| 400–1100 ms | Apertura tridimensionale del lembo | `--duration-envelope-flap` |
+| 1100–1900 ms | Estrazione del foglio | `--duration-envelope-extract` |
+| 1900–2600 ms | Ingrandimento e centratura | `--duration-envelope-center` |
+| 2600–3000 ms | Dissolvenza della busta | `--duration-envelope-exit` |
+
+I token sono in `styles/variables.css`, letti da `motion.js`; gli istanti di avvio sono derivati dalle durate. Il reveal della pagina e l’apertura non vengono eseguiti contemporaneamente. Il foglio finale resta visibile senza limiti di tempo; non esiste una destinazione successiva fittizia.
+
+Flusso: **INTRODUCTION → ENVELOPE_CLOSED → ENVELOPE_OPENING → LETTER_READY**. Il modello rifiuta transizioni non valide e aperture multiple; APRI LA LETTERA è disabilitato durante la sequenza e nascosto al termine. Nella preview Ripeti apertura ripristina sigillo, lembo, foglio e ombre, poi esegue un nuovo ciclo intenzionale. Indietro torna all’introduzione; Ricomincia rimonta l’intera sequenza. Questi controlli di sviluppo non sono aggiunti alla storia principale. Il termine della timeline non completa alcun capitolo.
+
+### Responsive, accessibilità e lifecycle
+
+L’area usa viewport dinamica con fallback, safe area, composizione entro **480 px** e controlli da almeno **44 × 44 px**. Lo spazio dell’apertura viene riservato prima dell’avvio. La geometria misura l’area scenica e riduce busta/foglio preservandone i rapporti; le trasformazioni non modificano le dimensioni della pagina. Su schermi bassi si comprimono prima simbolo e spaziature. Lo scorrimento necessario al testo ingrandito resta consentito; non viene disabilitato lo zoom.
+
+Con movimento ridotto il reveal è diretto e APRI LA LETTERA mostra subito il foglio definitivo. Un cambio della preferenza durante l’estrazione termina la presentazione senza riprodurla. Se manca il supporto 3D o la configurazione dell’animazione non è valida, resta disponibile lo stesso finale statico. Il focus raggiunge la pagina al cambio scena e il foglio pronto quando l’utente è rimasto sul comando di apertura. Il foglio è una regione con descrizione accessibile; busta e grafica decorativa non introducono controlli nascosti o focus trap. Il contenuto utente futuro non viene anticipato con testi personali inventati.
+
+Visibility hidden, freeze e pagehide sospendono la timeline; il ritorno riprende soltanto la presentazione. Un ridimensionamento effettivo durante l’apertura ricalcola la geometria e stabilizza direttamente il foglio finale, evitando traiettorie sulla vecchia viewport. Questa scelta riguarda il resize: la sequenza ordinaria mantiene i **3000 ms** previsti.
+
+Reset e destroy eliminano timeline, callback, observer e listener tramite AbortController; le generazioni invalidano operazioni obsolete. Uscendo durante l’apertura, il controller ferma la timeline senza far ricomparire la busta chiusa prima della dissolvenza della pagina. WeakMap per root e cleanup HMR evitano istanze duplicate. Nessun timer applicativo o animazione perpetua.
+
+### File, test e screenshot
+
+Creati: `src/config/conclusions.js`; `src/components/conclusions-preview.js`; `src/chapters/conclusions/conclusions.js`, `conclusions-model.js`, `conclusions-page.js`, `conclusions-introduction.js`, `conclusions.css`, `envelope.js`, `envelope-layout.js`, `envelope-scene.js`, `wax-seal.js`; `src/animations/conclusions-reveal.js`, `envelope-opening.js`; `tests/conclusions.test.js`, `tests/browser/conclusions.mjs`, `conclusions-lifecycle.mjs`; cinque screenshot. Modificati soltanto `src/main.js`, `src/styles/variables.css` e `README.md`.
+
+Test dedicati, con i server development 5173, preview produzione 4173 e 4175 sotto `/graduation-story-test/`, e Chrome isolato su porta 9223:
+
+```sh
+npm run build
+npm test
+node tests/browser/conclusions.mjs
+node tests/browser/conclusions-lifecycle.mjs
+```
+
+La variante `CONCLUSIONS_LIFECYCLE_TAIL=1` esegue soltanto la parte finale della suite di lifecycle per riprendere verifiche interrotte: cambio preferenza, destroy, HMR e assenza di accessi allo storage. Non rimuove le asserzioni della suite completa. Gli screenshot storici sono copiati prima delle regressioni; HMR viene eseguito isolato e ripristina esattamente il modulo modificato temporaneamente.
+
+Screenshot nuovi a **390 × 844**: [introduzione](docs/screenshots/conclusions-introduction-mobile.png), [busta sigillata](docs/screenshots/conclusions-envelope-closed.png), [lembo in apertura](docs/screenshots/conclusions-envelope-opening.png), [estrazione](docs/screenshots/conclusions-letter-extraction.png), [foglio pronto](docs/screenshots/conclusions-letter-ready.png).
+
+### Verifiche effettive e ripresa dopo interruzione — STEP 12.1
+
+L’implementazione era già completa prima dell’interruzione: introduzione, busta, sigillo, cinque fasi dell’apertura, foglio permanente, stati e preview. Dopo la ripresa sono stati esaminati diff, file nuovi, log e processi; non sono stati riprogettati i componenti né modificati i sorgenti applicativi. Sono stati completati i controlli mancanti di lifecycle, la documentazione, le build finali e il cleanup.
+
+- **147/147 test unitari** recuperati dal log conclusivo `unit-checked.log`: tutti i 139 precedenti e otto gruppi nuovi per testi/ordine, stati, reset, snapshot/destroy, geometria, durate, navigazione locale e isolamento. Non ripetuti dopo la ripresa perché il codice applicativo verificato è invariato.
+- **71 gruppi browser/CDP complessivi**, senza conteggiare due volte le ripetizioni: 9 della preview Conclusioni, 9 di lifecycle, 22 della copertina 3D, 16 della navigazione e 15 dell’integrazione del Capitolo III. Le quattro suite complete (62 gruppi) erano già concluse e sono state confermate dai rispettivi log. Per il lifecycle sono stati recuperati cinque gruppi già superati e completati quattro gruppi mancanti: cambio preferenza durante l’estrazione, destroy, HMR reale e prova con getter LocalStorage sorvegliato che conferma **zero letture**.
+- Le sei viewport **320 × 568, 375 × 667, 390 × 844, 430 × 932, 768 × 1024, 1440 × 900** sono verificate con apertura reale e campionamento delle fasi intermedie. Controllati matrice 3D del lembo, estrazione/scala del foglio, durata ordinaria, permanenza finale, invii multipli, focus/Invio, ritorno, repeat/reset, bounds e target da 44 px. Nessuno scrolling ordinario o contenuto necessario fuori viewport; layout shift osservato **inferiore a 0,01**.
+- Reset provato nelle cinque fasi; Indietro durante apertura non lascia callback tardive. Verificati sospensione/ripresa simulata, resize durante la rotazione, testo al 200% con scorrimento accessibile, eliminazione del DOM/timeline dopo destroy, HMR durante apertura con una sola nuova istanza, assenza di firma e host della lettera ancora vuoto. Movimento ridotto applicato durante l’estrazione entro 500 ms nel controllo conclusivo, anziché aspettare la durata residua della timeline.
+- **1000/1000 spawn** e **1000/1000 partite logiche** validi, recuperati dalla suite unitaria già conclusa: zero configurazioni invalide e zero fallback. Percorso iniziale medio **23,619** tile; distanza finale media **11,966**; percorso completo simulato medio **36,499** tile. Nessuna modifica alle meccaniche arcade o al quiz.
+- Build finali root e sotto `/graduation-story-test/` completate dopo la ripresa. Controllati i bundle di entrambe le build: modulo, CSS del componente e testi della nuova preview esclusi; i soli nuovi token del Design System rimangono nel foglio globale. Il parametro `?conclusions=1` non attiva la preview in nessuna delle due produzioni. Nessuna modifica al registro principale o alla persistenza.
+- Sintassi dei **172 file JS/MJS**, whitespace dei nuovi file e `git diff --check` superati. Nessun errore JavaScript/console nelle esecuzioni conclusive. Confermati byte per byte **120 file preesistenti di sorgenti e asset**, esclusi i due punti autorizzati di estensione (`main.js`, `variables.css`): comprende firma della copertina, capitoli precedenti, navigazione e persistenza.
+
+I tentativi iniziali sono conservati separatamente dai successi. Prima dell’interruzione sono stati corretti controlli del harness relativi alla tolleranza numerica dei rapporti, all’attesa del paint per il focus e al riconoscimento del CSS del componente senza confonderlo con i token globali. Un avvio CDP ha restituito “Not attached to an active page” prima di qualsiasi verifica; la ripetizione è passata. La seconda preview Vite ha richiesto il flag standard `--bypass-lock` perché la prima era già attiva.
+
+Il lifecycle interrotto attendeva una fase dopo resize/testo ingrandito. Dopo la ripresa il harness attende font e primo paint prima di iniziare una nuova apertura; il cambio di preferenza attende la consegna asincrona dell’evento media query, mantenendo un limite esplicito di 500 ms. I primi cinque gruppi sono stati ripetuti durante la diagnosi; i quattro rimanenti sono stati poi eseguiti con la variante selettiva, senza ripetere le altre suite già superate. Nessuna asserzione applicativa è stata rimossa e nessun timeout è conteggiato come successo.
+
+Tutti gli **86 screenshot storici** corrispondono byte per byte alle copie precedenti e a `HEAD`: **0 screenshot ripristinati**, perché le regressioni non li hanno modificati. Conservati e revisionati i cinque nuovi PNG a 390 × 844. Il working tree iniziale dello sviluppo era pulito; alla ripresa erano presenti soltanto i file già prodotti per questo step.
+
+Limiti: verifiche emulate su Chrome/CDP, senza prova su Safari iOS, Chrome Android o screen reader fisici. La sospensione simulata non sostituisce una verifica di sistema su dispositivo mobile. Il foglio rimane intenzionalmente vuoto; lettera, paginazione e integrazione principale non sono implementate. Nessuna firma nelle Conclusioni, scena finale separata, appendice, audio, nuova dipendenza, pubblicazione o commit.
+
+Cleanup conclusivo: chiusi esclusivamente il server development, le due preview di produzione e il browser isolato avviati per lo STEP 12.1, con verifica delle porte libere. Rimossi profilo browser, build sotto base path, screenshot di debug e copie temporanee dopo la verifica delle immagini originali. Log, manifest degli hash storici ed esito del working tree restano fuori dal repository in `/private/tmp/step121/`. Stato finale: **3 file modificati e 21 nuovi**, tutti pertinenti allo step, senza commit o deployment.

@@ -26,6 +26,10 @@ if (import.meta.env.DEV && new URLSearchParams(window.location.search).get('desi
   import('./components/arcade-preview/arcade-preview.js').then(({ mountArcadePreview }) => {
     if (active) dispose = mountArcadePreview(document.querySelector('#app'));
   });
+} else if (import.meta.env.DEV && new URLSearchParams(window.location.search).get('conclusions') === '1') {
+  import('./components/conclusions-preview.js').then(({ mountConclusionsPreview }) => {
+    if (active) dispose = mountConclusionsPreview(document.querySelector('#app'));
+  });
 } else {
   import('./services/story.js').then(({ mountStory }) => {
     if (active) dispose = mountStory(document.querySelector('#app'));

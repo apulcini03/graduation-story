@@ -1,4 +1,18 @@
 :root {
+  --duration-conclusions-reveal: 1500ms;
+  --duration-envelope-seal: 400ms;
+  --duration-envelope-flap: 700ms;
+  --duration-envelope-extract: 800ms;
+  --duration-envelope-center: 700ms;
+  --duration-envelope-exit: 400ms;
+  --envelope-paper: #fffaf0;
+  --envelope-fold: #ece2d2;
+  --envelope-interior: #ded1bc;
+  --envelope-edge: #b5a789;
+  --envelope-wax: #742a3c;
+  --envelope-wax-dark: #4e1827;
+  --envelope-wax-light: #a95166;
+  --envelope-shadow: 0 .4rem 1rem rgb(11 11 13 / 12%);
   --celebration-heading: 400ms;
   --celebration-laurel: 800ms;
   --celebration-cap: 400ms;

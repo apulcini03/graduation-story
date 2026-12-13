@@ -1,0 +1,48 @@
+.conclusions-screen {
+  --cover-viewport: 100vh;
+  --cover-top: max(var(--space-2), env(safe-area-inset-top));
+  --cover-bottom: max(var(--space-2), env(safe-area-inset-bottom));
+  min-height: 100vh; min-height: 100dvh;
+  display: grid; place-items: center;
+  padding: var(--cover-top) max(var(--space-2), env(safe-area-inset-right)) var(--cover-bottom) max(var(--space-2), env(safe-area-inset-left));
+}
+@supports (height: 100dvh) { .conclusions-screen { --cover-viewport: 100dvh; } }
+.conclusions-page { --color-focus: var(--color-background); padding: clamp(var(--space-3), 3vmin, var(--space-6)); }
+.conclusions-page .inside-page__content { padding-block: var(--space-2); }
+.conclusions-page .inside-page__title { font-family: var(--font-family-heading); font-size: clamp(1.5rem, 6vw, 2rem); max-width: 17ch; }
+.conclusions-page .inside-page__divider { margin-block: var(--space-3); }
+.conclusions-paragraph { color: inherit; margin: var(--space-4) auto; font-size: var(--font-size-narrative); line-height: var(--line-height-title); }
+.conclusions-book { color: var(--color-gold-muted); width: var(--space-9); height: var(--space-8); margin: var(--space-3) auto; }
+.conclusions-controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-1); margin-top: var(--space-2); }
+.conclusions-controls .button { --button-color: var(--color-background); padding: var(--space-1); min-height: max(44px, var(--touch-target)); font-size: var(--font-size-label); }
+.conclusions-primary { grid-column: 1 / -1; }
+.conclusions-controls [hidden] { display: none; }
+.envelope-action-slot { display: grid; min-height: max(44px, var(--touch-target)); }
+.envelope-action-slot .button { width: 100%; }
+.conclusions-envelope-note { color: inherit; margin: var(--space-2) 0; font-size: var(--font-size-subtitle); }
+.letter-stage { position: relative; isolation: isolate; height: clamp(170px, calc(var(--cover-viewport) - 350px), 460px); width: 100%; }
+.envelope-shell { position: absolute; }
+.envelope-back,.envelope-front,.envelope-shadow { position: absolute; inset: 0; width: 100%; height: 100%; }
+.envelope-back { background: var(--envelope-interior); border: 1px solid var(--envelope-edge); z-index: 1; }
+.envelope-shadow { box-shadow: var(--envelope-shadow); z-index: 0; opacity: .7; }
+.envelope-front { z-index: 4; stroke: var(--envelope-edge); stroke-width: .4; }
+.envelope-fold-left { fill: var(--envelope-fold); }
+.envelope-fold-right { fill: var(--color-ivory); }
+.envelope-fold-bottom { fill: var(--envelope-paper); }
+.envelope-crease { fill: none; stroke-width: .45; }
+.envelope-flap { position: absolute; top: 0; left: 0; width: 100%; height: 58%; z-index: 6; transform-origin: 50% 0; transform: perspective(var(--envelope-perspective)); backface-visibility: visible; }
+.envelope-flap path { fill: var(--color-ivory); stroke: var(--envelope-edge); stroke-width: .5; }
+.envelope-flap svg { width: 100%; height: 100%; }
+.envelope-seal { position: absolute; width: 21%; height: auto; top: 37%; left: 39.5%; z-index: 7; overflow: visible; filter: drop-shadow(0 2px 2px rgb(11 11 13 / 16%)); }
+.envelope-seal .wax-rim { fill: var(--envelope-wax-dark); stroke: none; }
+.envelope-seal .wax-body { fill: var(--envelope-wax); stroke: var(--envelope-wax-light); stroke-width: 1; }
+.envelope-seal circle,.envelope-seal path:not(.wax-rim,.wax-body) { fill: none; stroke: var(--envelope-wax-light); stroke-width: 1.4; }
+.letter-sheet { position: absolute; z-index: 2; background: var(--envelope-paper); border: 1px solid var(--envelope-edge); box-shadow: var(--envelope-shadow); transform-origin: center; backface-visibility: hidden; }
+.letter-sheet::before { content: ''; position: absolute; inset: var(--space-3); border: var(--border-decorative); pointer-events: none; }
+.letter-sheet:focus-visible { outline: var(--focus-width) solid var(--color-background); outline-offset: var(--space-1); }
+.letter-sheet [data-letter-content] { position: relative; height: 100%; }
+@media (max-height: 740px) {
+  .conclusions-paragraph { font-size: var(--font-size-subtitle); margin-block: var(--space-2); }
+  .conclusions-book { width: var(--space-7); height: var(--space-6); margin-block: var(--space-2); }
+  .conclusions-envelope .inside-page__content { padding-block: 0; }
+}
