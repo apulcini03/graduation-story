@@ -56,7 +56,7 @@ test('Navigazione esistente locale, blocco agli estremi e nessuna persistenza',a
  assert.equal(n.canNavigatePrevious(),false);assert.equal(await n.next(),true);assert.equal(n.canNavigateNext(),false);
  assert.equal(await n.next(),false);assert.equal(await n.previous(),true);assert.equal(writes,2);
  n.destroy();assert.equal(await n.next(),false);
- assert.equal(chapters.find(c=>c.id==='conclusions').scenes.every(s=>!s.available),true);
+ assert.equal(chapters.find(c=>c.id==='conclusions').scenes.every(s=>s.available),true);
 });
 test('Preview esclusivamente DEV, sigillo geometrico e punto futuro senza firma',async()=>{
  const [main,seal,envelope,experience]=await Promise.all([

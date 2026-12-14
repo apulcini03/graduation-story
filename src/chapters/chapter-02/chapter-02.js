@@ -15,8 +15,7 @@ export function createArcadeChapter(host, content, context) {
     deferStart: true, checkpoint: saved, consult: context.options?.consult,
     onCheckpoint: checkpoint => context.checkpoint(checkpoint),
     onBack: context.previous,
-    getChapters: context.getChapters,
-    onSelectChapter: (id, options) => context.goTo(id, options),
+    onContinue: context.next,
     onChapterComplete: () => {if(context.complete())context.next();return false;},
   });
 }

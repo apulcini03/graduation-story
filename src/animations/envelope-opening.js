@@ -18,11 +18,14 @@ export function createEnvelopeOpening({ stage, shell, flap, seal, sheet, shadow,
     shell.hidden = false; stage.dataset.openingPhase = 'closed';
     const g = geometry(); gsap.set(sheet, { scale: g.scale, y: g.initialY });
   }
+  function setReady() {
+    gsap.set(sheet, { scale: 1, y: 0, autoAlpha: 1, zIndex: 8 });
+    shell.hidden = true; stage.dataset.openingPhase = 'ready';
+  }
   function finish() {
     if (dead || !running) return;
     stop(); running = false;
-    gsap.set(sheet, { scale: 1, y: 0, autoAlpha: 1, zIndex: 8 });
-    shell.hidden = true; stage.dataset.openingPhase = 'ready';
+    setReady();
     const done = callback; callback = undefined; done?.();
   }
   const resume = () => { if (!document.hidden) timeline?.resume(); };
@@ -64,6 +67,7 @@ export function createEnvelopeOpening({ stage, shell, flap, seal, sheet, shadow,
       return true;
     },
     cancel,
+    restore() { if (dead) return;cancel({restore:false});setReady(); },
     resize() { if (running) finish(); },
     destroy() { if (dead) return; cancel(); dead = true; events.abort(); },
   };

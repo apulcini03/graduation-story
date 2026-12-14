@@ -1,3 +1,4 @@
+import { normalizeConclusionsCheckpoint, CONCLUSIONS_LETTER } from '../chapters/conclusions/conclusions-checkpoint.js';
 import { orderedScenes } from '../config/chapters.js';
 import { initialProgress, validateProgress } from './progress.js';
 import { ARCADE_SCENE, normalizeArcadeCheckpoint, canAdvanceArcadeCheckpoint } from '../chapters/chapter-02/chapter-02-checkpoint.js';
@@ -28,6 +29,8 @@ export function createNavigation({ registry, progress, render = async () => {}, 
   const publish = () => {
     const checkpoint = normalizeArcadeCheckpoint(state.chapterStates?.['chapter-02'], state);
     if (checkpoint) state.chapterStates = { ...state.chapterStates, 'chapter-02': checkpoint };
+    const letter = normalizeConclusionsCheckpoint(state.chapterStates?.conclusions, state);
+    if (letter) state.chapterStates = {...state.chapterStates, conclusions:letter};
     progress?.save(state); onChange(snapshot());
   };
   async function move(direction, options) {
@@ -77,6 +80,14 @@ export function createNavigation({ registry, progress, render = async () => {}, 
       if (!previous || !canAdvanceArcadeCheckpoint(previous.checkpoint, checkpoint)) return false;
       state.chapterStates = { 'chapter-02': { version: 1, checkpoint } }; publish(); return true;
     },
+    setConclusionsCheckpoint(value) {
+      if (disposed || busy || current().chapterId !== 'conclusions' || !['ENVELOPE_CLOSED','LETTER_READY'].includes(value?.checkpoint)) return false;
+      if (state.completed.includes(CONCLUSIONS_LETTER)) return false;
+      const previous = normalizeConclusionsCheckpoint(state.chapterStates?.conclusions,state);
+      const next = normalizeConclusionsCheckpoint({...value,version:1},state);
+      if (next?.checkpoint !== value.checkpoint || JSON.stringify(previous) === JSON.stringify(next)) return false;
+      state.chapterStates = {...state.chapterStates, conclusions:next}; publish(); return true;
+    },
     rememberCelebration() {
       if(disposed||!busy||current().chapterId!=='chapter-03'||scenes[index()+1]?.id!=='chapter-03-celebration')return false;
       state.chapterStates={...state.chapterStates,'chapter-03':{version:1,presentation:'CELEBRATION'}};progress?.save(state);return true;
@@ -84,13 +95,16 @@ export function createNavigation({ registry, progress, render = async () => {}, 
     completeScene(id = state.currentScene) {
       if (disposed || busy || id !== state.currentScene) return false;
       if(current().chapterId==='chapter-03' && (current().advance!=='complete'||state.completed.includes(id)))return false;
+      if (current().chapterId === 'conclusions') {
+        if (id !== CONCLUSIONS_LETTER || state.completed.includes(id) || state.chapterStates?.conclusions?.checkpoint !== 'LETTER_READY') return false;
+      }
       if (id === ARCADE_SCENE) {
         if (state.completed.includes(id) || state.chapterStates?.['chapter-02']?.checkpoint !== 'CHAPTER_RESULTS') return false;
         state.chapterStates = { 'chapter-02': { version: 1, checkpoint: 'COMPLETED' } };
       }
       if (!state.completed.includes(id)) state.completed.push(id);
       state.status = index() === scenes.length-1 ? 'complete' : 'in-progress';
-      const following=scenes[index()+1];if(current().chapterId==='chapter-02'&&following?.available&&!state.unlocked.includes(following.id))state.unlocked.push(following.id);
+      const following=scenes[index()+1];if(['chapter-02','chapter-03'].includes(current().chapterId)&&following?.available&&!state.unlocked.includes(following.id))state.unlocked.push(following.id);
       publish(); return true;
     },
     reset() {

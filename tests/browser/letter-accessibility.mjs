@@ -23,8 +23,8 @@ try{
   assert.ok(!b.failed.some(r=>r.url?.startsWith(base)&&/fonts/.test(r.url)));
  }
  for(const dir of [new URL('../../dist/assets/',import.meta.url),new URL('file:///private/tmp/step122/base-dist/assets/')]){
-  for(const name of await readdir(dir))if(/\.(css|js)$/.test(name))assert.doesNotMatch(await readFile(new URL(name,dir),'utf8'),/\.personal-letter|\.letter-measure-box|Questo è un paragrafo dimostrativo|Anteprima delle Conclusioni completata\./);
+  for(const name of await readdir(dir))if(/\.(css|js)$/.test(name))assert.doesNotMatch(await readFile(new URL(name,dir),'utf8'),/demo-intro-01|Simula completamento/);
  }
- count++;console.log('PASS Produzione root/base: preview e lettera escluse, font locali disponibili');
+ count++;console.log('PASS Produzione root/base: controlli preview esclusi, lettera condivisa, font locali disponibili');
  assert.deepEqual(b.errors,[]);console.log('SUCCESS '+count+' controlli accessibilità e produzione lettera');
 }finally{await b.close()}

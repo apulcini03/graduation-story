@@ -1,4 +1,5 @@
 import { chapter03Sequence, celebrationScene } from './chapter-03.js';
+import { conclusionsScenes } from './conclusions.js';
 import { introduction } from './introduction.js';
 export const chapters = [
   { id: 'cover', scenes: [{ id: 'cover', order: 0, component: 'cover', type: 'interactive', advance: 'complete', available: true, revisit: false }] },
@@ -9,7 +10,8 @@ export const chapters = [
     {id:'chapter-02-game',order:1,component:'arcade',type:'interactive',advance:'complete',available:true,controls:{next:false,previous:false,position:false}},
   ]},
   {id:'chapter-03',scenes:chapter03Sequence().map((content,order)=>({id:content.id,order,component:'chapter-three',type:content.id===celebrationScene.id?'interactive':'narrative',advance:content.id===celebrationScene.id?'complete':'read',available:true,controls:{position:false,next:content.id!==celebrationScene.id},navigation:{nextLabel:'PROSEGUI'}}))},
-  ...['conclusions','appendix','acknowledgments'].map(id => ({ id, scenes: [{ id: `${id}-01`, order: 0, component: null, type: 'narrative', advance: 'read', available: false }] })),
+  { id: 'conclusions', scenes: conclusionsScenes() },
+  ...['appendix'].map(id => ({ id, scenes: [{ id: `${id}-01`, order: 0, component: null, type: 'narrative', advance: 'read', available: false }] })),
 ];
 
 export function orderedScenes(registry) {

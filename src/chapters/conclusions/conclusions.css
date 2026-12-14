@@ -46,3 +46,12 @@
   .conclusions-book { width: var(--space-7); height: var(--space-6); margin-block: var(--space-2); }
   .conclusions-envelope .inside-page__content { padding-block: 0; }
 }
+
+/* Main story also loads the cover stylesheet. Preserve this page's safe-area inset. */
+.cover-screen.conclusions-screen {
+  display: grid;
+  padding-top: max(var(--space-2), env(safe-area-inset-top, 0px));
+  padding-bottom: max(var(--space-2), env(safe-area-inset-bottom, 0px));
+  padding-left: max(var(--space-2), env(safe-area-inset-left, 0px));
+  padding-right: max(var(--space-2), env(safe-area-inset-right, 0px));
+}

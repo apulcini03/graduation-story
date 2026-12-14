@@ -4,7 +4,20 @@ Web application per celebrare una laurea, pensata principalmente per smartphone 
 
 ## Stato attuale
 
-Lo **STEP 12.2** aggiunge al foglio estratto una lettera dimostrativa con paginazione misurata, navigazione manuale e adattamento della posizione di lettura. Introduzione, busta e apertura dello STEP 12.1 restano nella preview development `?conclusions=1`. Il testo definitivo è ancora da configurare; integrazione e persistenza appartengono allo STEP 12.3. Le Conclusioni rimangono indisponibili nella navigazione principale.
+**FINAL 01 — Semplificazione strutturale** integra le Conclusioni e sostituisce l’indice con un percorso narrativo lineare. Il completamento del Capitolo III apre direttamente l’introduzione delle Conclusioni; l’ultima pagina della lettera mantiene un finale stabile finché l’Appendice non è disponibile. Testi, immagini provvisorie e animazioni approvate sono preservati.
+
+### Roadmap accelerata vigente
+
+1. FINAL 01 — Semplificazione strutturale.
+2. FINAL 02 — Copertina e quiz.
+3. FINAL 03 — Fotografie e lettera.
+4. FINAL 04 — Sorpresa del viaggio.
+5. FINAL 05 — Collaudo finale.
+6. FINAL 06 — Deployment e QR Code.
+
+Questa roadmap sostituisce le precedenti, conservate sotto come cronologia. Musica ed effetti sonori sono esclusi dal progetto finale; non esiste un sistema audio o un controllo audio nella storia principale. I campioni del Design System rimangono strumenti di sviluppo. I Ringraziamenti sono rimossi dal registro; il finale futuro sarà l’Appendice, ancora indisponibile. Nessun contenuto di FINAL 02–06 è anticipato da FINAL 01.
+
+### Base storica degli step precedenti
 
 Lo **STEP 11.4 completa tecnicamente lo STEP 11**: il Capitolo III è integrato nella storia dopo il completamento narrativo del Capitolo II. Le otto scene condividono rendering e animazioni con `?results=1`; checkpoint basati su ID consentono la ripresa delle fotografie e della celebrazione. Le fotografie definitive restano da inserire. Le Conclusioni rimangono indisponibili.
 
@@ -1753,3 +1766,65 @@ Il totale conclusivo è **92 gruppi browser/CDP**: 9 della lettera, 9 del relati
 Confermati byte per byte **131 sorgenti e asset protetti** rispetto a `HEAD`, esclusi i quattro punti autorizzati di estensione delle Conclusioni e dei token. Tutti i **91 screenshot storici** sono preservati: **3 ripristinati selettivamente** dal backup iniziale, verificato a sua volta rispetto a `HEAD`; i quattro nuovi PNG restano separati. Nessun ripristino Git generalizzato.
 
 Cleanup: chiusi i tre server Vite e il Chrome isolato avviati per lo step; nessun server dell’utente arrestato. Rimossi profilo browser, build temporanea sotto base path, screenshot di debug e copie di sicurezza dopo verifica degli hash. Log, manifest e riepilogo delle verifiche rimangono in `/private/tmp/step122/`, fuori dal repository. Working tree iniziale pulito; finale con **8 file modificati e 15 nuovi**, tutti pertinenti allo STEP 12.2. Nessun commit o deployment.
+
+## FINAL 01 — Percorso lineare e Conclusioni integrate
+
+Il percorso principale è **Copertina → Introduzione → Capitolo I → Capitolo II → Capitolo III → Conclusioni → Appendice futura**. La copertina apre direttamente la prima pagina dell’introduzione. Prosegui nel verbale II porta al III; Prosegui nella celebrazione III porta alle Conclusioni. L’indice e i suoi collegamenti non vengono più creati nella storia, neppure al refresh di progressi completati. Indietro e la navigazione interna restano disponibili. Consultando una prova già completata, Prosegui riporta alla sezione successiva senza invalidare i progressi o riemettere il completamento.
+
+Il registro mantiene gli identificatori esistenti e ora comprende `conclusions-introduction` e `conclusions-envelope`. `acknowledgments` è rimosso; `appendix` rimane indisponibile. Il motore mantiene controlli sequenziali, sblocchi, concorrenza e transizioni. La vittoria arcade non basta a sbloccare III: serve il Prosegui del verbale; analogamente le Conclusioni richiedono il Prosegui della celebrazione III. Nessun sistema audio è previsto nella roadmap finale.
+
+### Componenti e completamento
+
+`conclusions-story.js` è un adattatore della storia: riutilizza introduzione, busta, sigillo, renderer della lettera, paginatore e animazioni della preview. Non monta un secondo navigatore all’interno di quello principale. La preview continua a utilizzare gli stessi componenti, con il proprio modello in memoria e i soli controlli diagnostici. Il modello della lettera accetta un ripristino esplicito; observer e callback di posizione sono disattivati allo smontaggio. Il montaggio della storia ha ora un guard per root, che distrugge l’istanza precedente prima di sostituirla.
+
+Tempi invariati: apertura **3000 ms**, reveal del testo **600 ms**, cambio pagina **450 ms**. Il ripristino del foglio usa una posa statica esplicita, senza simulare un click o rieseguire l’apertura. Una regola locale rende coerenti gli inset delle Conclusioni anche quando è caricato il CSS della copertina; non cambia il design delle altre sezioni.
+
+Solo PROSEGUI nell’ultima pagina completa `conclusions-envelope`. Alla fine il foglio resta visibile, con il comando finale disabilitato; non compaiono indice, nuove scene o contenuti dell’Appendice. Il callback usa il completamento già disponibile nel navigatore: l’Appendice risulta idonea ma indisponibile. L’eventuale collegamento successivo userà `next()` quando esisterà una destinazione disponibile.
+
+### Persistenza e compatibilità
+
+La chiave rimane **`graduation-story:progress:v1`**, con schema principale versione 1 e un’estensione facoltativa `chapterStates.conclusions`, anch’essa versione 1:
+
+```json
+{
+  "version": 1,
+  "checkpoint": "LETTER_READY",
+  "anchor": { "block": "paragraph-1", "offset": 120 }
+}
+```
+
+- INTRODUCTION: scena introduttiva delle Conclusioni.
+- ENVELOPE_CLOSED: busta sigillata.
+- LETTER_READY: salvato all’avvio intenzionale dell’apertura, affinché un’interruzione ripristini il foglio aperto; non equivale a completamento narrativo.
+- COMPLETED: derivato esclusivamente dal completamento registrato dopo PROSEGUI finale.
+
+Il riferimento contiene ID del blocco (`greeting`, `paragraph-0`, ecc.) e offset nel testo originale, mai il numero di pagina. Viene aggiornato quando una pagina è effettivamente leggibile, non a metà dissolvenza; la reimpaginazione mantiene il riferimento senza farlo arretrare a ogni refresh. I progressi identici non generano scritture aggiuntive. Un capitolo completato riparte dal finale stabile; la consultazione manuale precedente resta possibile senza cancellare il completamento.
+
+Non vengono salvati testo, nome, matricola, immagini, geometria o timeline. Gli anchor sconosciuti vengono scartati; offset validi sono limitati alla lunghezza attuale del blocco. Checkpoint incompatibili ripartono dalla busta chiusa, preservando il prefisso narrativo valido. I vecchi riferimenti ai Ringraziamenti e al precedente placeholder `conclusions-01` vengono eliminati selettivamente, conservando il prefisso valido e riprendendo dalla sua ultima scena. Gli ID fotografici sconosciuti conservano il fallback precedente al primo III, mantenendo le prove già concluse. Storage negato o malformato non impedisce il percorso in memoria.
+
+La schermata di ripresa esistente rimane disponibile; Riprendi apre la scena/checkpoint valido, mai l’indice. Vecchi record fermi su II o III già completati vengono portati direttamente alla sezione successiva. Le preview non leggono né scrivono la chiave principale; la Navigation Preview conserva la propria chiave separata.
+
+### Verifiche mirate e cambiamenti dei test
+
+FINAL 01 sostituisce esplicitamente le precedenti aspettative sull’indice: i test ora verificano il passaggio diretto a III e Conclusioni, la ripresa della pagina successiva e la consultazione tramite Indietro/Prosegui. Le due scene delle Conclusioni diventano disponibili, quindi il registro passa da 18 a 20 scene implementate. Gli assert di blocco anticipato, completamento manuale, idempotenza e conservazione dei progressi restano attivi. In produzione i componenti condivisi e i loro testi sono ora inclusi: l’isolamento delle preview si verifica tramite ramo DEV e interfaccia effettiva, non cercando l’assenza di etichette condivise nel bundle.
+
+Suite mirate: `tests/final-01.test.js`, `tests/browser/final-01.mjs`, percorso reale `tests/browser/chapter-03-story.mjs`, contratto delle preview e navigazione `tests/browser/chapter-03-contract.mjs`. La variabile `FINAL_VIEWPORT=768x1024` permette di isolare una viewport della nuova suite durante una diagnosi; l’esecuzione ordinaria mantiene tutte e sei. `STORY_SCREENSHOTS=0` preserva gli screenshot storici durante il percorso reale.
+
+Il collaudo estensivo di FINAL 05 riprenderà tutte le suite storiche, le verifiche su dispositivi fisici e il controllo dei contenuti definitivi. FINAL 01 esegue tutte le unità e i controlli browser pertinenti a flusso, checkpoint, lettera, preview, lifecycle e responsive, evitando di ripetere tutte le varianti grafiche e meccaniche arcade non modificate.
+
+### Esiti conclusivi e ripresa di FINAL 01
+
+L’implementazione applicativa era già completa prima dell’interruzione: percorso lineare, eliminazione dell’indice e dei Ringraziamenti, roadmap senza audio, Conclusioni condivise, checkpoint e finale stabile. Alla ripresa sono stati verificati diff, log, processi e hash; non sono stati riprogettati né modificati ulteriormente i componenti applicativi.
+
+- **171/171 test unitari** recuperati dal log conclusivo, inclusi i nuovi test su sblocchi, checkpoint, migrazione, riferimenti testuali, idempotenza e storage indisponibile. Le **1000 simulazioni dello spawn e 1000 partite logiche arcade** incluse nella suite restano valide.
+- **12 gruppi browser FINAL 01**: sei viewport (320 × 568, 375 × 667, 390 × 844, 430 × 932, 768 × 1024, 1440 × 900), completamento III→Conclusioni, ripresa dei vecchi checkpoint, refresh della lettera e durante l’estrazione, posizione originale dopo resize, tastiera e destroy senza salvataggi tardivi. Verificati assenza di indice, scrolling ordinario e clipping, oltre ai target da 44 px.
+- **Due percorsi reali completi a 390 × 844**, in development e produzione sotto `/graduation-story-test/`: copertina, matricola, firma, apertura 3D, introduzione, cinque risposte del quiz, 30 e lode, raccolta effettiva dei quattro oggetti, laurea, verbale, otto scene III, busta, tutte le pagine della lettera, PROSEGUI finale e refresh persistente. **5 gruppi per ambiente**, senza scorciatoie di vittoria.
+- **6 gruppi di contratto**: accesso anticipato non autorizzato, ripresa lineare nelle sei viewport, cinque preview isolate, tastiera/focus e preview non attivabili nelle build root/base. **4 gruppi di lifecycle II**: uscita durante vittoria/ritorno, checkpoint e listener, rientro statico, sei viewport e testo al 200%.
+- **9 gruppi di lifecycle della lettera**, contando una sola volta gli scenari ripetuti: otto assert di gruppo erano già passati (font, testi lunghi, reset, sospensione, destroy e HMR). L’ultimo controllo di isolamento era interrotto da una corsa del harness fra il ripristino del file HMR e il nuovo documento. Dopo la ripresa il test attende anche questo secondo reload; eseguiti soltanto i due gruppi finali con `LETTER_LIFECYCLE_TAIL=1`, entrambi passati. Nessuna asserzione applicativa rimossa. Il totale dei gruppi browser distinti verificati è **41**, comprese le due esecuzioni E2E nei diversi ambienti.
+- **Build root e sotto base path** recuperate dai log conclusivi, senza variazioni successive dei sorgenti applicativi verificati. Dopo la ripresa: sintassi di **186 file JS/MJS** e `git diff --check` superati. I contenuti configurati della copertina, quiz, fotografie e lettera, i token temporali e l’animazione fra pagine sono identici a `HEAD`.
+
+I primi tentativi diagnostici restano separati dai successi: sono stati corretti il riferimento di lettura che arretrava dopo reimpaginazioni, il ripristino dell’ultima pagina completata, l’inset tablet ereditato dalla copertina e misure su un foglio non più connesso. Le aspettative sul numero di pagina sono state sostituite da assert sul riferimento originale: è questo il contratto responsive, non un indice di pagina fisso. Il timeout/errore del harness dopo HMR non è conteggiato come successo.
+
+Preservati byte per byte tutti i **95 screenshot storici** rispetto al backup iniziale: **0 ripristini necessari**, nessun nuovo screenshot o asset applicativo. Le suite che potevano rigenerare immagini sono state eseguite con acquisizione disabilitata. La regressione storica estensiva, le varianti non interessate da FINAL 01 e le prove su Safari iOS, Chrome Android e screen reader fisici sono rinviate a **FINAL 05**; i controlli correnti sono emulati Chrome/CDP. Fotografie e lettera restano provvisorie fino alla personalizzazione prevista, senza contenuti inventati.
+
+Cleanup conclusivo: arrestati esclusivamente development 5173, preview 4173/4175 e Chrome 9223 con profilo `/private/tmp/final01/chrome`, avviati per questo task. Rimossi profilo browser, build sotto base path e backup delle immagini dopo verifica degli hash. Log, manifest e riepilogo delle verifiche rimangono in `/private/tmp/final01/`, fuori dal repository. Nessun server dell’utente arrestato, nessun commit, modifica GitHub o deployment. Working tree finale: **30 file modificati e 4 nuovi**, pertinenti a FINAL 01, inclusi test e documentazione; nessuna funzionalità di FINAL 02 implementata.

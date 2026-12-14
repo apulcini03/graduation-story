@@ -2,11 +2,11 @@ import { createVictoryOverlay } from '../victory-overlay/victory-overlay.js';
 import { createChapter02Results } from '../../chapters/chapter-02/chapter-02-results.js';
 import { createArcadePresentation } from '../../chapters/chapter-02/arcade-presentation.js';
 import { createArcadeReturnAnimation } from '../../animations/arcade-return-animation.js';
-import { chapter02Results, chapterIndexContent } from '../../config/chapter-02.js';
+import { chapter02Results } from '../../config/chapter-02.js';
 import './arcade-outcome.css';
 
 export function createArcadeOutcome(screen, feedback, content, announce, onBusy, {
-  host, consoleElement, resetControl, isCompleted, onChapterComplete = () => {}, onCheckpoint = () => {}, onShowIndex,
+  host, consoleElement, resetControl, isCompleted, onChapterComplete = () => {}, onCheckpoint = () => {}, onRevisitContinue,
 }) {
   const state = createArcadePresentation(isCompleted);
   const events = new AbortController();
@@ -27,11 +27,6 @@ export function createArcadeOutcome(screen, feedback, content, announce, onBusy,
   continueButton.hidden = true;
   actions.append(pause, continueButton);
   const results = createChapter02Results(host);
-  const indexControl = onShowIndex ? document.createElement('button') : null;
-  if (indexControl) {
-    indexControl.type = 'button'; indexControl.className = 'button button--secondary'; indexControl.textContent = chapterIndexContent.index; indexControl.hidden = true;
-    indexControl.addEventListener('click', () => { if (!indexControl.hidden && isCompleted()) onShowIndex(); }, { signal: events.signal }); results.controls.append(indexControl);
-  }
   const sync = () => { host.dataset.presentation = state.getState(); };
   function focus(node) {
     if (document.hasFocus() && !document.hidden) node.focus({ preventScroll: true });
@@ -74,7 +69,9 @@ export function createArcadeOutcome(screen, feedback, content, announce, onBusy,
     });
   }, { signal: events.signal });
   results.proceed.addEventListener('click', () => {
-    if (dead || !state.completeChapter()) return;
+    if (dead) return;
+    if (onRevisitContinue && host.dataset.narrativeCompleted === 'true') {results.proceed.disabled=true;onRevisitContinue();return;}
+    if (!state.completeChapter()) return;
     results.proceed.disabled = true;
     onChapterComplete({ chapterId: 'chapter-02', status: 'completed' });
   }, { signal: events.signal });
@@ -84,12 +81,11 @@ export function createArcadeOutcome(screen, feedback, content, announce, onBusy,
     transition = undefined;
     state.reset();
     sync();
-    delete host.dataset.returnPhase;
+    delete host.dataset.returnPhase;delete host.dataset.narrativeCompleted;
     victory.reset();
     notice.textContent = '';
     results.reset();
     results.proceed.hidden = false;
-    if (indexControl) indexControl.hidden = true;
     consoleElement.append(resetControl);
     consoleElement.hidden = false;
     consoleElement.removeAttribute('inert');
@@ -115,10 +111,11 @@ export function createArcadeOutcome(screen, feedback, content, announce, onBusy,
       } else {
         consoleElement.hidden = true; consoleElement.setAttribute('inert', ''); consoleElement.setAttribute('aria-hidden', 'true');
         results.show(true); results.controls.append(resetControl); resetControl.disabled = false;
-        results.proceed.disabled = checkpoint === 'COMPLETED';
-        results.proceed.hidden = checkpoint === 'COMPLETED';
-        if (indexControl) indexControl.hidden = checkpoint !== 'COMPLETED';
-        results.feedback.textContent = checkpoint === 'COMPLETED' ? chapter02Results.previewComplete : chapter02Results.announcement;
+        const revisit = checkpoint === 'COMPLETED' && !!onRevisitContinue;
+        host.dataset.narrativeCompleted = String(checkpoint === 'COMPLETED');
+        results.proceed.disabled = checkpoint === 'COMPLETED' && !revisit;
+        results.proceed.hidden = checkpoint === 'COMPLETED' && !revisit;
+        results.feedback.textContent = checkpoint === 'COMPLETED' ? '' : chapter02Results.announcement;
         focus(results.title);
       }
       return true;

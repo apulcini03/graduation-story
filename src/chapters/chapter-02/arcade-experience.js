@@ -9,7 +9,6 @@ import { createArcadeRenderer } from './arcade-renderer.js';
 import { createContinuousArcadeController, createDiscreteArcadeController } from './arcade-controller.js';
 import { isCompletedArcadeCheckpoint } from './chapter-02-checkpoint.js';
 import { createArcadeEntryReveal } from '../../animations/arcade-entry-animation.js';
-import { createChapterIndex } from './chapter-index.js';
 import './arcade.css';
 import './chapter-02.css';
 
@@ -24,7 +23,7 @@ export function createArcadeExperience(root, options = {}) {
   const background = document.createElement('div'); background.className = 'arcade-entry-background'; background.setAttribute('aria-hidden', 'true');
   experience.append(background, page); root.append(experience);
   const events = new AbortController();
-  let disposed = false, arcadeDisposed = false, activated = false, latest, controller, index;
+  let disposed = false, arcadeDisposed = false, activated = false, latest, controller;
   let output;
   if (development) {
     output = document.createElement('output'); output.className = 'arcade-debug'; output.setAttribute('aria-live', 'off'); output.hidden = !debug; page.append(output);
@@ -43,13 +42,13 @@ export function createArcadeExperience(root, options = {}) {
   const outcome = step ? undefined : createArcadeOutcome(page.querySelector('.console-screen'), page.querySelector('.arcade-feedback'), arcadeOutcomeContent, message => pickupOverlay.announce(message), busy => { secondary.disabled = development && busy; }, {
     host: experience, consoleElement: page, resetControl: secondary, isCompleted: () => model.isCompleted(),
     onCheckpoint: saveCheckpoint,
-    onShowIndex: development ? undefined : showIndex,
+    onRevisitContinue: development ? undefined : options.onContinue,
     onChapterComplete(event) {
       if (disposed || arcadeDisposed) return;
       if (development) {
         experience.querySelector('[data-chapter-feedback]').textContent = chapter02Results.previewComplete;
         experience.dataset.chapterComplete = 'true'; options.onChapterComplete?.(event);
-      } else if (options.onChapterComplete?.(event) !== false) showIndex();
+      } else options.onChapterComplete?.(event);
     },
   });
   const entry = options.deferStart && !isCompletedArcadeCheckpoint(checkpoint) ? createArcadeEntryReveal(experience, background, page) : undefined;
@@ -77,14 +76,6 @@ export function createArcadeExperience(root, options = {}) {
     if (arcadeDisposed) return;
     arcadeDisposed = true; events.abort(); controller?.destroy(); renderer.destroy(); latest = null; inventory.destroy(); outcome?.destroy(); entry?.destroy(); page.remove(); background.remove();
   }
-  function showIndex() {
-    if (disposed || index) return;
-    if (!options.getChapters?.().some(chapter => chapter.id === 'chapter-02' && chapter.completed)) return;
-    disposeArcade(); experience.dataset.view = 'index';
-    experience.dataset.presentation = 'CHAPTER_RESULTS';
-    index = createChapterIndex(experience, options.getChapters?.() || [], options.onSelectChapter || (() => {}));
-    if (document.hasFocus()) index.heading.focus({ preventScroll: true });
-  }
   secondary.addEventListener('click', event => {
     if (step || disposed || !activated) return;
     event.stopPropagation();
@@ -96,7 +87,6 @@ export function createArcadeExperience(root, options = {}) {
   function activate() {
     if (disposed || activated) return;
     activated = true;
-    if (checkpoint === 'COMPLETED' && !options.consult) { showIndex(); return; }
     ui.setCompleted(model.isCompleted()); ui.setPickup(false); startController();
     if (isCompletedArcadeCheckpoint(checkpoint)) outcome.restore(model.getSnapshot(), checkpoint);
     else { saveCheckpoint('GAMEPLAY'); if (!development && document.hasFocus()) page.querySelector('[data-direction=UP]').focus({ preventScroll: true }); }
@@ -109,7 +99,7 @@ export function createArcadeExperience(root, options = {}) {
     show(accessible) { experience.hidden = false; experience.toggleAttribute('inert', !accessible); },
     destroy() {
       if (disposed) return;
-      disposed = true; events.abort(); disposeArcade(); index?.destroy(); experience.remove();
+      disposed = true; events.abort(); disposeArcade(); experience.remove();
     },
   };
 }

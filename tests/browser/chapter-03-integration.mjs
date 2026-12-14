@@ -61,9 +61,9 @@ try {
     }
     assert.ok(!(await stored()).completed.includes(contents[7].id));
     await click('chapter-complete'); await layout();
-    assert.ok(await b.evaluate('__chapterIIIShifts')<.01,'Layout shift nelle otto scene e indice');
+    assert.ok(await b.evaluate('__chapterIIIShifts')<.01,'Layout shift nelle otto scene e Conclusioni');
     assert.ok((await stored()).completed.includes(contents[7].id));
-    pass('Otto scene principali, focus, touch, indice e no-scroll '+width+'×'+height);
+    pass('Otto scene principali, focus, touch, passaggio alle Conclusioni e no-scroll '+width+'×'+height);
   }
   await b.send('Emulation.setDeviceMetricsOverride',{width:390,height:844,mobile:true,deviceScaleFactor:1});
   for (const scene of contents) {
@@ -74,11 +74,11 @@ try {
   }
   pass('Refresh delle otto scene e ripristino statico della celebrazione');
   await seed(contents[7].id,p=>({...p,completed:[...p.completed,contents[7].id]}));
-  assert.equal(await b.evaluate(`!!document.querySelector('.chapter-index')`),true);
-  await b.evaluate(`document.querySelector('button[data-chapter-id="chapter-03"]').click()`); await ready();
-  assert.equal(await b.evaluate(`document.querySelector('[data-scene-id]').dataset.sceneId`),contents[0].id);
+  assert.equal(await b.evaluate(`document.querySelector('[data-scene-id]').dataset.sceneId`),'conclusions-introduction');
+  await b.evaluate(`document.querySelector('[data-conclusions-action=next]').click()`); await ready();
+  assert.equal(await b.evaluate(`document.querySelector('[data-scene-id]').dataset.sceneId`),'conclusions-envelope');
   assert.ok((await stored()).completed.includes(contents[7].id));
-  pass('Consultazione da indice senza perdita del completamento');
+  pass('Ripresa lineare dopo III completato senza perdita del completamento');
   await seed(contents[0].id,p=>({...p,currentScene:'chapter-03-removed',completed:[...p.completed,'chapter-03-removed'],unlocked:[...p.unlocked,'chapter-03-removed']}));
   assert.equal(await b.evaluate(`document.querySelector('[data-scene-id]').dataset.sceneId`),contents[0].id);
   await click('next'); assert.equal((await stored()).currentScene,contents[1].id);

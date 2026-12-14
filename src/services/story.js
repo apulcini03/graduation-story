@@ -1,3 +1,5 @@
+import { createConclusionsStory } from '../chapters/conclusions/conclusions-story.js';
+import { conclusions } from '../config/conclusions.js';
 import {createChapter03Story} from '../chapters/chapter-03/chapter-03-story.js';
 import {chapter03Contents} from '../chapters/chapter-03/chapter-03-experience.js';
 import {createMemoryImages} from '../chapters/chapter-03/memory-images.js';
@@ -17,13 +19,15 @@ import { createSceneContainer } from '../components/scene-container/scene-contai
 import { createResumeScreen } from '../components/resume-screen.js';
 import { createArcadeIntroduction, createArcadeChapter } from '../chapters/chapter-02/chapter-02.js';
 
+const mountedStories = new WeakMap();
 export function mountStory(root, { registry = chapters, key, contentFor, preview = false, renderers } = {}) {
+  mountedStories.get(root)?.();
   const scenes = orderedScenes(registry);
   let memoryImages;
   const chapterThree=(host,content,context)=>{memoryImages ||= createMemoryImages();return createChapter03Story(host,content,context,memoryImages)};
   const quizProgress=createQuizProgress(quizConfig,(key || PROGRESS_KEY)+':quiz:v1');
-  contentFor ??= scene => introduction.find(content => content.id === scene.id)||chapter03Contents.find(content=>content.id===scene.id);
-  renderers ??= { 'inside-page':createInsidePage, introduction:createIntroductionPage, 'exam-introduction':createExamIntroduction,'exam-result':createExamResult, quiz:(host,content,context)=>createQuizPage(host,quizConfig,context,quizProgress), 'arcade-introduction':createArcadeIntroduction, arcade:createArcadeChapter, 'chapter-three':chapterThree };
+  contentFor ??= scene => introduction.find(content => content.id === scene.id)||chapter03Contents.find(content=>content.id===scene.id)||[conclusions.introduction,conclusions.envelope].find(content=>content.id===scene.id);
+  renderers ??= { 'inside-page':createInsidePage, introduction:createIntroductionPage, 'exam-introduction':createExamIntroduction,'exam-result':createExamResult, quiz:(host,content,context)=>createQuizPage(host,quizConfig,context,quizProgress), 'arcade-introduction':createArcadeIntroduction, arcade:createArcadeChapter, 'chapter-three':chapterThree, conclusions:createConclusionsStory };
   const progress = createProgressService({ key, scenes });
   let restored = progress.load();
   if(restored && restored.unlocked.includes('chapter-01-quiz') && !quizProgress.model().getSnapshot().completed){
@@ -43,6 +47,7 @@ export function mountStory(root, { registry = chapters, key, contentFor, preview
       onNext: () => run(() => navigation.next()), onPrevious: () => run(() => navigation.previous()),
       onComplete: id => { const result = navigation.completeScene(id); update(); return result; },
       onCheckpoint: checkpoint => navigation.setChapterCheckpoint(checkpoint),
+      onLetterCheckpoint: checkpoint => navigation.setConclusionsCheckpoint(checkpoint),
       onPresentation:()=>navigation.rememberCelebration(),
       onGoTo: (id, options) => run(() => navigation.goTo(id, options)),
       getProgress: () => navigation.getSnapshot(), getChapters: () => navigation.getChapterProgress(),
@@ -66,7 +71,7 @@ export function mountStory(root, { registry = chapters, key, contentFor, preview
         run(() => navigation.next({ adopt: true }));
       } });
     } else {
-      setup(); engine(saved); if(saved?.chapterStates?.['chapter-03']?.presentation==='CELEBRATION'&&saved.currentScene!=='chapter-03-celebration')run(()=>navigation.next({restored:true,initial:true}));else run(() => container.mount(navigation.getCurrentScene()));
+      setup(); engine(saved); if (['chapter-02-game','chapter-03-celebration'].includes(saved?.currentScene) && saved.completed.includes(saved.currentScene) && navigation.canNavigateNext()) run(()=>navigation.next({restored:true,initial:true}));else if(saved?.chapterStates?.['chapter-03']?.presentation==='CELEBRATION'&&saved.currentScene!=='chapter-03-celebration')run(()=>navigation.next({restored:true,initial:true}));else run(() => container.mount(navigation.getCurrentScene()));
     }
   }
   function restart() {
@@ -76,5 +81,6 @@ export function mountStory(root, { registry = chapters, key, contentFor, preview
   if (restored && (preview || restored.currentScene !== 'cover')) {
     prompt = createResumeScreen(root, { onResume: () => start(restored), onRestart: restart });
   } else start();
-  return () => { dead = true; memoryImages?.destroy();memoryImages=undefined;navigation?.destroy(); container?.destroy(); coverCleanup?.(); prompt?.destroy(); };
+  const dispose = () => { if(dead)return;dead = true; memoryImages?.destroy();memoryImages=undefined;navigation?.destroy(); container?.destroy(); coverCleanup?.(); prompt?.destroy();mountedStories.delete(root); };
+  mountedStories.set(root,dispose);return dispose;
 }

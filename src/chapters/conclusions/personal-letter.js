@@ -6,7 +6,7 @@ import { createLetterMeasurement } from './letter-measurement.js';
 import { createLetterAnimation } from '../../animations/letter-animation.js';
 import './personal-letter.css';
 
-export function mountPersonalLetter(host, { config = personalLetter, model: sharedModel, onBack, onComplete, development = false } = {}) {
+export function mountPersonalLetter(host, { config = personalLetter, model: sharedModel, onBack, onComplete, development = false, onPosition, instant = false } = {}) {
   validateLetter(config);
   const blocks = letterBlocks(config), model = sharedModel || createLetterModel(onComplete);
   const sheet = host.closest('.letter-sheet'), page = host.closest('.conclusions-page'), stage = host.closest('.letter-stage');
@@ -24,7 +24,7 @@ export function mountPersonalLetter(host, { config = personalLetter, model: shar
   if(type.lineHeight)root.style.setProperty('--letter-line-height',type.lineHeight);
   if(type.paragraphGap)root.style.setProperty('--letter-paragraph-gap',type.paragraphGap);
   const events=new AbortController(), motion=createLetterAnimation(root), measurement=createLetterMeasurement(root,body,blocks);
-  let dead=false, deactivated=false, fontsReady=false, generation=0, scheduled=0, focusFrame=0, yieldFrame=0, yieldDone, lastKey='', entry=true, focusPending=true;
+  let dead=false, deactivated=false, fontsReady=false, generation=0, scheduled=0, focusFrame=0, yieldFrame=0, yieldDone, lastKey='', entry=!instant, focusPending=true;
   const targets=[page.querySelector('.inside-page__content'),page.querySelector('.conclusions-controls'),sheet,...page.querySelectorAll('.inside-page__label,.inside-page__divider,h1,.conclusions-envelope-note,.conclusions-controls button')].filter(node=>node.getClientRects().length);
   motion.prepare(root,targets,()=>page.classList.add('letter-reading'));
   function releaseYield(){cancelAnimationFrame(yieldFrame);yieldFrame=0;const done=yieldDone;yieldDone=undefined;done?.();}
@@ -49,7 +49,7 @@ export function mountPersonalLetter(host, { config = personalLetter, model: shar
     const token=generation;root.inert=true;root.setAttribute('aria-busy','true');updateControls();
     const ok=await motion.page(body,()=>{model.commit(target);render();});
     if(dead||token!==generation||!ok)return;
-    model.finish();root.inert=false;root.removeAttribute('aria-busy');updateControls();focus();
+    model.finish();root.inert=false;root.removeAttribute('aria-busy');updateControls();focus();onPosition?.(model.getSnapshot().anchor);
   }
   previous.addEventListener('click',()=>{if(root.inert||dead)return;if(model.getSnapshot().index===0)onBack?.();else turn(-1);},{signal:events.signal});
   next.addEventListener('click',()=>{
@@ -93,7 +93,7 @@ export function mountPersonalLetter(host, { config = personalLetter, model: shar
       focusFrame=0;if(dead||token!==generation)return;
       if(getComputedStyle(root).visibility!=='visible'&&frames++<8){focusFrame=requestAnimationFrame(painted);return;}
       if((focusPending||entered||wasFocused)&&focus())focusPending=false;
-      root.dataset.letterReady='true';
+      root.dataset.letterReady='true';onPosition?.(model.getSnapshot().anchor);
     };
     focusFrame=requestAnimationFrame(painted);
   }

@@ -49,6 +49,6 @@ try{
  assert.equal(await state(),'LETTER_READY');await letterReady();assert.equal(await b.evaluate(`document.activeElement.matches('.personal-letter')`),true);await click('repeat');assert.equal(await state(),'LETTER_READY');await click('reset');await ready();assert.equal(await state(),'INTRODUCTION');pass('Movimento ridotto, tastiera, focus, ripetizione e reset');
  assert.equal(await b.evaluate('JSON.stringify({...localStorage})'),before);pass('Storage principale e altre chiavi invariati');
  for(const base of ['http://127.0.0.1:4173/','http://127.0.0.1:4175/graduation-story-test/']){await navigate(b,base+'?conclusions=1','.cover-sheet,.resume-page');assert.equal(await b.evaluate(`!!document.querySelector('.conclusions-page')`),false)}
- for(const name of await readdir(new URL('../../dist/assets/',import.meta.url)))if(name.endsWith('.js')||name.endsWith('.css'))assert.equal(/Da aprire con il cuore|\.envelope-flap\b|conclusions-envelope/.test(await readFile(new URL('../../dist/assets/'+name,import.meta.url),'utf8')),false);
+ for(const name of await readdir(new URL('../../dist/assets/',import.meta.url)))if(name.endsWith('.js')||name.endsWith('.css'))assert.equal(/demo-intro-01|Simula completamento/.test(await readFile(new URL('../../dist/assets/'+name,import.meta.url),'utf8')),false);
  pass('Preview esclusa dalle build root e sotto base path');assert.deepEqual(b.errors,[]);console.log('SUCCESS '+count+' controlli Conclusioni');
 }finally{await b.close()}

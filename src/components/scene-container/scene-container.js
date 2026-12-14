@@ -3,7 +3,7 @@ import { createPageTransition } from '../../animations/page-transition.js';
 import { readMotionDuration } from '../../animations/motion.js';
 import './scene-container.css';
 
-export function createSceneContainer(root, { adopted, contentFor, onNext, onPrevious, onComplete, onReset, onCheckpoint, onPresentation, onGoTo, getProgress, getChapters, renderers = { 'inside-page': createInsidePage } }) {
+export function createSceneContainer(root, { adopted, contentFor, onNext, onPrevious, onComplete, onReset, onCheckpoint, onPresentation, onLetterCheckpoint, onGoTo, getProgress, getChapters, renderers = { 'inside-page': createInsidePage } }) {
   const host = (adopted?.element || adopted)?.parentElement || document.createElement('div');
   if (!adopted) { root.className = 'cover-screen'; host.className = 'content-container'; root.replaceChildren(host); }
   host.classList.add('scene-host');
@@ -13,6 +13,7 @@ export function createSceneContainer(root, { adopted, contentFor, onNext, onPrev
   function disposePage() { contextGeneration++; listeners?.abort(); controls?.remove(); page?.destroy(); }
   function mount(scene, options = {}) {
     disposePage(); current = scene;
+    root.classList.toggle('conclusions-screen', scene.component === 'conclusions');
     root.classList.toggle('story-arcade', scene.component === 'arcade');
     root.classList.toggle('results-preview',scene.chapterId==='chapter-03');
     const token = contextGeneration;
@@ -21,7 +22,7 @@ export function createSceneContainer(root, { adopted, contentFor, onNext, onPrev
     else {
       const factory = renderers[scene.component];
       if (!factory) throw new Error('Componente non registrato');
-      page = factory(host, contentFor?.(scene), { scene, options, complete: active(() => onComplete(scene.id)), next: active(onNext), previous: active(onPrevious), checkpoint: active(onCheckpoint), presentation: active(onPresentation), goTo: active(onGoTo), getProgress, getChapters }); page.show(true);
+      page = factory(host, contentFor?.(scene), { scene, options, complete: active(() => onComplete(scene.id)), next: active(onNext), previous: active(onPrevious), checkpoint: active(onCheckpoint), presentation: active(onPresentation), letterCheckpoint:active(onLetterCheckpoint), goTo: active(onGoTo), getProgress, getChapters }); page.show(true);
       Object.assign(page.content.style, { opacity: '1', visibility: 'visible' });
     }
     page.element.dataset.sceneId = scene.id;
@@ -66,6 +67,6 @@ export function createSceneContainer(root, { adopted, contentFor, onNext, onPrev
       const simulate = controls.querySelector('[data-navigation="complete"]');
       if (simulate) simulate.disabled = navigation.getSnapshot().completed.includes(current.id);
     },
-    destroy() { dead = true; transition.destroy(); disposePage(); root.classList.remove('story-arcade','results-preview'); status.remove(); },
+    destroy() { dead = true; transition.destroy(); disposePage(); root.classList.remove('story-arcade','results-preview','conclusions-screen'); status.remove(); },
   };
 }

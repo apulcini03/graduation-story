@@ -13,6 +13,7 @@ export function createConclusionsModel() {
     envelope: () => change([S.INTRODUCTION, S.ENVELOPE_CLOSED], S.ENVELOPE_CLOSED),
     open: () => change([S.ENVELOPE_CLOSED], S.ENVELOPE_OPENING),
     ready: () => change([S.ENVELOPE_OPENING], S.LETTER_READY),
+    restoreLetter: () => change([S.ENVELOPE_CLOSED], S.LETTER_READY),
     close: () => change([S.ENVELOPE_CLOSED, S.ENVELOPE_OPENING, S.LETTER_READY], S.ENVELOPE_CLOSED),
     reset: () => change(Object.values(S), S.INTRODUCTION),
     destroy() { dead = true; },
