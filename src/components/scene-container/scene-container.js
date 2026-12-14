@@ -13,6 +13,7 @@ export function createSceneContainer(root, { adopted, contentFor, onNext, onPrev
   function disposePage() { contextGeneration++; listeners?.abort(); controls?.remove(); page?.destroy(); }
   function mount(scene, options = {}) {
     disposePage(); current = scene;
+    root.classList.toggle('ending-screen',scene.component==='ending');
     root.classList.toggle('conclusions-screen', scene.component === 'conclusions');
     root.classList.toggle('story-arcade', scene.component === 'arcade');
     root.classList.toggle('results-preview',scene.chapterId==='chapter-03');
@@ -49,7 +50,7 @@ export function createSceneContainer(root, { adopted, contentFor, onNext, onPrev
     async render(scene, options = {}) {
       if (options.adopt) { mount(scene); return; }
       contextGeneration++; page?.deactivate?.();
-      const outDuration = scene.component === 'arcade' ? readMotionDuration(host, '--duration-arcade-entry-out') : undefined;
+      const outDuration = scene.component === 'ending' ? readMotionDuration(host,'--duration-ending-out') : scene.component === 'arcade' ? readMotionDuration(host, '--duration-arcade-entry-out') : undefined;
       const ok = await transition.play(() => mount(scene, options), {reveal:()=>page.reveal, outDuration, initial:options.initial});
       if (!ok) throw new Error('Transizione annullata');
       focus();
@@ -67,6 +68,6 @@ export function createSceneContainer(root, { adopted, contentFor, onNext, onPrev
       const simulate = controls.querySelector('[data-navigation="complete"]');
       if (simulate) simulate.disabled = navigation.getSnapshot().completed.includes(current.id);
     },
-    destroy() { dead = true; transition.destroy(); disposePage(); root.classList.remove('story-arcade','results-preview','conclusions-screen'); status.remove(); },
+    destroy() { dead = true; transition.destroy(); disposePage(); root.classList.remove('story-arcade','results-preview','conclusions-screen','ending-screen'); status.remove(); },
   };
 }

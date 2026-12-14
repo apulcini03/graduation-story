@@ -21,7 +21,7 @@ export function createConclusionsStory(host, content, context) {
   } else {
     model.envelope();updateState();
     letterModel=createLetterModel(() => {
-      if (context.complete()) context.next(); // Unavailable Appendix leaves this same paper visible.
+      if (context.complete()) context.next(); // Advance only after confirmed narrative completion.
     }, {anchor:letterReadingAnchor(saved?.anchor),completed:saved?.checkpoint==='COMPLETED'});
     const checkpoint = state => context.letterCheckpoint({checkpoint:state,anchor:letterSourceAnchor(letterModel.getSnapshot().anchor)});
     page=createEnvelopeScene(host,content,{

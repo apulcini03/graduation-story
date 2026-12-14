@@ -11,7 +11,7 @@ export const chapters = [
   ]},
   {id:'chapter-03',scenes:chapter03Sequence().map((content,order)=>({id:content.id,order,component:'chapter-three',type:content.id===celebrationScene.id?'interactive':'narrative',advance:content.id===celebrationScene.id?'complete':'read',available:true,controls:{position:false,next:content.id!==celebrationScene.id},navigation:{nextLabel:'PROSEGUI'}}))},
   { id: 'conclusions', scenes: conclusionsScenes() },
-  ...['appendix'].map(id => ({ id, scenes: [{ id: `${id}-01`, order: 0, component: null, type: 'narrative', advance: 'read', available: false }] })),
+  {id:'ending',scenes:[{id:'story-ending',order:0,component:'ending',type:'narrative',advance:'read',available:true,terminal:true,controls:{next:false,previous:false,position:false}}]},
 ];
 
 export function orderedScenes(registry) {

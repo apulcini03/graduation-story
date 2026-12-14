@@ -8,13 +8,8 @@ import {chapters} from '../src/config/chapters.js';
 import {createNavigation} from '../src/services/navigation.js';
 
 test('Contenuti esatti e soltanto due scene, senza lettera definitiva',()=>{
- assert.deepEqual(conclusions.introduction.paragraphs,[
-  'Ogni tesi che si rispetti termina con delle conclusioni.',
-  'Ma per queste, forse, è arrivato il momento di abbandonare il linguaggio accademico.',
-  'Queste ultime parole sono soltanto per te.',
- ]);
- assert.equal(conclusions.introduction.title,'Al termine di questo percorso');
- assert.equal(conclusions.envelope.title,'Una lettera per te');assert.equal(conclusions.envelope.text,'Da aprire con il cuore.');
+ assert.deepEqual(conclusions.introduction.paragraphs,['Fin qui abbiamo scherzato, ripercorso alcuni ricordi e celebrato il tuo traguardo.','Ma adesso basta con le prove, i voti e la commissione.']);
+ assert.equal(conclusions.introduction.title,'Prima di concludere...');assert.equal(conclusions.envelope.title,'Questa non richiede preparazione.');assert.equal(conclusions.envelope.text,'');
  assert.deepEqual(conclusionsScenes().map(s=>s.id),['conclusions-introduction','conclusions-envelope']);
  assert.equal(conclusions.controls.open,'APRI LA LETTERA');assert.equal(conclusions.controls.next,'PROSEGUI');
 });

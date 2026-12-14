@@ -1,3 +1,4 @@
+import {createEnding} from '../chapters/conclusions/ending.js';
 import { createConclusionsStory } from '../chapters/conclusions/conclusions-story.js';
 import { conclusions } from '../config/conclusions.js';
 import {createChapter03Story} from '../chapters/chapter-03/chapter-03-story.js';
@@ -27,7 +28,7 @@ export function mountStory(root, { registry = chapters, key, contentFor, preview
   const chapterThree=(host,content,context)=>{memoryImages ||= createMemoryImages();return createChapter03Story(host,content,context,memoryImages)};
   const quizProgress=createQuizProgress(quizConfig,(key || PROGRESS_KEY)+':quiz:v1');
   contentFor ??= scene => introduction.find(content => content.id === scene.id)||chapter03Contents.find(content=>content.id===scene.id)||[conclusions.introduction,conclusions.envelope].find(content=>content.id===scene.id);
-  renderers ??= { 'inside-page':createInsidePage, introduction:createIntroductionPage, 'exam-introduction':createExamIntroduction,'exam-result':createExamResult, quiz:(host,content,context)=>createQuizPage(host,quizConfig,context,quizProgress), 'arcade-introduction':createArcadeIntroduction, arcade:createArcadeChapter, 'chapter-three':chapterThree, conclusions:createConclusionsStory };
+  renderers ??= { 'inside-page':createInsidePage, introduction:createIntroductionPage, 'exam-introduction':createExamIntroduction,'exam-result':createExamResult, quiz:(host,content,context)=>createQuizPage(host,quizConfig,context,quizProgress), 'arcade-introduction':createArcadeIntroduction, arcade:createArcadeChapter, 'chapter-three':chapterThree, conclusions:createConclusionsStory, ending:createEnding };
   const progress = createProgressService({ key, scenes });
   let restored = progress.load();
   if(restored && restored.unlocked.includes('chapter-01-quiz') && !quizProgress.model().getSnapshot().completed){
@@ -71,14 +72,15 @@ export function mountStory(root, { registry = chapters, key, contentFor, preview
         run(() => navigation.next({ adopt: true }));
       } });
     } else {
-      setup(); engine(saved); if (['chapter-02-game','chapter-03-celebration'].includes(saved?.currentScene) && saved.completed.includes(saved.currentScene) && navigation.canNavigateNext()) run(()=>navigation.next({restored:true,initial:true}));else if(saved?.chapterStates?.['chapter-03']?.presentation==='CELEBRATION'&&saved.currentScene!=='chapter-03-celebration')run(()=>navigation.next({restored:true,initial:true}));else run(() => container.mount(navigation.getCurrentScene()));
+      setup(); engine(saved); if (['chapter-02-game','chapter-03-celebration','conclusions-envelope'].includes(saved?.currentScene) && saved.completed.includes(saved.currentScene) && navigation.canNavigateNext()) run(()=>navigation.next({restored:true,initial:true}));else if(saved?.chapterStates?.['chapter-03']?.presentation==='CELEBRATION'&&saved.currentScene!=='chapter-03-celebration')run(()=>navigation.next({restored:true,initial:true}));else run(() => container.mount(navigation.getCurrentScene()));
     }
   }
   function restart() {
     memoryImages?.destroy();memoryImages=undefined;navigation?.destroy(); container?.destroy(); coverCleanup?.();
     container = undefined; coverCleanup = undefined; progress.reset(); quizProgress.reset(); start();
   }
-  if (restored && (preview || restored.currentScene !== 'cover')) {
+  if(restored?.currentScene==='story-ending')start(restored);
+  else if (restored && (preview || restored.currentScene !== 'cover')) {
     prompt = createResumeScreen(root, { onResume: () => start(restored), onRestart: restart });
   } else start();
   const dispose = () => { if(dead)return;dead = true; memoryImages?.destroy();memoryImages=undefined;navigation?.destroy(); container?.destroy(); coverCleanup?.(); prompt?.destroy();mountedStories.delete(root); };

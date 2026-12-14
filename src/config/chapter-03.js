@@ -9,11 +9,11 @@ export function hasExperimentalEvidence(evidence) { return evidence?.quizComplet
 export const resultsPreviewCopy = /* @__PURE__ */ Object.freeze({ next: 'PROSEGUI', previous: 'Indietro', replay: 'Ripeti animazione', reset: 'Ricomincia', completed: 'Anteprima dei risultati completata.' });
 
 export const photographicMemories = Object.freeze([
-  { id: 'chapter-03-memory-01', title: 'Inizio del percorso', image: null, alt: '', fit: 'contain', focalPosition: '50% 50%' },
-  { id: 'chapter-03-memory-02', title: 'Impegno e studio', image: null, alt: '', fit: 'contain', focalPosition: '50% 50%' },
-  { id: 'chapter-03-memory-03', title: 'Voi due dentro il percorso', image: null, alt: '', fit: 'contain', focalPosition: '50% 50%' },
-  { id: 'chapter-03-memory-04', title: 'Crescita personale', image: null, alt: '', fit: 'contain', focalPosition: '50% 50%' },
-  { id: 'chapter-03-memory-05', title: 'Verso il traguardo', image: null, alt: '', fit: 'contain', focalPosition: '50% 50%' },
+  { id: 'chapter-03-memory-01', title: "Il mio posto preferito", image: '/assets/images/chapter-03/memory-01.webp', alt: "Selfie", fit: 'contain', focalPosition: '50% 50%' },
+  { id: 'chapter-03-memory-02', title: "Ricerca sul campo", image: '/assets/images/chapter-03/memory-02.webp', alt: "Ciboooooo", fit: 'contain', focalPosition: '50% 50%' },
+  { id: 'chapter-03-memory-03', title: "No stress", image: '/assets/images/chapter-03/memory-03.webp', alt: "Stress", fit: 'contain', focalPosition: '50% 50%' },
+  { id: 'chapter-03-memory-04', title: "Due dottori molto seri", image: '/assets/images/chapter-03/memory-04.webp', alt: "Serissimi", fit: 'contain', focalPosition: '50% 50%' },
+  { id: 'chapter-03-memory-05', title: "Freddooooo", image: '/assets/images/chapter-03/memory-05.webp', alt: "Freddo", fit: 'contain', focalPosition: '50% 50%' },
 ].map(memory => Object.freeze(memory)));
 
 export function validateMemories(memories) {

@@ -15,7 +15,7 @@ export function validateProgress(data, scenes) {
   const available = scenes.filter(s => s.available);
   const ids = available.map(s => s.id);
   // FINAL 01: remove retired section references, preserving the valid prefix.
-  const retired = id => typeof id === 'string' && (id === 'acknowledgments' || id.startsWith('acknowledgments-') || id === 'conclusions-01');
+  const retired = id => typeof id === 'string' && (id === 'appendix' || id.startsWith('appendix-') || id === 'acknowledgments' || id.startsWith('acknowledgments-') || id === 'conclusions-01');
   if ([data.currentScene,...data.completed,...data.unlocked].some(retired)) {
     const unlocked = [];
     for (const id of ids) {

@@ -48,7 +48,8 @@ export function createNavigation({ registry, progress, render = async () => {}, 
       state.currentScene = target.id;
       // The confirmed scene now replaces any interrupted presentation intent.
       if (state.chapterStates) delete state.chapterStates['chapter-03'];
-      state.status = 'in-progress';
+      if(target.terminal&&!state.completed.includes(target.id))state.completed.push(target.id);
+      state.status = target.terminal?'complete':'in-progress';
       publish();
       return true;
     } catch { return false; } finally { if (token === generation) busy = false; }

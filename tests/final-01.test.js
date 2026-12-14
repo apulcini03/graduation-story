@@ -9,8 +9,8 @@ import {createLetterModel} from '../src/chapters/conclusions/letter-model.js';
 const scenes=orderedScenes(chapters),ids=scenes.filter(s=>s.available).map(s=>s.id);
 function saved(id,checkpoint){const i=ids.indexOf(id);return{version:1,currentScene:id,unlocked:ids.slice(0,i+1),completed:ids.slice(0,i),status:'in-progress',...(checkpoint?{chapterStates:{conclusions:{version:1,checkpoint,anchor:{block:'paragraph-1',offset:30}}}}:{})}}
 test('FINAL 01: sequenza lineare, Ringraziamenti rimossi, Appendice indisponibile',()=>{
- assert.deepEqual(chapters.map(c=>c.id),['cover','introduction','chapter-01','chapter-02','chapter-03','conclusions','appendix']);
- assert.ok(scenes.filter(s=>s.chapterId==='conclusions').every(s=>s.available));assert.equal(scenes.at(-1).available,false);
+ assert.deepEqual(chapters.map(c=>c.id),['cover','introduction','chapter-01','chapter-02','chapter-03','conclusions','ending']);
+ assert.ok(scenes.filter(s=>s.chapterId==='conclusions').every(s=>s.available));assert.equal(scenes.at(-1).available,true);
 });
 test('Conclusioni bloccate fino al completamento narrativo III, idempotenza e successore diretto',async()=>{
  const n=createNavigation({registry:chapters,restored:saved('chapter-03-celebration')});assert.equal(await n.goTo(CONCLUSIONS_INTRO),false);assert.equal(n.canNavigateNext(),false);
@@ -20,7 +20,7 @@ test('Busta: idoneità distinta da completamento; apertura interrotta ripristina
  const n=createNavigation({registry:chapters,restored:saved(CONCLUSIONS_LETTER)});assert.equal(n.completeScene(),false);
  assert.equal(n.setConclusionsCheckpoint({checkpoint:'COMPLETED'}),false);assert.equal(n.setConclusionsCheckpoint({checkpoint:'LETTER_READY'}),true);
  const clean=validateProgress(n.getSnapshot(),scenes);assert.equal(clean.chapterStates.conclusions.checkpoint,'LETTER_READY');assert.ok(!clean.completed.includes(CONCLUSIONS_LETTER));
- assert.equal(n.completeScene(),true);assert.equal(n.completeScene(),false);assert.equal(n.getSnapshot().chapterStates.conclusions.checkpoint,'COMPLETED');assert.equal(n.canNavigateNext(),false);assert.equal(await n.next(),false);
+ assert.equal(n.completeScene(),true);assert.equal(n.completeScene(),false);assert.equal(n.getSnapshot().chapterStates.conclusions.checkpoint,'COMPLETED');assert.equal(n.canNavigateNext(),true);assert.equal(await n.next(),true);assert.equal(n.getCurrentScene().id,'story-ending');assert.equal(n.getSnapshot().status,'complete');
 });
 test('Checkpoint v1: introduzione, busta, posizione originale e completamento',()=>{
  for(const [id,checkpoint]of [[CONCLUSIONS_INTRO,'INTRODUCTION'],[CONCLUSIONS_LETTER,'ENVELOPE_CLOSED'],[CONCLUSIONS_LETTER,'LETTER_READY']]){

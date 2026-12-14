@@ -4,8 +4,8 @@ import { photographicMemories, chapter03Sequence, validateMemories } from '../sr
 import { memoryAssetURL, createMemoryImages } from '../src/chapters/chapter-03/memory-images.js';
 import { createNavigation } from '../src/services/navigation.js';
 test('Cinque ricordi ordinati, titoli esatti e nessuna didascalia',()=>{
- assert.deepEqual(photographicMemories.map(m=>m.title),['Inizio del percorso','Impegno e studio','Voi due dentro il percorso','Crescita personale','Verso il traguardo']);
- assert.ok(photographicMemories.every(m=>m.image===null&&m.fit==='contain'&&!('caption'in m)&&!('description'in m)));
+ assert.deepEqual(photographicMemories.map(m=>m.title),['Il mio posto preferito','Ricerca sul campo','No stress','Due dottori molto seri','Freddooooo']);
+ assert.ok(photographicMemories.every(m=>m.image.endsWith('.webp')&&m.fit==='contain'&&!('caption'in m)&&!('description'in m)));
  assert.equal(chapter03Sequence().length,8);assert.equal(chapter03Sequence(photographicMemories.slice(0,2)).length,5);
  assert.throws(()=>validateMemories([photographicMemories[0],photographicMemories[0]]));assert.throws(()=>validateMemories([{...photographicMemories[0],caption:'test'}]));
 });

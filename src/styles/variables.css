@@ -1,4 +1,8 @@
 :root {
+  --duration-ending-out: 700ms;
+  --duration-ending-emblem: 600ms;
+  --duration-ending-phrases: 800ms;
+  --duration-ending-details: 400ms;
   --duration-letter-reveal: 600ms;
   --duration-letter-page: 450ms;
   --duration-letter-feedback: 2000ms;

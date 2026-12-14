@@ -7,7 +7,7 @@ test('Quattro scene stabili ordinate e destinazioni future indisponibili',()=>{
  assert.deepEqual(introduction.map(s=>s.id),['introduction-01','introduction-02','introduction-03','introduction-04']);
  assert.deepEqual(introduction.map(s=>s.pageNumber),['I','II','III','IV']);
  assert.deepEqual(introduction.map(s=>s.section),['Premessa','Obiettivo dello studio','Metodologia','Avvertenze']);
- const scenes=orderedScenes(chapters);assert.equal(scenes.filter(s=>s.available).length,20);
+ const scenes=orderedScenes(chapters);assert.equal(scenes.filter(s=>s.available).length,21);
  assert.equal(scenes.find(s=>s.chapterId==='chapter-01').available,true);
  assert.equal(scenes.find(s=>s.chapterId==='chapter-02').available,true);
  assert.equal(scenes.find(s=>s.chapterId==='chapter-03').available,true);

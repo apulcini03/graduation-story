@@ -1,21 +1,12 @@
 # Graduation Story
 
-Web application per celebrare una laurea, pensata principalmente per smartphone e per un futuro accesso tramite QR Code. Il progetto evolverà per step verso una tesi interattiva con copertina nera e oro, capitoli progressivi, animazioni, minigiochi, dediche e una sorpresa finale legata a un viaggio.
+Web application per celebrare una laurea, pensata principalmente per smartphone e per un futuro accesso tramite QR Code. Il progetto evolverà per step verso una tesi interattiva con copertina nera e oro, capitoli progressivi, animazioni, minigiochi, dediche e una schermata conclusiva.
 
 ## Stato attuale
 
-**FINAL 01 — Semplificazione strutturale** integra le Conclusioni e sostituisce l’indice con un percorso narrativo lineare. Il completamento del Capitolo III apre direttamente l’introduzione delle Conclusioni; l’ultima pagina della lettera mantiene un finale stabile finché l’Appendice non è disponibile. Testi, immagini provvisorie e animazioni approvate sono preservati.
+Il flusso definitivo è **Copertina → Introduzione → Capitolo I → Capitolo II → Capitolo III → Conclusioni → Schermata finale**. Appendice, viaggio, indice, Ringraziamenti e audio sono esclusi. Le sezioni seguenti documentano lo sviluppo storico e sono superate dove descrivono funzionalità eliminate. Nessun deployment è stato eseguito.
 
-### Roadmap accelerata vigente
-
-1. FINAL 01 — Semplificazione strutturale.
-2. FINAL 02 — Copertina e quiz.
-3. FINAL 03 — Fotografie e lettera.
-4. FINAL 04 — Sorpresa del viaggio.
-5. FINAL 05 — Collaudo finale.
-6. FINAL 06 — Deployment e QR Code.
-
-Questa roadmap sostituisce le precedenti, conservate sotto come cronologia. Musica ed effetti sonori sono esclusi dal progetto finale; non esiste un sistema audio o un controllo audio nella storia principale. I campioni del Design System rimangono strumenti di sviluppo. I Ringraziamenti sono rimossi dal registro; il finale futuro sarà l’Appendice, ancora indisponibile. Nessun contenuto di FINAL 02–06 è anticipato da FINAL 01.
+La lettera si personalizza esclusivamente in `src/config/conclusions.js` (`personalLetter`): paginazione e checkpoint restano indipendenti dal testo. L’ultima azione è **CHIUDI LA TESI**: completa le Conclusioni e apre `story-ending`, scena terminale senza pulsanti. I quattro testi finali sono in `src/config/ending.js`; l’emblema SVG è condiviso con il Capitolo III. Timeline: 700 ms di uscita, 600 ms emblema, 800 ms frasi e 400 ms dettagli; movimento ridotto statico. Il refresh del finale è diretto, senza schermata di ripresa. Stessa chiave di progressione v1; riferimenti obsoleti all’Appendice sono rimossi conservando i progressi validi. Fotografie e testi personalizzati sono preservati.
 
 ### Base storica degli step precedenti
 
@@ -1828,3 +1819,9 @@ I primi tentativi diagnostici restano separati dai successi: sono stati corretti
 Preservati byte per byte tutti i **95 screenshot storici** rispetto al backup iniziale: **0 ripristini necessari**, nessun nuovo screenshot o asset applicativo. Le suite che potevano rigenerare immagini sono state eseguite con acquisizione disabilitata. La regressione storica estensiva, le varianti non interessate da FINAL 01 e le prove su Safari iOS, Chrome Android e screen reader fisici sono rinviate a **FINAL 05**; i controlli correnti sono emulati Chrome/CDP. Fotografie e lettera restano provvisorie fino alla personalizzazione prevista, senza contenuti inventati.
 
 Cleanup conclusivo: arrestati esclusivamente development 5173, preview 4173/4175 e Chrome 9223 con profilo `/private/tmp/final01/chrome`, avviati per questo task. Rimossi profilo browser, build sotto base path e backup delle immagini dopo verifica degli hash. Log, manifest e riepilogo delle verifiche rimangono in `/private/tmp/final01/`, fuori dal repository. Nessun server dell’utente arrestato, nessun commit, modifica GitHub o deployment. Working tree finale: **30 file modificati e 4 nuovi**, pertinenti a FINAL 01, inclusi test e documentazione; nessuna funzionalità di FINAL 02 implementata.
+
+## Consegna finale — verifiche essenziali
+
+Schermata finale e migrazione Appendice verificate con test mirati; aggiornate le aspettative sui testi personalizzati e sulla revisione configurabile del quiz, senza modificare i contenuti. Eseguiti **171 test unitari**, escludendo espressamente le due simulazioni da 1000 casi con `node --test --test-skip-pattern='1000'`. Superati sette gruppi browser (chiusura, refresh diretto e layout nelle sei viewport, cinque WebP sotto base path) e un percorso reale completo nella produzione sotto base path, dalla copertina alla schermata finale. Verificata l’esclusione delle cinque preview in produzione. Build root/base, sintassi e `git diff --check` superati. Nessun nuovo screenshot salvato.
+
+La lettera definitiva rimane da inserire manualmente esclusivamente in `src/config/conclusions.js`. Nessun deployment o commit effettuato; verifiche emulate su Chrome/CDP, senza prova su dispositivi fisici. Le sezioni storiche su Appendice e viaggio non descrivono più il prodotto finale.
