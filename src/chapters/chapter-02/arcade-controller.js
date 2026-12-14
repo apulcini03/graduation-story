@@ -23,40 +23,38 @@ export function createDiscreteArcadeController(root, { model, render, resize, re
   return { destroy() { dead = true; events.abort(); observer.disconnect(); unsubscribe(); } };
 }
 
-export function createContinuousArcadeController(root, { model, render, resize, resizeTarget, onEvent = () => {}, onReset = () => {}, onPause = () => {}, pickupOverlay, onPickupLock = () => {}, onVictory = () => {} }) {
+export function createContinuousArcadeController(root, { model, render, resize, resizeTarget, onEvent = () => {}, onReset = () => {}, pickupOverlay, onPickupLock = () => {}, onVictory = () => {} }) {
   const movement = createArcadeMovement(model,{stopOnPickup:!!pickupOverlay}), events = new AbortController();
   const media = matchMedia('(prefers-reduced-motion: reduce)');
-  let dead = false;
+  let dead = false, inactive = false, resumeDirection;
   const refresh = (delta=0) => { if (!dead) render(model.getSnapshot(),movement.getSnapshot(media.matches),typeof delta==='number'?delta:0,media.matches); };
-  const loop = createArcadeGameLoop({ movement, render: refresh, onSuspend: () => pause() });
-  const input = createArcadeInput(root, direction => { if (movement.request(direction)) { refresh(); loop.wake(); } });
+  const loop = createArcadeGameLoop({ movement, render: refresh });
+  const input = createArcadeInput(root, direction => { if (!inactive && !document.hidden && movement.request(direction)) { refresh(); loop.wake(); } });
   input.setBlocked(model.isCompleted());
-  const pickup = pickupOverlay ? createPickupReveal({overlay:pickupOverlay,onState(state){const locked=state!=='IDLE';input.setBlocked(locked||model.isCompleted());onPickupLock(locked);},onFinish(item){movement.finishPickup();model.finishPickup(item.id);input.setBlocked(model.isCompleted());refresh();}}) : null;
+  const pickup = pickupOverlay ? createPickupReveal({overlay:pickupOverlay,onState(state){const locked=state!=='IDLE';input.setBlocked(locked||model.isCompleted());onPickupLock(locked);},onFinish(item){movement.finishPickup();model.finishPickup(item.id);input.setBlocked(model.isCompleted());if(!inactive&&!document.hidden&&resumeDirection&&movement.request(resumeDirection))loop.wake();refresh();}}) : null;
   const unsubscribe = model.subscribe(event => {
     if (dead) return;
     onEvent(event); if (dead) return;
-    if (event.type === 'collected' && event.item.initial && pickup) { loop.stop(); input.clear(); pickup.start(event.item); }
+    if (event.type === 'collected' && event.item.initial && pickup) { resumeDirection=model.getSnapshot().direction;loop.stop(); input.clear(); pickup.start(event.item); }
     if (event.type === 'victory' && model.isCompleted()) {
-      loop.stop(); input.clear(); input.setBlocked(true); onPause(false); onVictory(model.getSnapshot()); refresh();
+      loop.stop(); input.clear(); input.setBlocked(true); onVictory(model.getSnapshot()); refresh();
     } else if (event.type === 'final-unlocked') refresh();
   });
-  function pause() { if (!model.isCompleted() && movement.pause()) { loop.stop(); input.clear(); input.setBlocked(true); pickup?.pause(); onPause(true); refresh(); } }
-  function resume() { if (!model.isCompleted() && movement.resume()) { onPause(false); if(pickup?.getState()==='SUSPENDED')pickup.resume();else input.setBlocked(false); refresh(); loop.wake(); } }
-  function reset() { loop.stop(); input.clear(); pickup?.reset(); input.setBlocked(false); movement.reset(); model.reset(); model.start(); onReset(); onPause(false); refresh(); }
-  root.addEventListener('click', event => {
-    if (event.target.closest('[data-arcade-pause]')) pause();
-    if (event.target.closest('[data-arcade-resume]')) resume();
-    if (event.target.closest('[data-arcade-reset]')) reset();
-  }, { signal: events.signal });
-  document.addEventListener('freeze', pause, { signal: events.signal });
-  document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); }, { signal: events.signal });
-  window.addEventListener('blur', pause, { signal: events.signal });
-  window.addEventListener('pagehide', pause, { signal: events.signal });
-  root.addEventListener('focusout', event => { if (event.relatedTarget && !root.contains(event.relatedTarget)) pause(); }, { signal: events.signal });
+  // Browser focus changes (including Safari touch focus) must never pause gameplay.
+  function deactivate() { inactive=true;loop.stop();input.setBlocked(true);pickup?.pause(); }
+  function reset() { loop.stop();input.clear();pickup?.reset();resumeDirection=null;inactive=false;input.setBlocked(false);movement.reset();model.reset();model.start();onReset();refresh(); }
+  root.addEventListener('click',event=>{if(event.target.closest('[data-arcade-reset]'))reset();},{signal:events.signal});
+  function background(){loop.stop();input.clear();pickup?.pause();}
+  function foreground(){if(dead||inactive||document.hidden)return;pickup?.resume();refresh();loop.wake();}
+  document.addEventListener('visibilitychange',()=>document.hidden?background():foreground(),{signal:events.signal});
+  document.addEventListener('freeze',background,{signal:events.signal});
+  document.addEventListener('resume',foreground,{signal:events.signal});
+  window.addEventListener('pagehide',background,{signal:events.signal});
+  window.addEventListener('pageshow',foreground,{signal:events.signal});
   const observer = new ResizeObserver(() => { if (!dead) { resize(); refresh(); } });
   observer.observe(resizeTarget); media.addEventListener('change', refresh);
   model.start(); resize(); refresh();
-  return { pause, resume, reset, destroy() { dead = true; loop.destroy(); movement.destroy(); pickup?.destroy(); input.destroy(); events.abort(); observer.disconnect(); media.removeEventListener('change',refresh); unsubscribe(); } };
+  return { pause:deactivate, reset, destroy() { dead = true; loop.destroy(); movement.destroy(); pickup?.destroy(); input.destroy(); events.abort(); observer.disconnect(); media.removeEventListener('change',refresh); unsubscribe(); } };
 }
 
 export { createContinuousArcadeController as createArcadeController };

@@ -27,3 +27,8 @@ test('Due raccolte nello stesso frame e terza raccolta: eventi adiacenti senza v
  assert.equal(model.getCollectedCount(),2);assert.equal(events.filter(e=>e.type==='collected').length,2);assert.deepEqual(model.getSnapshot().position,{x:4,y:5});
  m.request('RIGHT');m.advance(500);m.advance(250);assert.equal(model.getCollectedCount(),3);assert.equal(events.filter(e=>e.type==='initial-collection-complete').length,1);assert.equal(model.isCompleted(),false);assert.equal(m.isActive(),true);
 });
+test('Frame di background senza pausa: clock riallineato, nessun recupero o salto',()=>{
+ const {model,m}=game(),pending=new Map();let id=0;const loop=createArcadeGameLoop({movement:m,render:()=>{},request:fn=>{pending.set(++id,fn);return id},cancel:id=>pending.delete(id)});
+ const frame=t=>{const [key,fn]=pending.entries().next().value;pending.delete(key);fn(t)};
+ m.request('LEFT');loop.wake();frame(0);frame(100);const before=m.getSnapshot().visual;frame(50000);assert.deepEqual(m.getSnapshot().visual,before);assert.equal(m.getSnapshot().paused,false);assert.equal(pending.size,1);frame(50150);assert.equal(model.getSnapshot().moves,1);loop.destroy();m.destroy();
+});

@@ -64,13 +64,12 @@ export function createArcadeExperience(root, options = {}) {
   function startController() {
     if (controller || arcadeDisposed) return;
     controller = (step ? createDiscreteArcadeController : createContinuousArcadeController)(page, {
-      model, pickupOverlay, onPickupLock: locked => ui.setPickup(locked), onPause: paused => ui.setPaused(paused),
+      model, pickupOverlay, onPickupLock: locked => ui.setPickup(locked),
       onVictory(snapshot) { ui.setCompleted(true); saveCheckpoint('VICTORY_READY'); outcome?.showVictory(snapshot); },
       onReset() { inventory.reset(); renderer.reset(); outcome?.reset(); ui.setCompleted(false); delete experience.dataset.chapterComplete; },
       onEvent(event) { inventory.update(model.getSnapshot()); inventory.notify(event); if (event.type === 'final-unlocked') outcome?.showUnlocked(); },
       resizeTarget: area, resize: () => renderer.resize(area), render,
     });
-    if (step) page.querySelector('[data-arcade-pause]').disabled = true;
   }
   function disposeArcade() {
     if (arcadeDisposed) return;

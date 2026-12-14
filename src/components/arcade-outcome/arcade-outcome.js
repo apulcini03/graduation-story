@@ -17,7 +17,7 @@ export function createArcadeOutcome(screen, feedback, content, announce, onBusy,
   feedback.append(notice);
   const actions = document.createElement('div');
   actions.className = 'arcade-outcome-actions';
-  const pause = consoleElement.querySelector('[data-arcade-pause]');
+  const pause = consoleElement.querySelector('[data-arcade-actions]');
   pause.replaceWith(actions);
   const continueButton = document.createElement('button');
   continueButton.type = 'button';

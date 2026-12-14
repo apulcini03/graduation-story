@@ -7,7 +7,7 @@ export function createArcadeGameLoop({ movement, render, onSuspend, request = re
     let elapsed = 0;
     if (previous !== undefined) {
       const delta = Math.max(0, time - previous);
-      if (delta > suspensionGap) { previous = undefined; onSuspend(); return; }
+      if (delta > suspensionGap) { if(onSuspend){previous = undefined;onSuspend();return;} previous=time;render(0);if(movement.isActive())frame=request(tick);return; }
       movement.advance(delta);
       elapsed = Math.min(delta, movementConfig.maxFrame);
     }
