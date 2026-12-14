@@ -31,6 +31,9 @@ export function mountStory(root, { registry = chapters, key, contentFor, preview
   renderers ??= { 'inside-page':createInsidePage, introduction:createIntroductionPage, 'exam-introduction':createExamIntroduction,'exam-result':createExamResult, quiz:(host,content,context)=>createQuizPage(host,quizConfig,context,quizProgress), 'arcade-introduction':createArcadeIntroduction, arcade:createArcadeChapter, 'chapter-three':chapterThree, conclusions:createConclusionsStory, ending:createEnding };
   const progress = createProgressService({ key, scenes });
   let restored = progress.load();
+  if (!preview && restored && (restored.status === 'complete' || restored.completed.includes('conclusions-envelope'))) {
+    progress.reset();quizProgress.reset();restored=null;
+  }
   if(restored && restored.unlocked.includes('chapter-01-quiz') && !quizProgress.model().getSnapshot().completed){
     const index=restored.unlocked.indexOf('chapter-01-quiz');
     const allowed = restored.unlocked.slice(0,index+1);

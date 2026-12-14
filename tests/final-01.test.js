@@ -1,3 +1,5 @@
+import {personalLetter} from '../src/config/conclusions.js';
+import {letterBlocks} from '../src/chapters/conclusions/letter-content.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
@@ -34,8 +36,8 @@ test('Whitelist dei riferimenti: nessun testo, numero pagina o dato personale',(
  assert.equal(p.save(data),true);const raw=[...values.values()][0];assert.doesNotMatch(raw,/private|text|page|candidate/);assert.deepEqual(p.load().chapterStates.conclusions.anchor,{block:'paragraph-1',offset:30});
 });
 test('Riferimenti corrotti, limiti, saluto opzionale e checkpoint incoerenti',()=>{
- assert.equal(normalizeLetterAnchor({block:'removed',offset:3}),null);assert.equal(normalizeLetterAnchor({block:'greeting',offset:-1}),null);assert.equal(normalizeLetterAnchor({block:'greeting',offset:999}).offset,10);
- assert.deepEqual(letterReadingAnchor({block:'paragraph-1',offset:30}),{block:2,offset:30});
+ assert.equal(normalizeLetterAnchor({block:'removed',offset:3}),null);assert.equal(normalizeLetterAnchor({block:'greeting',offset:-1}),null);assert.deepEqual(normalizeLetterAnchor({block:'greeting',offset:999}),personalLetter.greeting?{block:'greeting',offset:Math.min(999,personalLetter.greeting.length)}:null);
+ assert.deepEqual(letterReadingAnchor({block:'paragraph-1',offset:30}),{block:letterBlocks(personalLetter).findIndex(b=>b.id==='paragraph-1'),offset:30});
  assert.equal(normalizeConclusionsCheckpoint({version:1,checkpoint:'COMPLETED'},saved(CONCLUSIONS_LETTER)).checkpoint,'ENVELOPE_CLOSED');
  assert.equal(normalizeConclusionsCheckpoint({version:99,checkpoint:'LETTER_READY'},saved(CONCLUSIONS_LETTER)).checkpoint,'ENVELOPE_CLOSED');
  assert.equal(normalizeConclusionsCheckpoint({},saved('chapter-03-celebration')),null);
