@@ -40,16 +40,20 @@ export const envelopeGeometry = Object.freeze({
   angle: -180
 });
 
-/** Demonstration text only. Replace these strings with the definitive letter later. */
+
 export const personalLetter = Object.freeze({
-  greeting: 'Amore mio,',
+  greeting: null,
 
   paragraphs: Object.freeze([
-    'Questo è un paragrafo dimostrativo, utilizzato soltanto per verificare la disposizione del testo sul foglio. Le parole permettono di osservare la larghezza delle righe, la spaziatura e il ritmo della lettura. Non descrivono persone, avvenimenti o ricordi reali. Quando sarà disponibile il contenuto definitivo, questo passaggio potrà essere sostituito nella configurazione senza stabilire in anticipo il numero delle pagine.',
+    'Probabilmente, se un anno fa ti avessero detto che oggi ti saresti laureata, non ci avresti creduto nemmeno tu. Beh, io sì. Perché basta passare un’ora con te per rendersi conto di quanto tu sia brillante.',
 
-    'Anche questo secondo paragrafo ha una funzione esclusivamente tecnica. La sua lunghezza consente di controllare il passaggio da una pagina alla successiva e il mantenimento della separazione tra i blocchi di testo. Accenti, apostrofi e punteggiatura devono restare leggibili: così, perché, un’altra riga. L’impaginazione deve adattarsi allo spazio disponibile, conservando ogni carattere e rispettando l’ordine originale delle frasi, anche quando una parte del paragrafo deve proseguire su un nuovo foglio.',
+    'Ciò che mi ha stupito di più, però, in questi anni, non è stato tanto il traguardo che hai raggiunto, ma la crescita che hai avuto lungo il percorso. Ed è proprio di questo che sono più orgoglioso.',
 
-    'Il terzo paragrafo completa il contenuto provvisorio della prova di lettura. Serve a verificare la navigazione manuale, il ritorno alle pagine precedenti e il comportamento durante un cambiamento delle dimensioni della finestra. Non contiene una dedica definitiva né informazioni personali. Il lettore può fermarsi su ciascuna pagina per tutto il tempo necessario. La sostituzione di questi esempi richiederà soltanto un aggiornamento dei paragrafi configurati, mentre il componente continuerà a calcolare automaticamente la suddivisione del testo.',
+    'Goditi ogni istante di questa giornata, perché te la sei meritata. Da domani la strada tornerà a essere in salita, ma sono sicuro che ormai tu sappia benissimo come affrontarla. E, qualunque direzione prenderà, potrai sempre contare su di me.',
+
+    'Congratulazioni, Dottoressa. O meglio, Principessa.',
+
+    'P.S. Come avrai potuto notare, ho passato le ultime settimane a preparare tutto questo. Per il regalo, quindi, dovrai pazientare ancora un giorno.',
   ]),
 
   typography: Object.freeze({
@@ -58,6 +62,7 @@ export const personalLetter = Object.freeze({
     paragraphGap: '.65em'
   }),
 });
+
 
 export const letterControls = Object.freeze({
   previous: 'Indietro',
