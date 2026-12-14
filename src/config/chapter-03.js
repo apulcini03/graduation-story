@@ -13,7 +13,7 @@ export const photographicMemories = Object.freeze([
   { id: 'chapter-03-memory-02', title: "Ricerca sul campo", image: '/assets/images/chapter-03/memory-02.webp', alt: "Ciboooooo", fit: 'contain', focalPosition: '50% 50%' },
   { id: 'chapter-03-memory-03', title: "No stress", image: '/assets/images/chapter-03/memory-03.webp', alt: "Stress", fit: 'contain', focalPosition: '50% 50%' },
   { id: 'chapter-03-memory-04', title: "Due dottori molto seri", image: '/assets/images/chapter-03/memory-04.webp', alt: "Serissimi", fit: 'contain', focalPosition: '50% 50%' },
-  { id: 'chapter-03-memory-05', title: "Freddooooo", image: '/assets/images/chapter-03/memory-05.webp', alt: "Freddo", fit: 'contain', focalPosition: '50% 50%' },
+  { id: 'chapter-03-memory-05', title: "La luce infondo al tunnel", image: '/assets/images/chapter-03/memory-05.webp', alt: "Freddo", fit: 'contain', focalPosition: '50% 50%' },
 ].map(memory => Object.freeze(memory)));
 
 export function validateMemories(memories) {
